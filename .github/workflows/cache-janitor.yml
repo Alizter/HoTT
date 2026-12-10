@@ -1,0 +1,83 @@
+name: Cache janitor
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+  pull_request_target:
+    types: [closed]
+  schedule:
+    - cron: '0 5 * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Report what would be deleted without touching the caches
+        type: boolean
+        default: true
+
+concurrency: cache-janitor
+
+jobs:
+  prune:
+    # Use GitHub metadata only. Do not check out code or download artifacts
+    # from the triggering PR or CI run in this privileged workflow.
+    if: >-
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+      && (github.event_name != 'workflow_run'
+          || github.event.workflow_run.event == 'pull_request'
+          || (github.event.workflow_run.event == 'push'
+              && github.event.workflow_run.head_branch == github.event.repository.default_branch))
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+      pull-requests: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
+    steps:
+      - name: Prune superseded Nix and Alectryon caches
+        shell: bash
+        run: |
+          # Keep one snapshot per job on master and on each open PR.
+          # Read the open PRs after taking the cache snapshot to account for
+          # PRs opened during the scan.
+          caches=$(gh api --paginate --slurp 'repos/{owner}/{repo}/actions/caches?per_page=100')
+          open_refs=$(gh api --paginate --slurp 'repos/{owner}/{repo}/pulls?state=open&per_page=100' |
+            jq -c '[.[][] | "refs/pull/\(.number)/merge"]')
+          doomed=$(jq -r --arg default_ref "$GITHUB_REF" --argjson open_refs "$open_refs" '
+            def family:
+              if test("^dune-alectryon-(pr-)?Linux-[0-9a-f]{64}-[0-9]+-[0-9]+$") then "dune-alectryon"
+              else (capture("^(?<family>nix-(Linux|macOS)-[a-zA-Z0-9]+-devshell-[a-zA-Z0-9_-]+-bin2)-[0-9a-f]{64}$").family // null)
+              end;
+            def active:
+              if (.key | startswith("dune-alectryon-pr-")) then
+                .ref as $ref | ($open_refs | index($ref)) != null
+              else .ref == $default_ref end;
+            def old_nix: test("^nix-Linux-([0-9a-f]{64}|rocq-9[.]2-bin1-[0-9a-z]{32})$");
+            [.[].actions_caches[]] as $all
+            | ($all | map(. + {family: (.key | family)}) | map(select(.family != null))) as $current
+            | ($current | map(select(active))) as $active
+            | (
+                ($active | group_by([.ref, .family])[] | sort_by(.created_at, .id) | .[:-1][]),
+                ($current[] | select(active | not)),
+                # Keep the old master Nix cache until its replacement exists.
+                (any($active[]; .family == "nix-Linux-X64-devshell-rocq_9_2-bin2") as $replaced
+                  | $all[] | select((.key | old_nix) and (.ref != $default_ref or $replaced)))
+              )
+            | [.id, .size_in_bytes, .ref, .key] | @tsv
+          ' <<< "$caches")
+          freed=0
+          while IFS=$'\t' read -r id size ref key; do
+            [ -n "$id" ] || continue
+            if [ "$DRY_RUN" = true ]; then
+              echo "Would delete $key ($ref, $size bytes)"
+            elif gh cache delete "$id"; then
+              echo "Deleted $key ($ref, $size bytes)"
+            else
+              echo "::warning::Could not delete $key ($ref, id $id)"
+              continue
+            fi
+            freed=$((freed + size))
+          done <<< "$doomed"
+          echo "Cache space reclaimed (dry-run: $DRY_RUN): $((freed / 1048576)) MiB"
