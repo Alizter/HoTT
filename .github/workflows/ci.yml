@@ -44,25 +44,70 @@ jobs:
         os:
           - ubuntu-latest
     runs-on: ${{ matrix.os }}
+    env:
+      DUNE_CACHE_PATH: .git/ci-cache/dune
+      PUBLISH_DUNE_CACHE: ${{ github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/master') }}
     steps:
     - name: Checkout repo
       uses: actions/checkout@v4
+    - name: Compute the opam Dune cache prefixes
+      id: dune-cache
+      env:
+        TOOLCHAIN: ${{ runner.os }}-rocq-${{ matrix.coq-version }}-ocaml-${{ env.ocaml-version }}
+      run: |
+        echo "master=dune-opam-$TOOLCHAIN-" >> "$GITHUB_OUTPUT"
+        echo "pr=dune-opam-pr-$TOOLCHAIN-" >> "$GITHUB_OUTPUT"
+    - name: Restore the opam Dune cache from master
+      uses: actions/cache/restore@v6
+      with:
+        path: ${{ env.DUNE_CACHE_PATH }}
+        key: ${{ steps.dune-cache.outputs.master }}${{ github.run_id }}-${{ github.run_attempt }}
+        restore-keys: ${{ steps.dune-cache.outputs.master }}
+    # Restore both archives into the same content-addressed cache. Separate
+    # prefixes stop GitHub from preferring a PR cache over a newer master one.
+    - name: Restore the opam Dune cache from this PR
+      if: github.event_name == 'pull_request'
+      uses: actions/cache/restore@v6
+      with:
+        path: ${{ env.DUNE_CACHE_PATH }}
+        key: ${{ steps.dune-cache.outputs.pr }}${{ github.run_id }}-${{ github.run_attempt }}
+        restore-keys: ${{ steps.dune-cache.outputs.pr }}
     - name: Build HoTT
+      id: opam
       uses: coq-community/docker-coq-action@v1.5.1
       with:
         opam_file: 'coq-hott.opam'
         coq_version: ${{ matrix.coq-version }}
         ocaml_version: ${{ env.ocaml-version }}
-        export: 'OPAMWITHTEST'
+        export: 'OPAMWITHTEST PUBLISH_DUNE_CACHE'
         # The action's default script, but using all the runner's CPUs
         # instead of -j 2.
         script: |
           startGroup "Build"
-            opam install -y -v -j "$(nproc)" $PACKAGE
+            # The workspace is mounted in Docker; .git keeps the cache out
+            # of the package sources copied by opam. Its build directory
+            # is on a different filesystem, so use copies, not hardlinks.
+            export XDG_CACHE_HOME="$PWD/.git/ci-cache"
+            sudo mkdir -p "$XDG_CACHE_HOME/dune"
+            sudo chown -R "$(id -u):$(id -g)" "$XDG_CACHE_HOME"
+            DUNE_CACHE=enabled DUNE_CACHE_STORAGE_MODE=copy opam install -y -v -j "$(nproc)" $PACKAGE
             opam list
+            if [ "$PUBLISH_DUNE_CACHE" = true ]; then
+              if opam exec -- dune cache trim --size=256MiB; then
+                echo "cache-ready=true" >> "$GITHUB_OUTPUT"
+              else
+                echo "::warning::Could not trim the opam Dune cache; not saving it"
+              fi
+            fi
           endGroup
       env:
         OPAMWITHTEST: 'true'
+    - name: Save the refreshed opam Dune cache
+      if: env.PUBLISH_DUNE_CACHE == 'true' && steps.opam.outputs.cache-ready == 'true'
+      uses: actions/cache/save@v6
+      with:
+        path: ${{ env.DUNE_CACHE_PATH }}
+        key: ${{ github.event_name == 'pull_request' && steps.dune-cache.outputs.pr || steps.dune-cache.outputs.master }}${{ github.run_id }}-${{ github.run_attempt }}
 
   # Main build, with errors (and, on dev, warnings) reported as
   # annotations.  Its artifacts are used by the documentation and

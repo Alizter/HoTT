@@ -48,10 +48,14 @@ jobs:
           doomed=$(jq -r --arg default_ref "$GITHUB_REF" --argjson open_refs "$open_refs" '
             def family:
               if test("^dune-alectryon-(pr-)?Linux-[0-9a-f]{64}-[0-9]+-[0-9]+$") then "dune-alectryon"
-              else (capture("^(?<family>nix-(Linux|macOS)-[a-zA-Z0-9]+-devshell-[a-zA-Z0-9_-]+-bin2)-[0-9a-f]{64}$").family // null)
+              else (
+                capture("^(?<family>nix-(Linux|macOS)-[a-zA-Z0-9]+-devshell-[a-zA-Z0-9_-]+-bin2)-[0-9a-f]{64}$").family
+                // capture("^(?<family>dune-opam-(pr-)?Linux-rocq-[a-z0-9.]+)-ocaml-[a-z0-9.+-]+-[0-9]+-[0-9]+$").family
+                // null
+              )
               end;
             def active:
-              if (.key | startswith("dune-alectryon-pr-")) then
+              if (.key | test("^dune-(alectryon|opam)-pr-")) then
                 .ref as $ref | ($open_refs | index($ref)) != null
               else .ref == $default_ref end;
             def old_nix: test("^nix-Linux-([0-9a-f]{64}|rocq-9[.]2-bin1-[0-9a-z]{32})$");
