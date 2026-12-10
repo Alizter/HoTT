@@ -224,10 +224,10 @@ jobs:
         dune build @alectryon
     # Trimming only removes entries that the build directory does not
     # use, so trimming to zero bytes keeps exactly the entries used by
-    # this build and drops the stale ones.  The cache is also saved
-    # when the build fails, so that the fix reuses what did build.
+    # this build and drops the stale ones. Publish only on success so a
+    # partial build cannot replace the last good cache.
     - name: trim dune cache
-      if: ${{ !cancelled() && (github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/master')) }}
+      if: github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/master')
       env:
         NIX_SHELL_ENV: ${{ steps.nix-shell.outputs.environment }}
       run: |
@@ -235,7 +235,7 @@ jobs:
         source "$NIX_SHELL_ENV"
         dune cache trim --size=0B
     - name: save dune cache for master
-      if: ${{ !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/master' }}
+      if: github.event_name == 'push' && github.ref == 'refs/heads/master'
       uses: actions/cache/save@v4
       with:
         path: ~/.cache/dune
@@ -243,7 +243,7 @@ jobs:
     # A cache saved by a pull request can only be restored by later runs
     # of the same pull request.
     - name: save dune cache for this pull request
-      if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+      if: github.event_name == 'pull_request'
       uses: actions/cache/save@v4
       with:
         path: ~/.cache/dune
