@@ -13,8 +13,8 @@ Local Open Scope nat_scope.
 (** * Sequential colimits of pointed types *)
 
 (** A pointed sequence consists of pointed types and pointed structure maps. *)
-Record pSequence := {
-  pseq_type : nat -> pType;
+Record pSequence@{u |} := {
+  pseq_type : nat -> pType@{u};
   pseq_map : forall n, pseq_type n ->* pseq_type n.+1
 }.
 
@@ -25,7 +25,7 @@ Definition sequence_psequence (A : pSequence@{u}) : Sequence@{u Set Set}
   := Build_Sequence (fun n => A n) (fun n => pseq_map A n).
 
 (** A pointed cocone is an ordinary cocone together with pointedness at its zeroth leg.  Pointedness of all later legs follows recursively, so no additional coherence data is required. *)
-Record pSeqCocone@{u v} (A : pSequence@{u}) (X : pType@{v}) := {
+Record pSeqCocone@{u v |} (A : pSequence@{u}) (X : pType@{v}) := {
   pseq_cocone_cocone : Cocone (sequence_psequence A) X;
   pseq_cocone_point : pseq_cocone_cocone 0 (point (A 0)) = point X
 }.
@@ -95,7 +95,7 @@ Proof.
 Defined.
 
 (** The sequential colimit is pointed by the image of the zeroth basepoint. *)
-Definition pSeqColimit (A : pSequence@{u}) : pType@{u}
+Definition pSeqColimit@{u |} (A : pSequence@{u}) : pType@{u}
   := [Colimit@{u u u u u Set Set} (sequence_psequence A),
       @colim sequence_graph (sequence_psequence A) 0
         (point (A 0))].
@@ -119,7 +119,7 @@ Definition pseq_glue (A : pSequence) (n : nat)
   := pseq_cocone_comm (pseq_cocone_colimit A) n.
 
 (** The pointed recursor for a sequential colimit. *)
-Definition pseq_colimit_rec {A : pSequence@{u}} {X : pType@{v}}
+Definition pseq_colimit_rec@{u v |} {A : pSequence@{u}} {X : pType@{v}}
   (C : pSeqCocone A X)
   : pSeqColimit A ->* X.
 Proof.
@@ -146,7 +146,7 @@ Definition pseq_succ (A : pSequence) : pSequence
   := Build_pSequence (fun n => A n.+1) (fun n => pseq_map A n.+1).
 
 (** Dropping the zeroth term does not change a pointed sequential colimit. *)
-Definition pequiv_pseq_colimit_succ (A : pSequence)
+Definition pequiv_pseq_colimit_succ@{u |} (A : pSequence@{u})
   : pSeqColimit (pseq_succ A) <~>* pSeqColimit A.
 Proof.
   snapply Build_pEquiv'.
@@ -155,9 +155,10 @@ Proof.
   - exact (point_eq (pseq_inj A 1)).
 Defined.
 
-Definition pseq_loops (A : pSequence) : pSequence
+(** The functor [loops] acts on [pType@{u}], which lives in a larger universe [v]. *)
+Definition pseq_loops@{u v | u < v} (A : pSequence@{u}) : pSequence@{u}
   := Build_pSequence (fun n => loops (A n))
-      (fun n => fmap loops (pseq_map A n)).
+      (fun n => fmap@{v v u u} loops (pseq_map A n)).
 
 (** Applying loops to the canonical legs gives a cocone over the levelwise loop sequence. *)
 Definition pseq_cocone_loops (A : pSequence@{u})
@@ -172,6 +173,6 @@ Proof.
 Defined.
 
 (** The canonical comparison from the colimit of the loop spaces to the loop space of the colimit. *)
-Definition pseq_colimit_loops (A : pSequence@{u})
+Definition pseq_colimit_loops@{u v | u < v} (A : pSequence@{u})
   : pSeqColimit (pseq_loops@{u v} A) ->* loops (pSeqColimit A)
   := pseq_colimit_rec (pseq_cocone_loops A).
