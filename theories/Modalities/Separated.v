@@ -239,12 +239,16 @@ Section JoinConstruction.
 
   #[export] Instance jc_factor1_issurj : IsSurjection jc_factor1.
   Proof.
-    rapply (conn_map_compose (Tr (-1))).
+    napply conn_map_compose.
+    - exact (inclass1 (himage f)).
+    - rapply conn_map_isequiv.
   Defined.
 
   #[export] Instance jc_factor2_isemb : IsEmbedding jc_factor2.
   Proof.
-    rapply istruncmap_compose.
+    napply (istruncmap_compose (-1) jc_equiv (factor2 (himage f))).
+    - exact (istruncmap_mapinO_tr (factor2 (himage f)) (inclass2 (himage f))).
+    - apply isembedding_equiv_fun.
   Defined.
 End JoinConstruction.
 
