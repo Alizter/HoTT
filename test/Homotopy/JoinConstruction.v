@@ -1,5 +1,5 @@
 From HoTT Require Import Basics Types.
-From HoTT Require Import Homotopy.JoinConstruction Truncations.Core Universes.Smallness Modalities.Separated.
+From HoTT Require Import Factorization Homotopy.JoinConstruction Truncations.Core Universes.Smallness Modalities.Separated.
 
 (** The smallness universe must stay strictly below that of the codomain. *)
 Definition join_construction_universes@{i j | i < j}

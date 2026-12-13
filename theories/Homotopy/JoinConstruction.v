@@ -1,5 +1,5 @@
 From HoTT Require Import Basics Types.
-Require Import HFiber Limits.Pullback.
+Require Import Factorization HFiber Limits.Pullback.
 Require Import Colimits.Coeq Colimits.Pushout Colimits.Colimit Colimits.Colimit_Sigma.
 Require Import Diagrams.Diagram Diagrams.Sequence.
 Require Import Homotopy.Join.Core Metatheory.PropTrunc.
