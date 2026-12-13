@@ -241,14 +241,15 @@ Section JoinConstruction.
   Proof.
     napply conn_map_compose.
     - exact (inclass1 (himage f)).
-    - rapply conn_map_isequiv.
+    - exact (@conn_map_isequiv (Tr (-1)) _ _ _ (equiv_isequiv (equiv_inverse jc_equiv))).
   Defined.
 
   #[export] Instance jc_factor2_isemb : IsEmbedding jc_factor2.
   Proof.
     napply (istruncmap_compose (-1) jc_equiv (factor2 (himage f))).
-    - exact (istruncmap_mapinO_tr (factor2 (himage f)) (inclass2 (himage f))).
-    - apply isembedding_equiv_fun.
+    - exact (@istruncmap_mapinO_tr (-1) _ _ _ (inclass2 (himage f))).
+    - apply isembedding_isequiv_ap.
+      exact (fun x y => @isequiv_ap _ _ _ (equiv_isequiv jc_equiv) x y).
   Defined.
 End JoinConstruction.
 
