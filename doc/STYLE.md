@@ -1367,10 +1367,10 @@ on each other.
 
 ### 12.2. Approval of pull requests
 
-Before being merged, pull requests must be approved by one of
-the core developers, not counting whoever submitted it. An approval
-can be an official "Approving review" through the GitHub UI, or just a
-comment such as LGTM ("Looks Good To Me"). Currently the rules are:
+Before being merged, pull requests normally need approval from a human core
+developer other than the author or submitter. An approval can be an official
+"Approving review" through the GitHub UI or a comment such as LGTM
+("Looks Good To Me"). The following rules apply:
 
 - Any objections or requested changes must be addressed somehow before
   merging (which doesn't always mean making the changes, but a
@@ -1390,12 +1390,20 @@ comment such as LGTM ("Looks Good To Me"). Currently the rules are:
   against the new master, to make
   sure before merging it that it won't break the master branch.
 
-- In the absence of objections, one approval suffices for a pull
-  request to be merged.
+- In the absence of unresolved objections, one approval suffices. The
+  author may merge the pull request after that approval, provided the
+  other requirements above are met.
 
-- In the absence of objections, a minor pull request may be merged
-  if at least 48 hours have passed after its submission. In some
-  cases, this can be done immediately.
+- A core developer may merge their own small, low-risk pull request without
+  approval if it only fixes spelling or comments, does not change behavior,
+  has passed the applicable CI checks, and has no unresolved objections.
+  Changes to theorems, proofs, assumptions, public APIs, build or CI
+  configuration, checks, or releases always require independent approval
+  from a human core developer. If in doubt, use the normal review process.
+
+These rules apply whether or not AI was used. Briefly disclose substantial
+AI assistance in the pull request description. AI reviews do not count as
+independent approval.
 
 If a pull request is lacking approval and hasn't received any
 discussion, feel free to bump it back to attention with a comment.
