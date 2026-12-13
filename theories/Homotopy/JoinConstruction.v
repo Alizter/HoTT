@@ -40,7 +40,7 @@ Proof.
   { exact (sigma_closed_issmall _ (issmall_in@{i j} nat) sD). }
   apply issmall_coeq.
   - refine (sigma_closed_issmall _ sV _); intro v.
-    exact (issmall_contr@{i j} _ (contr_basedpaths v.1.+1)).
+    exact (issmall_contr@{i j} _ (contr_basedpaths (S v.1))).
   - exact sV.
 Defined.
 
