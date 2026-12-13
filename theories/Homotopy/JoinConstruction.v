@@ -39,8 +39,8 @@ Proof.
   assert (sV : IsSmall@{i j} (sig D)).
   { exact (sigma_closed_issmall _ (issmall_in@{i j} nat) sD). }
   apply issmall_coeq.
-  - refine (sigma_closed_issmall _ sV _); intro v.
-    exact (issmall_contr@{i j} _ (contr_basedpaths (S v.1))).
+  - exact (sigma_closed_issmall _ sV
+      (fun v => issmall_contr@{i j} _ (contr_basedpaths (S v.1)))).
   - exact sV.
 Defined.
 
@@ -51,15 +51,14 @@ Local Definition issmall_sigma_join@{i j k | i <= j, i < k, j <= k}
   (sP : IsSmall@{i j} (sig P)) (sQ : IsSmall@{i j} (sig Q))
   : IsSmall@{i j} {x : X & Join (P x) (Q x)}.
 Proof.
-  refine (issmall_equiv_issmall
+  snrefine (issmall_equiv_issmall
     (equiv_sigma_pushout (fun x => (P x * Q x)%type) P Q
       (fun x => @fst (P x) (Q x)) (fun x => @snd (P x) (Q x)))^-1 _).
   apply issmall_pushout; [ | exact sP | exact sQ].
-  refine (issmall_equiv_issmall (equiv_sigprod_pullback P Q)^-1 _).
+  snrefine (issmall_equiv_issmall (equiv_sigprod_pullback P Q)^-1 _).
   unfold Pullback.
-  refine (sigma_closed_issmall _ sP _); intro p.
-  refine (sigma_closed_issmall _ sQ _); intro q.
-  exact (ls p.1 q.1).
+  exact (sigma_closed_issmall _ sP
+    (fun p => sigma_closed_issmall _ sQ (fun q => ls p.1 q.1))).
 Defined.
 
 (** The colimit of the pointwise join powers of the fibers computes the homotopy image. *)
@@ -81,7 +80,7 @@ Definition issmall_himage@{i j k | i <= j, i < k, j <= k}
   (ls : IsLocallySmall@{i j k} 1 X)
   : IsSmall@{i j} (himage f).
 Proof.
-  refine (issmall_equiv_issmall (equiv_colimit_join_image f) _).
+  snrefine (issmall_equiv_issmall (equiv_colimit_join_image f) _).
   apply issmall_seq_colimit.
   assert (s0 : IsSmall@{i j} {x : X & hfiber f x}).
   { exact (issmall_equiv_issmall (equiv_fibration_replacement f) (issmall_in A)). }
