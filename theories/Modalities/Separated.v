@@ -219,7 +219,7 @@ Section JoinConstruction.
               @sig@{j j} Type@{i} (fun (Z : Type@{i}) => Equiv@{i j} Z (y1 = y2))).
 
   Local Definition jc_small : IsSmall@{i j} (himage f)
-    := issmall_himage f (fun y1 y2 =>
+    := issmall_himage@{i j j} f (fun y1 y2 =>
          Build_IsSmall _ (ls y1 y2).1 (ls y1 y2).2).
 
   Definition jc_image@{} : Type@{i} := @smalltype _ jc_small.
@@ -239,12 +239,12 @@ Section JoinConstruction.
 
   #[export] Instance jc_factor1_issurj : IsSurjection jc_factor1.
   Proof.
-    apply (conn_map_compose (Tr (-1))).
+    rapply (conn_map_compose (Tr (-1))).
   Defined.
 
   #[export] Instance jc_factor2_isemb : IsEmbedding jc_factor2.
   Proof.
-    apply istruncmap_compose.
+    rapply istruncmap_compose.
   Defined.
 End JoinConstruction.
 

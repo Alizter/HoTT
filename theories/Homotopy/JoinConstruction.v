@@ -1,7 +1,7 @@
 From HoTT Require Import Basics Types.
 Require Import HFiber Limits.Pullback.
 Require Import Colimits.Coeq Colimits.Pushout Colimits.Colimit Colimits.Colimit_Sigma.
-Require Import Diagrams.Sequence.
+Require Import Diagrams.Diagram Diagrams.Sequence.
 Require Import Homotopy.Join.Core Metatheory.PropTrunc.
 Require Import Truncations.Core Universes.Smallness.
 
@@ -51,8 +51,8 @@ Local Definition issmall_sigma_join@{i j k | i <= j, i < k, j <= k}
   : IsSmall@{i j} {x : X & Join (P x) (Q x)}.
 Proof.
   refine (issmall_equiv_issmall
-    (equiv_sigma_pushout (f:=fun x => @fst (P x) (Q x))
-                         (g:=fun x => @snd (P x) (Q x)))^-1 _).
+    (equiv_sigma_pushout (fun x => (P x * Q x)%type) P Q
+      (fun x => @fst (P x) (Q x)) (fun x => @snd (P x) (Q x)))^-1 _).
   apply issmall_pushout; [ | exact sP | exact sQ].
   refine (issmall_equiv_issmall (equiv_sigprod_pullback P Q)^-1 _).
   unfold Pullback.
