@@ -239,7 +239,7 @@ Section JoinConstruction.
 
   #[export] Instance jc_factor1_issurj : IsSurjection jc_factor1.
   Proof.
-    napply conn_map_compose.
+    napply (conn_map_compose (Tr (-1)) (factor1 (himage f)) (equiv_inverse jc_equiv)).
     - exact (inclass1 (himage f)).
     - exact (@conn_map_isequiv (Tr (-1)) _ _ _ (equiv_isequiv (equiv_inverse jc_equiv))).
   Defined.
