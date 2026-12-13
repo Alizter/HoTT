@@ -30,8 +30,7 @@ Local Definition equiv_colimit_join_image `{Funext} {A X : Type}
   (f : A -> X)
   : Colimit (sigma_diagram (fun x => Join_seq (hfiber f x))) <~> himage f.
 Proof.
-  refine (_ oE colimit_unicity (iscolimit_colimit _)
-    (iscolimit_sigma _ (fun x => iscolimit_colimit (Join_seq (hfiber f x))))).
+  refine (_ oE (equiv_sigma_colimit (fun x => Join_seq (hfiber f x)))^-1).
   apply equiv_functor_sigma_id; intro x.
   srapply equiv_iff_hprop_uncurried; split.
   - exact ((equiv_PropTrunc_rec _ _)^-1 tr).

@@ -83,6 +83,37 @@ Proof.
   destruct n; simpl; hott_simpl.
 Qed.
 
+Definition contr_colim_seq_into_prop_no_funext (A : Sequence)
+  (a : forall n, A n) (H : forall n, const (a n.+1) == A _f idpath)
+  : Contr (Colimit A).
+Proof.
+  transparent assert (B : Sequence).
+  { srapply Build_Sequence.
+    1: exact A.
+    intros n.
+    exact (const (a n.+1)). }
+  snrefine (@contr_equiv' (Colimit B) (Colimit A) _ _).
+  { unfold Colimit.
+    snrefine (equiv_functor_coeq' equiv_idmap equiv_idmap (fun _ => idpath) _).
+    intros [[n x] [m q]]; destruct q.
+    exact (ap (fun y => (S n; y)) (H n x)). }
+  srapply Build_Contr.
+  1: exact (colim (D:=B) 1%nat (a 1%nat)).
+  srapply Colimit_ind.
+  { intros i x.
+    induction i.
+    1: exact (colimp (D:=B) _ _ idpath x).
+    refine (IHi (a i) @ _).
+    refine ((colimp (D:=B) _ _ idpath (a i))^ @ _).
+    refine ((colimp (D:=B) _ _ idpath (a i.+1))^ @ _).
+    exact (colimp (D:=B) _ _ idpath x). }
+  intros n m [] x.
+  rewrite transport_paths_FlFr.
+  rewrite ap_const.
+  rewrite ap_idmap.
+  destruct n; simpl; hott_simpl.
+Qed.
+
 Definition seq_shift_from_zero_by {A : Sequence} (a : A 0) k : A k.
 Proof.
   induction k as [ | k q].
