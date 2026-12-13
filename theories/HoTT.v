@@ -164,6 +164,7 @@ Require Export HoTT.Homotopy.Suspension.
 Require Export HoTT.Homotopy.Smash.
 Require Export HoTT.Homotopy.Wedge.
 Require Export HoTT.Homotopy.Join.
+Require Export HoTT.Homotopy.JoinConstruction.
 Require Export HoTT.Homotopy.HSpace.
 Require Export HoTT.Homotopy.ClassifyingSpace.
 Require Export HoTT.Homotopy.CayleyDickson.
