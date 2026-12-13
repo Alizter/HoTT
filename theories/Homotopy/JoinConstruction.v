@@ -1,5 +1,5 @@
 From HoTT Require Import Basics Types.
-Require Import Factorization HFiber Limits.Pullback.
+Require Import HFiber Limits.Pullback.
 Require Import Colimits.Pushout Colimits.Colimit Colimits.Colimit_Sigma Colimits.Sequential.
 Require Import Homotopy.Join.Core Metatheory.PropTrunc.
 Require Import Truncations.Core Universes.Smallness.
@@ -26,23 +26,22 @@ Proof.
 Defined.
 
 (** The colimit of the pointwise join powers of the fibers computes the homotopy image. *)
-Local Definition equiv_colimit_join_image `{Funext} {A X : Type}
+Local Definition equiv_colimit_join_image {A X : Type}
   (f : A -> X)
-  : Colimit (sigma_diagram (fun x => Join_seq (hfiber f x))) <~> himage f.
+  : Colimit (sigma_diagram (fun x => Join_seq (hfiber f x))) <~> {x : X & Trunc (-1) (hfiber f x)}.
 Proof.
-  refine (_ oE colimit_unicity (iscolimit_colimit _)
-    (iscolimit_sigma _ (fun x => iscolimit_colimit (Join_seq (hfiber f x))))).
+  refine (_ oE (equiv_sigma_colimit (fun x => Join_seq (hfiber f x)))^-1).
   apply equiv_functor_sigma_id; intro x.
   srapply equiv_iff_hprop_uncurried; split.
-  - exact ((equiv_PropTrunc_rec _ _)^-1 tr).
+  - exact (proptrunc_rec tr).
   - exact (Trunc_rec ptr_in).
 Defined.
 
-(** The homotopy image of a map from a small type into a locally small type is small. The size of the image is that of the domain and the chosen small path spaces, not that of the codomain. *)
+(** The homotopy image of a map from a small type into a locally small type is small. The size of the image is that of the domain and the chosen small path spaces, not that of the codomain. We state the result for the carrier directly, so its proof does not depend on the bundled modal factorization. *)
 Definition issmall_himage@{i j k | i <= j, i < k, j <= k}
-  `{Funext} {A : Type@{i}} {X : Type@{j}} (f : A -> X)
+  {A : Type@{i}} {X : Type@{j}} (f : A -> X)
   (ls : IsLocallySmall@{i j k} 1 X)
-  : IsSmall@{i j} (himage f).
+  : IsSmall@{i j} {x : X & Trunc (-1) (hfiber f x)}.
 Proof.
   snrefine (issmall_equiv_issmall (equiv_colimit_join_image f) _).
   apply issmall_seq_colimit.

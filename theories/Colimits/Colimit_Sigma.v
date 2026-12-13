@@ -5,6 +5,8 @@ Require Import Diagrams.Graph.
 Require Import Diagrams.Cocone.
 Require Import Colimits.Colimit.
 
+Local Open Scope path_scope.
+
 (** * Colimit of the dependent sum of a family of diagrams *)
 
 (** Given a family of diagrams [D y], and a colimit [Q y] of each diagram, one can consider the diagram of the sigmas of the types of the [D y]s. Then, a colimit of such a diagram is the sigma of the [Q y]s. *)
@@ -145,3 +147,74 @@ Section SigmaDiagram.
   Defined.
 
 End SigmaDiagram.
+
+
+Section EquivSigmaColimit.
+  Context {G : Graph} {Y : Type} (D : Y -> Diagram G).
+
+  Local Definition colim_sigma_fwd_fiber (y : Y)
+    : Colimit (D y) -> Colimit (sigma_diagram D).
+  Proof.
+    snapply Colimit_rec.
+    snapply Build_Cocone.
+    - intros i x; exact (colim (D:=sigma_diagram D) i (y; x)).
+    - intros i j g x; exact (colimp (D:=sigma_diagram D) i j g (y; x)).
+  Defined.
+
+  Local Definition colim_sigma_fwd (z : sig (fun y => Colimit (D y)))
+    : Colimit (sigma_diagram D) := colim_sigma_fwd_fiber z.1 z.2.
+
+  Local Definition colim_sigma_bwd
+    : Colimit (sigma_diagram D) -> sig (fun y => Colimit (D y)).
+  Proof.
+    snapply Colimit_rec.
+    snapply Build_Cocone.
+    - intros i [y x]; exact (y; colim (D:=D y) i x).
+    - intros i j g [y x].
+      exact (path_sigma' (fun y => Colimit (D y)) 1 (colimp (D:=D y) i j g x)).
+  Defined.
+
+  Local Lemma colim_sigma_fwd_beta y i j (g : G i j) (x : D y i)
+    : ap colim_sigma_fwd
+        (path_sigma' (fun y => Colimit (D y)) 1 (colimp (D:=D y) i j g x))
+      = colimp (D:=sigma_diagram D) i j g (y; x).
+  Proof.
+    unfold colim_sigma_fwd.
+    rewrite (ap_path_sigma_1p colim_sigma_fwd_fiber y).
+    unfold colim_sigma_fwd_fiber.
+    apply Colimit_rec_beta_colimp.
+  Qed.
+
+  Local Lemma colim_sigma_bwd_beta y i j (g : G i j) (x : D y i)
+    : ap colim_sigma_bwd (colimp (D:=sigma_diagram D) i j g (y; x))
+      = path_sigma' (fun y => Colimit (D y)) 1 (colimp (D:=D y) i j g x).
+  Proof.
+    unfold colim_sigma_bwd.
+    apply Colimit_rec_beta_colimp.
+  Qed.
+
+  (** Dependent sums commute with concrete colimits, without function extensionality. *)
+  Definition equiv_sigma_colimit
+    : sig (fun y => Colimit (D y)) <~> Colimit (sigma_diagram D).
+  Proof.
+    snapply (equiv_adjointify colim_sigma_fwd colim_sigma_bwd).
+    - snrefine (Colimit_ind _ (fun _ _ => 1) _).
+      intros i j g [y x].
+      refine (transport_paths_FFlr _ _ @ _).
+      refine (concat_p1 _ @@ 1 @ _).
+      apply moveR_Vp; symmetry.
+      refine (concat_p1 _ @ _).
+      refine (ap _ (colim_sigma_bwd_beta _ _ _ _ _) @ _).
+      apply colim_sigma_fwd_beta.
+    - intros [y z]; revert z.
+      snrefine (Colimit_ind _ (fun _ _ => 1) _).
+      intros i j g x.
+      rewrite transport_paths_FlFr.
+      rewrite concat_p1; apply moveR_Vp; rewrite concat_p1.
+      rewrite (ap_compose (exist _ y) (colim_sigma_bwd o colim_sigma_fwd)).
+      rewrite (ap_compose colim_sigma_fwd colim_sigma_bwd).
+      rewrite (ap_exist (fun y => Colimit (D y)) y _ _ (colimp (D:=D y) i j g x)).
+      rewrite colim_sigma_fwd_beta, colim_sigma_bwd_beta.
+      reflexivity.
+  Defined.
+End EquivSigmaColimit.
