@@ -43,7 +43,7 @@ Proof.
   - intro h; exact (path_pforall (pmap_precompose_idmap h)).
   - change (path_pforall (phomotopy_reflexive (@pconst X Z)) = 1%path).
     apply path_pforall_1.
-Qed.
+Defined.
 
 Local Lemma ppmap_postcompose_id `{Funext} (X Y : pType)
   : ppmap_postcompose X (pmap_idmap (A:=Y)) ==* pmap_idmap.
@@ -52,7 +52,7 @@ Proof.
   - intro h; exact (path_pforall (pmap_postcompose_idmap h)).
   - change (path_pforall (phomotopy_reflexive (@pconst X Y)) = 1%path).
     apply path_pforall_1.
-Qed.
+Defined.
 
 Local Lemma ppmap_precompose_comp `{Funext} (T : pType)
   {X Y Z : pType} (f : X ->* Y) (g : Y ->* Z)
@@ -66,7 +66,7 @@ Proof.
     cbn in pf, pg.
     destruct pf, pg.
     exact (path_pforall_1 (f:=@pconst [X,x] T)).
-Qed.
+Defined.
 
 Local Lemma ppmap_postcompose_comp `{Funext} (T : pType)
   {X Y Z : pType} (f : X ->* Y) (g : Y ->* Z)
@@ -80,7 +80,7 @@ Proof.
     cbn in pf, pg.
     destruct pf, pg.
     exact (path_pforall_1 (f:=@pconst T [Z,g (f x)])).
-Qed.
+Defined.
 
 Local Lemma ppmap_prepostcompose `{Funext}
   {X Y U V : pType} (f : X ->* Y) (g : U ->* V)
@@ -95,7 +95,7 @@ Proof.
     cbn in pf, pg.
     destruct pf, pg.
     exact (path_pforall_1 (f:=@pconst [X,x] [V,g u])).
-Qed.
+Defined.
 
 (** Reduced cohomology is contravariant in pointed spaces. *)
 Definition cohomology_pullback (n : nat) (G : AbGroup)
