@@ -2,7 +2,7 @@ Require Import HoTT.Basics HoTT.Types HoTT.Cubical.DPath.
 Require Import HFiber Extensions Factorization Limits.Pullback.
 Require Import Modality Accessible Descent.
 Require Import Truncations.Core.
-Require Import Homotopy.Suspension.
+Require Import Homotopy.Suspension Homotopy.JoinConstruction.
 
 Local Open Scope path_scope.
 Local Open Scope subuniverse_scope.
@@ -211,30 +211,41 @@ Definition equiv_toSepO_inO `{Funext} (O : ReflectiveSubuniverse)
   : (forall y, P y) <~> (forall x, P (to (Sep O) X x))
   := Build_Equiv _ _ _ (isequiv_toSepO_inO O P).
 
-(** TODO: Actually prove this, and put it somewhere more appropriate. *)
+(** Use the small representative of the homotopy image for the join factorization. *)
 Section JoinConstruction.
   Universes i j.
-  Context {X : Type@{i}} {Y : Type@{j}} (f : X -> Y)
+  Context `{Funext} {X : Type@{i}} {Y : Type@{j}} (f : X -> Y)
           (ls : forall (y1 y2 : Y),
               @sig@{j j} Type@{i} (fun (Z : Type@{i}) => Equiv@{i j} Z (y1 = y2))).
-  Definition jc_image@{} : Type@{i}.
+
+  Local Definition jc_small : IsSmall@{i j} (himage f)
+    := issmall_himage f (fun y1 y2 =>
+         Build_IsSmall _ (ls y1 y2).1 (ls y1 y2).2).
+
+  Definition jc_image@{} : Type@{i} := @smalltype _ jc_small.
+
+  Local Definition jc_equiv : jc_image <~> himage f
+    := @equiv_smalltype _ jc_small.
+
+  Definition jc_factor1@{} : X -> jc_image
+    := jc_equiv^-1 o factor1 (himage f).
+
+  Definition jc_factor2@{} : jc_image -> Y
+    := factor2 (himage f) o jc_equiv.
+
+  Definition jc_factors@{} : jc_factor2 o jc_factor1 == f
+    := fun x => ap (factor2 (himage f)) (eisretr jc_equiv (factor1 (himage f) x))
+         @ fact_factors (himage f) x.
+
+  #[export] Instance jc_factor1_issurj : IsSurjection jc_factor1.
   Proof.
-  Admitted.
-  Definition jc_factor1@{} : X -> jc_image.
-  Proof.
-  Admitted.
-  Definition jc_factor2@{} : jc_image -> Y.
-  Proof.
-  Admitted.
-  Definition jc_factors@{} : jc_factor2 o jc_factor1 == f.
-  Proof.
-  Admitted.
-  #[export] Instance jc_factor1_issurj@{} : IsSurjection jc_factor1.
-  Proof.
-  Admitted.
+    apply (conn_map_compose (Tr (-1))).
+  Defined.
+
   #[export] Instance jc_factor2_isemb : IsEmbedding jc_factor2.
   Proof.
-  Admitted.
+    apply istruncmap_compose.
+  Defined.
 End JoinConstruction.
 
 (** We'd like to say that the universe of [O]-modal types is [O]-separated, i.e. belongs to [Sep O].  But since a given subuniverse like [Sep O] lives only on a single universe size, trying to say that in the naive way yields a universe inconsistency. *)
