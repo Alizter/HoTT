@@ -7,7 +7,9 @@ Require Import Types.
 Require Import Diagrams.Diagram.
 Require Import Diagrams.Sequence.
 Require Import Diagrams.Cocone.
+Require Import Colimits.Coeq.
 Require Import Colimits.Colimit.
+Require Import Universes.Smallness.
 Require Import Spaces.Nat.Core.
 Require Import Homotopy.IdentitySystems.
 
@@ -17,6 +19,20 @@ Local Open Scope path_scope.
 (** [coe] is [transport idmap : (A = B) -> (A -> B)], but is described as the underlying map of an equivalence so that Coq knows that it is an equivalence. *)
 Abbreviation coe := (fun p => equiv_fun (equiv_path _ _ p)).
 Notation "a ^+" := (@arr sequence_graph _ _ _ 1 a).
+
+(** A sequential colimit of small types is small. *)
+Definition issmall_seq_colimit@{i j | i <= j} (D : Sequence@{j j j})
+  (sD : forall n, IsSmall@{i j} (D n))
+  : IsSmall@{i j} (Colimit D).
+Proof.
+  unfold Colimit.
+  assert (sV : IsSmall@{i j} (sig D)).
+  { exact (sigma_closed_issmall _ (issmall_in@{i j} nat) sD). }
+  apply issmall_coeq.
+  - exact (sigma_closed_issmall _ sV
+      (fun v => issmall_contr@{i j} _ (@contr_basedpaths@{j} nat (S v.1)))).
+  - exact sV.
+Defined.
 
 (** Mapping spaces into hprops from colimits of sequences can be characterized. *)
 Lemma equiv_colim_seq_rec `{Funext} (A : Sequence) (P : Type) `{IsHProp P}
