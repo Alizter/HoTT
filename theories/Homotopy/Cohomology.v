@@ -30,7 +30,7 @@ Proof.
 Defined.
 
 (** Suspending shifts reduced cohomology by one degree. *)
-Definition cohomology_susp `{Univalence}
+Definition cohomology_psusp `{Univalence}
   (n : nat) (X : pType) (G : AbGroup)
   : GroupIsomorphism (Cohomology n.+1 (psusp X) G) (Cohomology n X G).
 Proof.
