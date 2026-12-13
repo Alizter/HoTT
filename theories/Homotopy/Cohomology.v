@@ -1,8 +1,8 @@
 From HoTT Require Import Basics Types Pointed.
-Require Import Algebra.Groups.Group Algebra.AbGroups.AbelianGroup.
-Require Import Homotopy.EMSpace Homotopy.HomotopyGroup.
-Require Import Spaces.Nat.Core Spaces.Spheres Truncations.Core.
-From HoTT.WildCat Require Import Equiv.
+From HoTT Require Import Algebra.Groups.Group Algebra.AbGroups.AbelianGroup.
+From HoTT Require Import Homotopy.EMSpace Homotopy.HomotopyGroup.
+From HoTT Require Import Spaces.Nat.Core Truncations.Core.
+From HoTT Require Import WildCat.Equiv.
 
 Local Open Scope nat_scope.
 Local Open Scope pointed_scope.
@@ -37,15 +37,4 @@ Proof.
   apply (groupiso_pi_functor 1).
   exact (pequiv_pequiv_postcompose (pequiv_loops_em_em G n.+2)^-1*
     o*E loop_susp_adjoint X K(G, n.+3)).
-Defined.
-
-(** The reduced cohomology of the [n]-sphere in degree [n] is [G], including [n = 0]. *)
-Definition cohomology_sn `{Univalence} (n : nat) (G : AbGroup)
-  : GroupIsomorphism (Cohomology n (psphere n) G) G.
-Proof.
-  induction n as [|n IH].
-  - refine (grp_iso_compose (grp_iso_inverse (equiv_g_pi_n_em G 1)) _).
-    exact (groupiso_pi_functor 1 (pmap_from_psphere_iterated_loops 0 K(G, 2))).
-  - change (GroupIsomorphism (Cohomology n.+1 (psusp (psphere n)) G) G).
-    exact (grp_iso_compose IH (cohomology_susp n (psphere n) G)).
 Defined.
