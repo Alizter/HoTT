@@ -33,7 +33,7 @@ nix copy --to "file://$dest?compression=zstd" "$profile" "$@"
 cd "$dest"
 jq -r '.info | to_entries[] | select(.value != null) | .key[:32]' "$tmp/public.json" |
   while read -r hash; do
-    rm -f -- "$hash.narinfo"
+    if [[ $hash != "${KEEP_HASH:-}" ]]; then rm -f -- "$hash.narinfo"; fi
   done
 find . -maxdepth 1 -name '*.narinfo' -exec sed -n 's/^URL: //p' {} + |
   sort -u > "$tmp/kept"

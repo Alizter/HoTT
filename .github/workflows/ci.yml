@@ -1,628 +1,148 @@
-name: CI
+name: Compare warm Nix caches for HoTT 2468
+on:
+  push:
+    branches: [bench/rocq-cache-2468-20261213-cacf5c2]
+permissions:
+  contents: read
 
-on: [ push , pull_request , merge_group ]
-
-concurrency:
-  group: "${{ github.workflow }} @ ${{ github.event.pull_request.head.label || github.head_ref || github.ref }}"
-  cancel-in-progress: true
-
-# Coq version configuration
-# - coq-version-supported: The main supported version used for documentation
-# - Other versions are tested but docs are only built with supported version
+# The seed and all nine fresh runners share the exact checkout, Nix version
+# and Dune archive. These keys are never consumed by production workflows.
 env:
-  coq-version-supported: '9.2'
-  coq-version-9-2: '9.2'
-  ocaml-version: '4.14-flambda'
-  deployment-branch: 'gh-pages'
-
-# Our jobs come in 3 stages, the latter stages depending on the former:
-# - Stage 1: Build jobs
-# - Stage 2: Documentation and validation jobs
-# - Stage 3: Deployment job
-# - Stage 4: Clean-up job
+  KEY: bench2468-v1-${{ github.run_id }}
+  DUNE_CACHE: enabled
 
 jobs:
+  seed:
+    if: github.repository == 'Alizter/HoTT'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - uses: nixbuild/nix-quick-install-action@v35
+      - uses: nix-community/cache-nix-action@v6
+        with:
+          primary-key: ${{ env.KEY }}-whole
+          restore-prefixes-first-match: nix-${{ runner.os }}-${{ hashFiles('flake.lock') }}
+      - name: Prepare the shared Rocq environment
+        run: |
+          nix print-dev-env --no-update-lock-file --profile "$RUNNER_TEMP/profile" .#rocq_9_2 > "$RUNNER_TEMP/env.sh"
+          nix path-info "$RUNNER_TEMP/profile"
+      - name: Seed the same Dune cache for every warm run
+        run: |
+          source "$RUNNER_TEMP/env.sh"
+          dune build @alectryon
+          dune cache trim --size=0B
+          du -sh ~/.cache/dune
+      - uses: actions/cache/save@v4
+        with:
+          key: ${{ env.KEY }}-dune
+          path: ~/.cache/dune
+      - name: Export compact caches, differing only by the public Rocq NAR
+        run: |
+          set -euo pipefail
+          profile="$RUNNER_TEMP/profile"
+          nixpkgs=$(nix eval --impure --raw --expr '(builtins.getFlake (toString ./.)).inputs.nixpkgs.outPath')
+          rocq=$(nix path-info -r "$profile" | grep -E '/[0-9a-z]{32}-rocq-9\.2\.0$')
+          [[ $rocq != *$'\n'* ]]
+          hash=$(basename "$rocq" | cut -d- -f1)
+          echo "Keeping $rocq in the experimental archive"
+          KEEP_HASH="$hash" bash etc/export-nix-cache.sh "$profile" "$RUNNER_TEMP/rocq" "$nixpkgs"
+          nix path-info "$profile" > "$RUNNER_TEMP/rocq/shell-env-path"
+          cp -al "$RUNNER_TEMP/rocq" "$RUNNER_TEMP/compact"
+          cd "$RUNNER_TEMP/compact"
+          nar=$(sed -n 's/^URL: //p' "$hash.narinfo")
+          [[ $nar =~ ^nar/[a-zA-Z0-9._-]+$ ]]
+          rm -- "$hash.narinfo"
+          if ! grep -Fxq "URL: $nar" ./*.narinfo; then rm -- "$nar"; fi
+          du -sb "$RUNNER_TEMP/compact"
+          du -sb "$RUNNER_TEMP/rocq"
+      - uses: actions/cache/save@v6
+        with:
+          path: ${{ runner.temp }}/compact
+          key: ${{ env.KEY }}-compact
+      - uses: actions/cache/save@v6
+        with:
+          path: ${{ runner.temp }}/rocq
+          key: ${{ env.KEY }}-rocq
 
-#
-#  Stage 1:
-#
-
-# Here we define the build jobs:
-# - opam-build: Building the library using opam
-# - quick-build: Building the library using make, for use in doc and validation jobs
-# - timed-build: Building with timing information for use in doc-timing
-
-  # Building the library using opam
-  opam-build:
+  warm:
+    needs: seed
     strategy:
       fail-fast: false
+      max-parallel: 3
       matrix:
-        coq-version:
-          - '9.2'
-          - '9.3'
-          - 'dev'
-        os:
-          - ubuntu-latest
-    runs-on: ${{ matrix.os }}
-    steps:
-    - name: Checkout repo
-      uses: actions/checkout@v4
-    - name: Build HoTT
-      uses: coq-community/docker-coq-action@v1.5.1
-      with:
-        opam_file: 'coq-hott.opam'
-        coq_version: ${{ matrix.coq-version }}
-        ocaml_version: ${{ env.ocaml-version }}
-        export: 'OPAMWITHTEST'
-        # The action's default script, but using all the runner's CPUs
-        # instead of -j 2.
-        script: |
-          startGroup "Build"
-            opam install -y -v -j "$(nproc)" $PACKAGE
-            opam list
-          endGroup
-      env:
-        OPAMWITHTEST: 'true'
-
-  # Main build, with errors (and, on dev, warnings) reported as
-  # annotations.  Its artifacts are used by the documentation and
-  # validation jobs.
-  quick-build:
-    strategy:
-      fail-fast: false
-      matrix:
-        coq-version:
-          - '9.2'
-          - '9.3'
-          - 'dev'
-        os:
-          - ubuntu-latest
-        include:
-          - coq-version: 'dev'
-            extra-gh-reportify: '--warnings'
-    runs-on: ${{ matrix.os }}
-    steps:
-    - name: Checkout repo
-      uses: actions/checkout@v4
-      with:
-        submodules: recursive
-    - name: Build HoTT
-      uses: coq-community/docker-coq-action@v1.5.1
-      with:
-        coq_version: ${{ matrix.coq-version }}
-        ocaml_version: ${{ env.ocaml-version }}
-        custom_script: |
-          startGroup "Workaround permission issue" # https://github.com/coq-community/docker-coq-action#permissions
-          sudo chown -R 1000:1000 .
-          endGroup
-          echo "::remove-matcher owner=coq-problem-matcher::" # remove problem matcher installed by Coq docker action, so we don't get duplicate warning annotations
-          etc/coq-scripts/github/reportify-coq.sh --errors ${{ matrix.extra-gh-reportify }} make -j"$(nproc)" --output-sync
-    - name: Revert permissions
-      # to avoid a warning at cleanup time - https://github.com/coq-community/docker-coq-action#permissions
-      if: ${{ always() }}
-      run: sudo chown -R 1001:116 .
-    # Tar workspace files
-    - name: 'Tar .vo files'
-      run: tar -cf workspace.tar .
-    # We upload build artifacts for use by the documentation and validation jobs
-    - name: 'Upload Artifact'
-      uses: actions/upload-artifact@v4
-      with:
-        name: workspace-${{ matrix.coq-version }}
-        path: workspace.tar
-
-  # Timed build of the supported version, for doc-timing.  It uses -j2
-  # so that the timings stay comparable over time.
-  timed-build:
+        repetition: [1, 2, 3]
+        variant: [whole, compact, rocq]
     runs-on: ubuntu-latest
-    steps:
-    # Checkout branch
-    - uses: actions/checkout@v4
-      with:
-        submodules: recursive
-    # We use the coq docker so we don't have to build coq
-    - uses: coq-community/docker-coq-action@v1.5.1
-      with:
-        coq_version: ${{ env.coq-version-supported }}
-        ocaml_version: ${{ env.ocaml-version }}
-        custom_script: |
-          startGroup "Workaround permission issue" # https://github.com/coq-community/docker-coq-action#permissions
-            sudo chown -R 1000:1000 .
-          endGroup
-          echo "::remove-matcher owner=coq-problem-matcher::" # remove problem matcher installed by Coq docker action, so we don't get duplicate annotations; quick-build reports errors
-          make TIMED=1 -j2
-
-    - name: Revert permissions
-      # to avoid a warning at cleanup time - https://github.com/coq-community/docker-coq-action#permissions
-      if: ${{ always() }}
-      run: sudo chown -R 1001:116 .
-    # Tar workspace files
-    - name: 'Tar .vo and .timing files'
-      run: tar -cf workspace.tar .
-    # We upload build artifacts for use by doc-timing
-    - name: 'Upload Artifact'
-      uses: actions/upload-artifact@v4
-      with:
-        name: timed-workspace-${{ env.coq-version-supported }}
-        path: workspace.tar
-
-  # Nix build
-  nix:
-    runs-on: ubuntu-latest
-    steps:
-    - uses: actions/checkout@v4
-    - uses: cachix/install-nix-action@v20
-      with:
-        name: coq-hott
-        authToken: '${{ secrets.CACHIX_AUTH_TOKEN }}'
-        extraPullNames: coq-hott
-    - run: nix build
-
-
-#
-#  Stage 2:
-#
-
-# Here we define the documentation and validation jobs:
-# - doc-alectryon: Builds the alectryon documentation
-# - doc-dep-graph: Builds dependency graphs
-# - doc-coqdoc: Builds the coqdoc documentation
-# - doc-timing: Builds the timing documentation
-# - coqchk: Runs coqchk
-# - install: Tests install target
-
-  # alectryon doc job (using Nix + dune for reproducible builds)
-  doc-alectryon:
-    runs-on: ubuntu-latest
+    timeout-minutes: 10
     env:
-      NIX_DEV_SHELL: rocq_9_2
+      VARIANT: ${{ matrix.variant }}
     steps:
-    - uses: actions/checkout@v4
-      with:
-        submodules: recursive
-    - uses: ./.github/actions/nix-dev-shell
-      id: nix-shell
-      with:
-        shell: ${{ env.NIX_DEV_SHELL }}
-        reuse-profile: 'true'
-    # Restore the dune cache from the most recent master run, so that
-    # only files affected by a change are rebuilt.  The toolchain paths
-    # are part of dune's rule digests, but we also key on flake.lock to
-    # start afresh when the toolchain changes.  Pull requests save their
-    # own caches under a separate prefix, which this step never matches,
-    # since GitHub would otherwise prefer a PR's own cache to a newer
-    # one from master.
-    - name: restore dune cache from master
-      uses: actions/cache/restore@v4
-      with:
-        path: ~/.cache/dune
-        key: dune-alectryon-${{ runner.os }}-${{ hashFiles('flake.lock') }}-${{ github.run_id }}-${{ github.run_attempt }}
-        restore-keys: dune-alectryon-${{ runner.os }}-${{ hashFiles('flake.lock') }}-
-    # For a pull request, also restore the cache from its previous run,
-    # so that later pushes don't rebuild what the earlier commits
-    # changed.  The dune cache is content-addressed, so restoring both
-    # gives the union of the two caches.
-    - name: restore dune cache from this pull request
-      if: ${{ github.event_name == 'pull_request' }}
-      uses: actions/cache/restore@v4
-      with:
-        path: ~/.cache/dune
-        key: dune-alectryon-pr-${{ runner.os }}-${{ hashFiles('flake.lock') }}-${{ github.run_id }}-${{ github.run_attempt }}
-        restore-keys: dune-alectryon-pr-${{ runner.os }}-${{ hashFiles('flake.lock') }}-
-    - name: add problem matchers
-      run: |
-        echo "::add-matcher::etc/coq-scripts/github/alectryon-error.json"
-    - name: Build alectryon docs with dune
-      # By default, dune does not cache the results of user rules, such
-      # as the alectryon rules.
-      env:
-        DUNE_CACHE: enabled
-        NIX_SHELL_ENV: ${{ steps.nix-shell.outputs.environment }}
-      run: |
-        # shellcheck source=/dev/null
-        source "$NIX_SHELL_ENV"
-        dune build @alectryon
-    # Trimming only removes entries that the build directory does not
-    # use, so trimming to zero bytes keeps exactly the entries used by
-    # this build and drops the stale ones.  The cache is also saved
-    # when the build fails, so that the fix reuses what did build.
-    - name: trim dune cache
-      if: ${{ !cancelled() && (github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/master')) }}
-      env:
-        NIX_SHELL_ENV: ${{ steps.nix-shell.outputs.environment }}
-      run: |
-        # shellcheck source=/dev/null
-        source "$NIX_SHELL_ENV"
-        dune cache trim --size=0B
-    - name: save dune cache for master
-      if: ${{ !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/master' }}
-      uses: actions/cache/save@v4
-      with:
-        path: ~/.cache/dune
-        key: dune-alectryon-${{ runner.os }}-${{ hashFiles('flake.lock') }}-${{ github.run_id }}-${{ github.run_attempt }}
-    # A cache saved by a pull request can only be restored by later runs
-    # of the same pull request.
-    - name: save dune cache for this pull request
-      if: ${{ !cancelled() && github.event_name == 'pull_request' }}
-      uses: actions/cache/save@v4
-      with:
-        path: ~/.cache/dune
-        key: dune-alectryon-pr-${{ runner.os }}-${{ hashFiles('flake.lock') }}-${{ github.run_id }}-${{ github.run_attempt }}
-    # Leave out the intermediate files, which are not part of the docs.
-    - name: tar alectryon artifact
-      run: tar -cf alectryon-html.tar -C _build/default --exclude='*.v.alectryon.json' --exclude='*.v.fcc.log' alectryon-html
-    - name: upload alectryon artifact
-      uses: actions/upload-artifact@v4
-      with:
-        name: alectryon-html
-        path: alectryon-html.tar
-    # Only master publishes the Nix toolchain. PRs still save their small
-    # Dune caches above, but never upload their own copy of the toolchain.
-    - name: Export the Nix binary cache
-      id: export-nix-cache
-      if: github.event_name == 'push' && github.ref == 'refs/heads/master' && steps.nix-shell.outputs.cache-hit != 'true'
-      continue-on-error: true
-      env:
-        CACHE_PATH: ${{ steps.nix-shell.outputs.cache-path }}
-        NIX_SHELL_PROFILE: ${{ steps.nix-shell.outputs.profile }}
-      run: |
-        rm -rf -- "$CACHE_PATH"
-        # Keep the locked nixpkgs tree too: on a hit Nix can substitute it
-        # from the archive instead of fetching and unpacking it from GitHub.
-        nixpkgs=$(nix eval --impure --raw --expr '(builtins.getFlake (toString ./.)).inputs.nixpkgs.outPath')
-        bash etc/export-nix-cache.sh "$NIX_SHELL_PROFILE" "$CACHE_PATH" "$nixpkgs"
-        nix path-info "$NIX_SHELL_PROFILE" > "$CACHE_PATH/shell-env-path"
-    - name: Save the Nix binary cache
-      if: steps.export-nix-cache.outcome == 'success'
-      uses: actions/cache/save@v6
-      with:
-        path: ${{ steps.nix-shell.outputs.cache-path }}
-        key: ${{ steps.nix-shell.outputs.cache-key }}
-
-
-  # dependency graph doc job
-  doc-dep-graphs:
-    needs: quick-build
-    runs-on: ubuntu-latest
-    steps:
-    # Checkout branch
-    - uses: actions/checkout@v4
-      with:
-        submodules: recursive
-    # Download artifact
-    - uses: actions/download-artifact@v4
-      with:
-        name: workspace-${{ env.coq-version-supported }}
-    # Unpack Tar
-    - run: tar -xf workspace.tar
-    # We use the coq docker so we don't have to build coq
-    - uses: coq-community/docker-coq-action@v1.5.1
-      with:
-        coq_version: ${{ env.coq-version-supported }}
-        ocaml_version: ${{ env.ocaml-version }}
-        custom_script: |
-          sudo apt-get update
-          sudo apt-get install -y python3 graphviz
-
-          startGroup "Workaround permission issue" # https://github.com/coq-community/docker-coq-action#permissions
-            sudo chown -R 1000:1000 .
-          endGroup
-          echo "::remove-matcher owner=coq-problem-matcher::" # remove problem matcher installed by Coq docker action, so we don't get duplicate warning annotations
-          ## Make dependency graph
-          make HoTT.deps HoTTCore.deps
-          python3 etc/DepsToDot.py --coqdocbase="http://hott.github.io/Coq-HoTT/alectryon-html/" --title="HoTT Library Dependency Graph" < HoTT.deps > HoTT.dot
-          python3 etc/DepsToDot.py --coqdocbase="http://hott.github.io/Coq-HoTT/alectryon-html/" --title="HoTT Core Library Dependency Graph" < HoTTCore.deps > HoTTCore.dot
-          dot -Tsvg HoTT.dot -o HoTT.svg
-          dot -Tsvg HoTTCore.dot -o HoTTCore.svg
-          rm -rf dep-graphs
-          mkdir -p dep-graphs
-          mv HoTT.svg HoTTCore.svg dep-graphs/
-
-          ## Pin the unreleased 9.2 port and keep the image's Rocq version.
-          # TODO: Use a released dpdgraph once it supports Rocq 9.2.
-          opam pin add coq-dpdgraph git+https://github.com/rocq-community/coq-dpdgraph.git#86433889a23298cb946175df9578434ec20990a2 --no-action -y
-          # The development opam file does not set the tool installation directory.
-          BINDIR="$(opam var bin)" opam install coq-dpdgraph "rocq-core.$(opam var rocq-core:version)" -y
-
-          # For some reason, we get a stackoverflow. So we are lax
-          # with making these.
-          ulimit -s unlimited
-          make -j"$(nproc)" svg-file-dep-graphs -k || true
-          ## Try to make again to see errors
-          make svg-file-dep-graphs -k || true
-          # `dot` hates file-dep-graphs/hott-all.dot, because it's too big, and
-          # makes `dot` spin for over a dozen minutes.  So disable it for now.
-          #make svg-aggregate-dep-graphs -k || exit $?
-
-          # We try to make the index.html but there might be some dead
-          # links if the previous didn't succeed.
-          make file-dep-graphs/index.html -k || true
-
-    - name: Revert permissions
-      # to avoid a warning at cleanup time - https://github.com/coq-community/docker-coq-action#permissions
-      if: ${{ always() }}
-      run: sudo chown -R 1001:116 .
-    # Tar dependency graph files
-    - name: 'Tar .svg files'
-      run: |
-        tar -cf dep-graphs.tar dep-graphs
-        tar -cf file-dep-graphs.tar file-dep-graphs
-    # We upload the artifacts
-    - name: 'Upload Artifact dep-graphs.tar'
-      uses: actions/upload-artifact@v4
-      with:
-        name: dep-graphs
-        path: dep-graphs.tar
-    - name: 'Upload Artifact file-dep-graphs.tar'
-      uses: actions/upload-artifact@v4
-      with:
-        name: file-dep-graphs
-        path: file-dep-graphs.tar
-
-  # doc-coqdoc job
-  # This builds coqdoc and timing docs and uploads their artifacts
-  doc-coqdoc:
-    needs: quick-build
-    runs-on: ubuntu-latest
-    steps:
-    # Checkout branch
-    - uses: actions/checkout@v4
-      with:
-        submodules: recursive
-    # Download artifact
-    - uses: actions/download-artifact@v4
-      with:
-        name: workspace-${{ env.coq-version-supported }}
-    # Unpack Tar
-    - run: tar -xf workspace.tar
-    # We use the coq docker so we don't have to build coq
-    - uses: coq-community/docker-coq-action@v1.5.1
-      with:
-        coq_version: ${{ env.coq-version-supported }}
-        ocaml_version: ${{ env.ocaml-version }}
-        custom_script: |
-          startGroup "Workaround permission issue" # https://github.com/coq-community/docker-coq-action#permissions
-            sudo chown -R 1000:1000 .
-          endGroup
-          echo "::remove-matcher owner=coq-problem-matcher::" # remove problem matcher installed by Coq docker action, so we don't get duplicate warning annotations
-          ## Make HTML doc
-          make -j2 html
-          mv html coqdoc-html
-    - name: Revert permissions
-      # to avoid a warning at cleanup time - https://github.com/coq-community/docker-coq-action#permissions
-      if: ${{ always() }}
-      run: sudo chown -R 1001:116 .
-    # Tar html files
-    - name: 'Tar doc files'
-      run: tar -cf coqdoc-html.tar coqdoc-html
-    # Upload coqdoc-html artifact
-    - name: 'Upload coqdoc-html Artifact'
-      uses: actions/upload-artifact@v4
-      with:
-        name: coqdoc-html
-        path: coqdoc-html.tar
-
-  # doc-timing job
-  # This builds coqdoc and timing docs and uploads their artifacts
-  doc-timing:
-    needs: timed-build
-    runs-on: ubuntu-latest
-    steps:
-    # Checkout branch
-    - uses: actions/checkout@v4
-      with:
-        submodules: recursive
-    # Download artifact
-    - uses: actions/download-artifact@v4
-      with:
-        name: timed-workspace-${{ env.coq-version-supported }}
-    # Unpack Tar
-    - run: tar -xf workspace.tar
-    # We use the coq docker so we don't have to build coq
-    - uses: coq-community/docker-coq-action@v1.5.1
-      with:
-        coq_version: ${{ env.coq-version-supported }}
-        ocaml_version: ${{ env.ocaml-version }}
-        custom_script: |
-          sudo apt-get update
-          sudo apt-get install -y time python3 python-is-python3 lua5.1
-          startGroup "Workaround permission issue" # https://github.com/coq-community/docker-coq-action#permissions
-            sudo chown -R 1000:1000 .
-          endGroup
-          echo "::remove-matcher owner=coq-problem-matcher::" # remove problem matcher installed by Coq docker action, so we don't get duplicate warning annotations
-          ## Make timing doc
-          make -j"$(nproc)" timing-html
-    - name: Revert permissions
-      # to avoid a warning at cleanup time - https://github.com/coq-community/docker-coq-action#permissions
-      if: ${{ always() }}
-      run: sudo chown -R 1001:116 .
-    # Tar html files
-    - name: 'Tar doc files'
-      run: tar -cf timing-html.tar timing-html
-    # Upload timing-html artifact
-    - name: 'Upload timing-html Artifact'
-      uses: actions/upload-artifact@v4
-      with:
-        name: timing-html
-        path: timing-html.tar
-
-  # The coqchk job
-  coqchk:
-    needs: quick-build
-    strategy:
-      fail-fast: false
-      matrix:
-        coq-version:
-          - '9.2'
-          - '9.3'
-          - 'dev'
-    runs-on: ubuntu-latest
-    steps:
-    # Checkout branch
-    - uses: actions/checkout@v4
-      with:
-        submodules: recursive
-    # Download artifact
-    - uses: actions/download-artifact@v4
-      with:
-        name: workspace-${{ matrix.coq-version }}
-    # Unpack Tar
-    - run: tar -xf workspace.tar
-    # We use the coq docker so we don't have to build coq
-    - uses: coq-community/docker-coq-action@v1.5.1
-      with:
-        coq_version: ${{ matrix.coq-version }}
-        ocaml_version: ${{ env.ocaml-version }}
-        custom_script: |
-          startGroup "Workaround permission issue" # https://github.com/coq-community/docker-coq-action#permissions
-            sudo chown -R 1000:1000 .
-          endGroup
-          echo "::remove-matcher owner=coq-problem-matcher::" # remove problem matcher installed by Coq docker action, so we don't get duplicate warning annotations
-          make validate
-    - name: Revert permissions
-      # to avoid a warning at cleanup time - https://github.com/coq-community/docker-coq-action#permissions
-      if: ${{ always() }}
-      run: sudo chown -R 1001:116 .
-
-  # Test install target
-  install:
-    needs: quick-build
-    strategy:
-      fail-fast: false
-      matrix:
-        coq-version:
-          - '9.2'
-          - '9.3'
-          - 'dev'
-    runs-on: ubuntu-latest
-    steps:
-    # Checkout branch
-    - uses: actions/checkout@v4
-      with:
-        submodules: recursive
-    # Download artifact
-    - uses: actions/download-artifact@v4
-      with:
-        name: workspace-${{ matrix.coq-version }}
-    # Unpack Tar
-    - run: tar -xf workspace.tar
-    # We use the coq docker so we don't have to build coq
-    - uses: coq-community/docker-coq-action@v1.5.1
-      with:
-        coq_version: ${{ matrix.coq-version }}
-        ocaml_version: ${{ env.ocaml-version }}
-        custom_script: |
-          startGroup "Workaround permission issue" # https://github.com/coq-community/docker-coq-action#permissions
-            sudo chown -R 1000:1000 .
-          endGroup
-          echo "::remove-matcher owner=coq-problem-matcher::" # remove problem matcher installed by Coq docker action, so we don't get duplicate warning annotations
-          ## Test install target
-          make install
-          echo 'Require Import HoTT.HoTT.' | rocq repl -q
-
-    - name: Revert permissions
-      # to avoid a warning at cleanup time - https://github.com/coq-community/docker-coq-action#permissions
-      if: ${{ always() }}
-      run: sudo chown -R 1001:116 .
-
-#
-#  Stage 3
-#
-
-  deploy-doc:
-    # We only deploy when the reference is the master branch
-    if: ${{ github.ref == 'refs/heads/master' }}
-    # This job relies on the documentation jobs having finished. Technically we don't need to rely on coqchk and install, but it is simpler this way.
-    needs:
-    - coqchk
-    - install
-    - doc-alectryon
-    - doc-dep-graphs
-    - doc-coqdoc
-    - doc-timing
-    runs-on: ubuntu-latest
-    steps:
-    # Checkout branch
-    - uses: actions/checkout@v4
-    # Download alectryon artifact
-    - uses: actions/download-artifact@v4
-      with:
-        name: alectryon-html
-    # Download dependency graph artifacts
-    - uses: actions/download-artifact@v4
-      with:
-        name: dep-graphs
-    # Download file dependency graph artifacts
-    - uses: actions/download-artifact@v4
-      with:
-        name: file-dep-graphs
-    # Download coqdoc artifact
-    - uses: actions/download-artifact@v4
-      with:
-        name: coqdoc-html
-    # Download timing artifact
-    - uses: actions/download-artifact@v4
-      with:
-        name: timing-html
-    # Unpack Tar files
-    - run: |
-        mkdir deploy-doc
-        tar -xf alectryon-html.tar  -C deploy-doc
-        tar -xf dep-graphs.tar      -C deploy-doc
-        tar -xf file-dep-graphs.tar -C deploy-doc
-        tar -xf coqdoc-html.tar     -C deploy-doc
-        tar -xf timing-html.tar     -C deploy-doc
-        cp etc/doc-index.html deploy-doc/index.html
-
-    - name: Deploy 🚀
-      uses: JamesIves/github-pages-deploy-action@4.1.8
-      with:
-        branch: ${{ env.deployment-branch }}
-        folder: deploy-doc
-        single-commit: true
-
-
-#
-#  Stage 4
-#
-
-# Here we define the cleanup job:
-# - delete-artifacts: We delete the artifacts from the previous jobs
-
-  delete-artifacts:
-    # We always want to run this job even if we cancel
-    if: ${{ always() }}
-    # We depend on the stage 3 jobs
-    needs:
-    - deploy-doc
-    runs-on: ubuntu-latest
-    steps:
-    # Delete workspace artifacts
-    - uses: geekyeggo/delete-artifact@v5
-      with:
-        name: workspace-9.2
-    - uses: geekyeggo/delete-artifact@v5
-      with:
-        name: workspace-9.3
-    - uses: geekyeggo/delete-artifact@v5
-      with:
-        name: workspace-dev
-    - uses: geekyeggo/delete-artifact@v5
-      with:
-        name: timed-workspace-9.2
-    # Delete documentation artifacts
-    - uses: geekyeggo/delete-artifact@v5
-      with:
-        name: dep-graphs
-    - uses: geekyeggo/delete-artifact@v5
-      with:
-        name: file-dep-graphs
-    - uses: geekyeggo/delete-artifact@v5
-      with:
-        name: alectryon-html
-    - uses: geekyeggo/delete-artifact@v5
-      with:
-        name: coqdoc-html
-    - uses: geekyeggo/delete-artifact@v5
-      with:
-        name: timing-html
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - name: Start clock
+        run: echo "START_MS=$(date +%s%3N)" >> "$GITHUB_ENV"
+      - uses: nixbuild/nix-quick-install-action@v35
+      - name: Restore whole Nix store
+        if: matrix.variant == 'whole'
+        uses: nix-community/cache-nix-action@v6
+        id: whole
+        with:
+          primary-key: ${{ env.KEY }}-whole
+          fail-on: primary-key.not-restored
+          save: false
+      - name: Restore binary archive
+        if: matrix.variant != 'whole'
+        id: archive
+        uses: actions/cache/restore@v6
+        with:
+          key: ${{ env.KEY }}-${{ matrix.variant }}
+          path: ${{ runner.temp }}/${{ matrix.variant }}
+          fail-on-cache-miss: true
+      - name: Realize the same shell and verify the cache source
+        env:
+          WHOLE_HIT: ${{ steps.whole.outputs.hit-primary-key }}
+          ARCHIVE_HIT: ${{ steps.archive.outputs.cache-hit }}
+        run: |
+          set -euo pipefail
+          restored=$(date +%s%3N)
+          if [[ $VARIANT == whole ]]; then
+            [[ $WHOLE_HIT == true ]]
+            nix print-dev-env --no-update-lock-file .#rocq_9_2 > "$RUNNER_TEMP/env.sh"
+          else
+            [[ $ARCHIVE_HIT == true ]]
+            cache="$RUNNER_TEMP/$VARIANT"
+            store_path=$(<"$cache/shell-env-path")
+            [[ $store_path =~ ^/nix/store/[0-9a-z]{32}-[a-zA-Z0-9+._?=-]+-env$ ]]
+            uri="file://$cache?trusted=1"
+            if [[ $VARIANT == rocq ]]; then uri+='&priority=10'; fi
+            nix build --option extra-substituters "$uri" --no-link "$store_path" 2>&1 | tee "$RUNNER_TEMP/copy.log"
+            nix print-dev-env --profile "$RUNNER_TEMP/profile" "$store_path" > "$RUNNER_TEMP/env.sh"
+            if [[ $VARIANT == rocq ]]; then
+              grep -E "copying path .*[-]rocq-9[.]2[.]0.* from .*file://" "$RUNNER_TEMP/copy.log"
+            else
+              grep -E "copying path .*[-]rocq-9[.]2[.]0.* from .*cache[.]nixos[.]org" "$RUNNER_TEMP/copy.log"
+            fi
+          fi
+          ready=$(date +%s%3N)
+          echo "METRIC $VARIANT install_restore_ms=$((restored-START_MS)) realize_ms=$((ready-restored)) nix_ms=$((ready-START_MS))"
+      - uses: actions/cache/restore@v4
+        id: dune
+        with:
+          key: ${{ env.KEY }}-dune
+          path: ~/.cache/dune
+          fail-on-cache-miss: true
+      - name: Build alectryon from an exact Dune cache hit
+        env:
+          DUNE_HIT: ${{ steps.dune.outputs.cache-hit }}
+        run: |
+          [[ $DUNE_HIT == true ]]
+          source "$RUNNER_TEMP/env.sh"
+          dune build @alectryon
+          test -d _build/default/alectryon-html
+          echo "METRIC $VARIANT through_build_ms=$(($(date +%s%3N)-START_MS))"
