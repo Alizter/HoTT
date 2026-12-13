@@ -40,7 +40,7 @@ Proof.
   { exact (sigma_closed_issmall _ (issmall_in@{i j} nat) sD). }
   apply issmall_coeq.
   - exact (sigma_closed_issmall _ sV
-      (fun v => issmall_contr@{i j} _ (contr_basedpaths (S v.1)))).
+      (fun v => issmall_contr@{i j} _ (@contr_basedpaths@{j} nat (S v.1)))).
   - exact sV.
 Defined.
 
@@ -83,7 +83,7 @@ Proof.
   snrefine (issmall_equiv_issmall (equiv_colimit_join_image f) _).
   apply issmall_seq_colimit.
   assert (s0 : IsSmall@{i j} {x : X & hfiber f x}).
-  { exact (issmall_equiv_issmall (equiv_fibration_replacement f) (issmall_in A)). }
+  { exact (issmall_equiv_issmall (equiv_fibration_replacement f) (issmall_in@{i i} A)). }
   intro n; induction n as [ | n IHn].
   - exact s0.
   - exact (issmall_sigma_join _ _ ls s0 IHn).
