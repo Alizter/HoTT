@@ -281,6 +281,17 @@ Section EquivPushout.
 
 End EquivPushout.
 
+(** The pushout of a span of small types is small. *)
+Definition issmall_pushout@{i j | i <= j} {A B C : Type@{j}}
+  (f : A -> B) (g : A -> C)
+  (sA : IsSmall@{i j} A) (sB : IsSmall@{i j} B) (sC : IsSmall@{i j} C)
+  : IsSmall@{i j} (Pushout f g).
+Proof.
+  apply (issmall_coeq _ _ sA).
+  exists (smalltype B + smalltype C)%type.
+  exact (equiv_functor_sum' (equiv_smalltype B) (equiv_smalltype C)).
+Defined.
+
 (** ** Contractibility *)
 
 (** The pushout of a span of contractible types is contractible *)

@@ -1,48 +1,12 @@
 From HoTT Require Import Basics Types.
 Require Import Factorization HFiber Limits.Pullback.
-Require Import Colimits.Coeq Colimits.Pushout Colimits.Colimit Colimits.Colimit_Sigma.
-Require Import Diagrams.Diagram Diagrams.Sequence.
+Require Import Colimits.Pushout Colimits.Colimit Colimits.Colimit_Sigma Colimits.Sequential.
 Require Import Homotopy.Join.Core Metatheory.PropTrunc.
 Require Import Truncations.Core Universes.Smallness.
 
 Local Open Scope path_scope.
 
 (** * The join construction *)
-
-(** Small types are closed under homotopy coequalizers. Work with the coequalizer directly so that the two resulting types need not lie in the same universe. *)
-Local Definition issmall_coeq@{i j | i <= j} {A B : Type@{j}}
-  (f g : A -> B) (sA : IsSmall@{i j} A) (sB : IsSmall@{i j} B)
-  : IsSmall@{i j} (Coeq f g).
-Proof.
-  pose (eA := @equiv_smalltype _ sA).
-  pose (eB := @equiv_smalltype _ sB).
-  exists (Coeq (eB^-1 o f o eA) (eB^-1 o g o eA)).
-  exact (equiv_functor_coeq' eA eB
-    (fun a => eisretr eB (f (eA a))) (fun a => eisretr eB (g (eA a)))).
-Defined.
-
-Local Definition issmall_pushout@{i j | i <= j} {A B C : Type@{j}}
-  (f : A -> B) (g : A -> C)
-  (sA : IsSmall@{i j} A) (sB : IsSmall@{i j} B) (sC : IsSmall@{i j} C)
-  : IsSmall@{i j} (Pushout f g).
-Proof.
-  apply (issmall_coeq _ _ sA).
-  exists (smalltype B + smalltype C)%type.
-  exact (equiv_functor_sum' (equiv_smalltype B) (equiv_smalltype C)).
-Defined.
-
-Local Definition issmall_seq_colimit@{i j | i <= j} (D : Sequence@{j j j})
-  (sD : forall n, IsSmall@{i j} (D n))
-  : IsSmall@{i j} (Colimit D).
-Proof.
-  unfold Colimit.
-  assert (sV : IsSmall@{i j} (sig D)).
-  { exact (sigma_closed_issmall _ (issmall_in@{i j} nat) sD). }
-  apply issmall_coeq.
-  - exact (sigma_closed_issmall _ sV
-      (fun v => issmall_contr@{i j} _ (@contr_basedpaths@{j} nat (S v.1)))).
-  - exact sV.
-Defined.
 
 (** If [X] is locally small, the total space of a pointwise join of two families with small total spaces is again small. The apex of the resulting pushout is the pullback of the two projections to [X]. *)
 Local Definition issmall_sigma_join@{i j k | i <= j, i < k, j <= k}

@@ -330,6 +330,18 @@ Definition equiv_functor_coeq' {B A f g B' A' f' g'}
 : @Coeq B A f g <~> @Coeq B' A' f' g'
   := equiv_functor_coeq h k p q.
 
+(** Small types are closed under homotopy coequalizers. The small coequalizer and the original may lie in different universes. *)
+Definition issmall_coeq@{i j | i <= j} {A B : Type@{j}}
+  (f g : A -> B) (sA : IsSmall@{i j} A) (sB : IsSmall@{i j} B)
+  : IsSmall@{i j} (Coeq f g).
+Proof.
+  pose (eA := @equiv_smalltype _ sA).
+  pose (eB := @equiv_smalltype _ sB).
+  exists (Coeq (eB^-1 o f o eA) (eB^-1 o g o eA)).
+  exact (equiv_functor_coeq' eA eB
+    (fun a => eisretr eB (f (eA a))) (fun a => eisretr eB (g (eA a)))).
+Defined.
+
 (** ** A double recursion principle *)
 
 Section CoeqRec2.
