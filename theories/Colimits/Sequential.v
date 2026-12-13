@@ -169,6 +169,40 @@ Defined.
 Definition equiv_colim_succ_seq_to_colim_seq A : Colimit (succ_seq A) <~> Colimit A
   := Build_Equiv _ _ (colim_succ_seq_to_colim_seq A) _.
 
+Local Set Universe Minimization ToSet.
+
+(** When the structure maps are equivalences, a section over the zeroth stage extends over the colimit.  At each step we transport backwards along the gluing path and then extend along the structure equivalence. *)
+Definition seq_colimit_equiv_ind@{u v w | u <= w, v <= w} {A : Sequence@{u Set Set}}
+  (e : forall n, IsEquiv (A _f (idpath (n.+1))))
+  (P : Colimit@{u u u u u Set Set} A -> Type@{v})
+  (d : forall x, P (inj A 0 x)) : forall y, P y.
+Proof.
+  snapply Colimit_ind.
+  - intro n. induction n as [|n ih].
+    + exact d.
+    + refine (@equiv_ind _ _ _ (e n) _ _).
+      exact (fun x => transport P (glue A n x)^ (ih x)).
+  - intros n m [] x. cbn.
+    rewrite equiv_ind_comp.
+    apply transport_pV.
+Defined.
+
+(** The injection at stage [n] is an equivalence if all the structure maps from that stage onwards are equivalences.  Drop the first [n] stages one at a time, so that we need no function extensionality. *)
+Definition isequiv_inj_seq@{u v | u < v} {A : Sequence@{u Set Set}} (n : nat)
+  (e : forall k, IsEquiv (A _f (idpath (n+k).+1)))
+  : IsEquiv@{u u} (inj A n).
+Proof.
+  revert A e. induction n as [|n ih] using nat_rect@{v}; intros A e.
+  - refine (isequiv_adjointify _
+      (seq_colimit_equiv_ind@{u u u} e (fun _ => A 0) idmap) _ _).
+    + refine (seq_colimit_equiv_ind@{u u u} e _ _). reflexivity.
+    + reflexivity.
+  - exact (@isequiv_compose _ _ _ (inj (succ_seq A) n) (ih (succ_seq A) e)
+      (colim_succ_seq_to_colim_seq A) _).
+Defined.
+
+Local Unset Universe Minimization ToSet.
+
 (** The canonical equivalence between the colimit of the shifted sequence and the colimit of the original sequence; Lemma 3.6. *)
 Definition colim_shift_seq_to_colim_seq A n : Colimit (shift_seq A n) -> Colimit A.
 Proof.
