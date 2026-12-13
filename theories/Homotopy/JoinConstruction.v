@@ -37,9 +37,10 @@ Local Definition issmall_seq_colimit@{i j | i <= j} (D : Sequence@{j j j})
 Proof.
   unfold Colimit.
   assert (sV : IsSmall@{i j} (sig D)).
-  { apply sigma_closed_issmall; [apply issmall_in | exact sD]. }
+  { exact (sigma_closed_issmall _ (issmall_in@{i j} nat) sD). }
   apply issmall_coeq.
-  - apply sigma_closed_issmall; [exact sV | intros; apply issmall_in].
+  - refine (sigma_closed_issmall _ sV _); intro v.
+    exact (issmall_contr@{i j} _ (contr_basedpaths v.1.+1)).
   - exact sV.
 Defined.
 
