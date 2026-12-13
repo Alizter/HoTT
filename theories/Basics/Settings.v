@@ -36,7 +36,7 @@ Global Unset Universe Minimization ToSet.
 Global Set Primitive Projections.
 Global Set Nonrecursive Elimination Schemes.
 
-(** Currently Coq doesn't print equivalences correctly (8.6). This fixes that. See https://github.com/HoTT/HoTT/issues/1000 *)
+(** Keep the function visible in inverse notation. Without this setting, given [e : A <~> B] and [b : B], Rocq prints [e^-1 b] as [_^-1 b]. See https://github.com/HoTT/Coq-HoTT/issues/1000. *)
 Global Set Printing Primitive Projection Parameters.
 
 (** ** Pattern Matching *)

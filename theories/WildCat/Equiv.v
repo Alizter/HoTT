@@ -42,7 +42,7 @@ Definition cate_fun {A} `{HasEquivs A} {a b : A} (f : a $<~> b)
 
 Coercion cate_fun : CatEquiv >-> Hom.
 
-(** Being an equivalence should be a typeclass, but we have to redefine it to work around https://github.com/coq/coq/issues/8994 .  This is almost fixed, but without the wrapper, typeclass search still fails to find hypotheses in the context.  See https://github.com/HoTT/Coq-HoTT/issues/1541.  For consistency, we redefine all fields that mention [CatIsEquiv']. *)
+(** We wrap [CatIsEquiv'] in a class rather than declaring [Existing Class CatIsEquiv']. With the projection as a class, [exact _] fails even when the context contains a hypothesis of the required type [CatIsEquiv' a b f]. With the wrapper, typeclass search finds the local hypothesis. See https://github.com/HoTT/Coq-HoTT/issues/1541. *)
 Class CatIsEquiv {A} `{HasEquivs A} {a b : A} (f : a $-> b)
   := catisequiv : CatIsEquiv' a b f.
 
