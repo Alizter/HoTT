@@ -48,7 +48,7 @@ Proof.
 Defined.
 
 (** If a sequential colimit has maps homotopic to a constant map then the colimit is contractible. *)
-Instance contr_colim_seq_into_prop {funext : Funext} (A : Sequence)
+Instance contr_colim_seq_into_prop (A : Sequence)
   (a : forall n, A n) (H : forall n, const (a n.+1) == A _f idpath)
   : Contr (Colimit A).
 Proof.
@@ -57,15 +57,13 @@ Proof.
     1: exact A.
     intros n.
     exact (const (a n.+1)). }
-  rapply contr_equiv'.
-  1: rapply equiv_functor_colimit.
-  1: rapply (equiv_sequence B A).
-  1: reflexivity.
-  { intros n e.
-    exists equiv_idmap.
-    intros x.
-    symmetry.
-    exact (H _ (e x)). }
+  snrefine (@contr_equiv' (Colimit B) (Colimit A) _ _).
+  { unfold Colimit.
+    snrefine (equiv_functor_coeq'
+      (equiv_idmap {v : sig A & {m : nat & S v.1 = m}})
+      (equiv_idmap (sig A)) (fun _ => idpath) _).
+    intros [[n x] [m q]]; destruct q.
+    exact (ap (fun y => (S n; y)) (H n x)). }
   srapply Build_Contr.
   1: exact (colim (D:=B) 1%nat (a 1%nat)).
   srapply Colimit_ind.
