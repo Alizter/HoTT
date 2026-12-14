@@ -185,6 +185,7 @@ Require Export HoTT.Homotopy.InjectiveTypes.TypeFamKanExt.
 
 Require Export HoTT.Spectra.Spectrum.
 Require Export HoTT.Spectra.Maps.
+Require Export HoTT.Spectra.Spectrification.
 
 Require Export HoTT.Tactics.
 Require Export HoTT.Tactics.BinderApply.
