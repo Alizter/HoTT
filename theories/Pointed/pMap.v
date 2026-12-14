@@ -228,3 +228,85 @@ Proof.
   refine (ap _ path_pforall_1 @ path_pforall_1^ @ ap _ _^).
   exact (path_pforall (pmap_compose_ppforall2_refl _ _)).
 Defined.
+
+(** ** Precomposition and postcomposition on pointed mapping spaces *)
+
+(** These operations are pointed at the constant map. The structural laws below compare pointing paths directly; applying the operations to arbitrary pointed homotopies uses function extensionality. *)
+
+Definition ppmap_precompose (Z : pType) {X Y : pType} (f : X ->* Y)
+  : (Y ->** Z) ->* (X ->** Z).
+Proof.
+  snapply Build_pMap.
+  - exact (fun h => h o* f).
+  - change (pconst (A:=Y) (B:=Z) o* f = pconst).
+    by pointed_reduce.
+Defined.
+
+Definition ppmap_postcompose (X : pType) {Y Z : pType} (f : Y ->* Z)
+  : (X ->** Y) ->* (X ->** Z).
+Proof.
+  snapply Build_pMap.
+  - exact (fun h => f o* h).
+  - change (f o* pconst (A:=X) (B:=Y) = pconst).
+    by pointed_reduce.
+Defined.
+
+Definition ppmap_precompose_homotopy `{Funext} (Z : pType)
+  {X Y : pType} {f g : X ->* Y} (p : f ==* g)
+  : ppmap_precompose Z f ==* ppmap_precompose Z g
+  := phomotopy_path (ap (ppmap_precompose Z) (path_pforall p)).
+
+Definition ppmap_postcompose_homotopy `{Funext} (X : pType)
+  {Y Z : pType} {f g : Y ->* Z} (p : f ==* g)
+  : ppmap_postcompose X f ==* ppmap_postcompose X g
+  := phomotopy_path (ap (ppmap_postcompose X) (path_pforall p)).
+
+(** For the structural laws the underlying functions are judgmentally equal. It suffices to compare their pointing paths, with no use of function extensionality. *)
+Lemma ppmap_precompose_id (X Z : pType)
+  : ppmap_precompose Z (pmap_idmap (A:=X)) ==* pmap_idmap.
+Proof.
+  snapply Build_pHomotopy.
+  - intro h; apply (ap (Build_pMap h)).
+    by pointed_reduce.
+  - by pointed_reduce.
+Defined.
+
+Lemma ppmap_postcompose_id (X Y : pType)
+  : ppmap_postcompose X (pmap_idmap (A:=Y)) ==* pmap_idmap.
+Proof.
+  snapply Build_pHomotopy.
+  - intro h; apply (ap (Build_pMap h)).
+    by pointed_reduce.
+  - by pointed_reduce.
+Defined.
+
+Lemma ppmap_precompose_comp (T : pType)
+  {X Y Z : pType} (f : X ->* Y) (g : Y ->* Z)
+  : ppmap_precompose T (g o* f) ==* ppmap_precompose T f o* ppmap_precompose T g.
+Proof.
+  snapply Build_pHomotopy.
+  - intro h; apply (ap (Build_pMap (fun x => h (g (f x))))).
+    by pointed_reduce.
+  - by pointed_reduce.
+Defined.
+
+Lemma ppmap_postcompose_comp (T : pType)
+  {X Y Z : pType} (f : X ->* Y) (g : Y ->* Z)
+  : ppmap_postcompose T (g o* f) ==* ppmap_postcompose T g o* ppmap_postcompose T f.
+Proof.
+  snapply Build_pHomotopy.
+  - intro h; apply (ap (Build_pMap (fun x => g (f (h x))))).
+    by pointed_reduce.
+  - by pointed_reduce.
+Defined.
+
+Lemma ppmap_prepostcompose
+  {X Y U V : pType} (f : X ->* Y) (g : U ->* V)
+  : ppmap_postcompose X g o* ppmap_precompose U f
+    ==* ppmap_precompose V f o* ppmap_postcompose Y g.
+Proof.
+  snapply Build_pHomotopy.
+  - intro h; apply (ap (Build_pMap (fun x => g (h (f x))))).
+    by pointed_reduce.
+  - by pointed_reduce.
+Defined.

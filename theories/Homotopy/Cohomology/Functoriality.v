@@ -1,4 +1,4 @@
-From HoTT Require Import Basics Types Pointed.
+From HoTT Require Import Basics Types Pointed.Core Pointed.pEquiv Pointed.pMap.
 From HoTT Require Import Algebra.Groups.Group Algebra.AbGroups.AbelianGroup.
 From HoTT Require Import Homotopy.Cohomology Homotopy.EMSpace Homotopy.HomotopyGroup.
 From HoTT Require Import Homotopy.Wedge Spaces.Nat.Core WildCat.Core WildCat.Equiv.
@@ -7,84 +7,6 @@ Local Open Scope nat_scope.
 Local Open Scope pointed_scope.
 
 (** * Functoriality of reduced cohomology *)
-
-Local Definition ppmap_precompose (Z : pType) {X Y : pType} (f : X ->* Y)
-  : (Y ->** Z) ->* (X ->** Z).
-Proof.
-  snapply Build_pMap.
-  - exact (fun h => h o* f).
-  - change (pconst (A:=Y) (B:=Z) o* f = pconst).
-    by pointed_reduce.
-Defined.
-
-Local Definition ppmap_postcompose (X : pType) {Y Z : pType} (f : Y ->* Z)
-  : (X ->** Y) ->* (X ->** Z).
-Proof.
-  snapply Build_pMap.
-  - exact (fun h => f o* h).
-  - change (f o* pconst (A:=X) (B:=Y) = pconst).
-    by pointed_reduce.
-Defined.
-
-Local Definition ppmap_precompose_homotopy `{Funext} (Z : pType)
-  {X Y : pType} {f g : X ->* Y} (p : f ==* g)
-  : ppmap_precompose Z f ==* ppmap_precompose Z g
-  := phomotopy_path (ap (ppmap_precompose Z) (path_pforall p)).
-
-Local Definition ppmap_postcompose_homotopy `{Funext} (X : pType)
-  {Y Z : pType} {f g : Y ->* Z} (p : f ==* g)
-  : ppmap_postcompose X f ==* ppmap_postcompose X g
-  := phomotopy_path (ap (ppmap_postcompose X) (path_pforall p)).
-
-(** For the structural laws the underlying functions are judgmentally equal. It suffices to compare their pointing paths, with no use of function extensionality. *)
-Local Lemma ppmap_precompose_id (X Z : pType)
-  : ppmap_precompose Z (pmap_idmap (A:=X)) ==* pmap_idmap.
-Proof.
-  snapply Build_pHomotopy.
-  - intro h; apply (ap (Build_pMap h)).
-    by pointed_reduce.
-  - by pointed_reduce.
-Defined.
-
-Local Lemma ppmap_postcompose_id (X Y : pType)
-  : ppmap_postcompose X (pmap_idmap (A:=Y)) ==* pmap_idmap.
-Proof.
-  snapply Build_pHomotopy.
-  - intro h; apply (ap (Build_pMap h)).
-    by pointed_reduce.
-  - by pointed_reduce.
-Defined.
-
-Local Lemma ppmap_precompose_comp (T : pType)
-  {X Y Z : pType} (f : X ->* Y) (g : Y ->* Z)
-  : ppmap_precompose T (g o* f) ==* ppmap_precompose T f o* ppmap_precompose T g.
-Proof.
-  snapply Build_pHomotopy.
-  - intro h; apply (ap (Build_pMap (fun x => h (g (f x))))).
-    by pointed_reduce.
-  - by pointed_reduce.
-Defined.
-
-Local Lemma ppmap_postcompose_comp (T : pType)
-  {X Y Z : pType} (f : X ->* Y) (g : Y ->* Z)
-  : ppmap_postcompose T (g o* f) ==* ppmap_postcompose T g o* ppmap_postcompose T f.
-Proof.
-  snapply Build_pHomotopy.
-  - intro h; apply (ap (Build_pMap (fun x => g (f (h x))))).
-    by pointed_reduce.
-  - by pointed_reduce.
-Defined.
-
-Local Lemma ppmap_prepostcompose
-  {X Y U V : pType} (f : X ->* Y) (g : U ->* V)
-  : ppmap_postcompose X g o* ppmap_precompose U f
-    ==* ppmap_precompose V f o* ppmap_postcompose Y g.
-Proof.
-  snapply Build_pHomotopy.
-  - intro h; apply (ap (Build_pMap (fun x => g (h (f x))))).
-    by pointed_reduce.
-  - by pointed_reduce.
-Defined.
 
 (** Reduced cohomology is contravariant in pointed spaces. *)
 Definition cohomology_pullback (n : nat) (G : AbGroup)
