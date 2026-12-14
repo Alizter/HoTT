@@ -6,6 +6,7 @@ Require Export Pointed.pEquiv.
 Require Export Pointed.pSequential.
 Require Export Pointed.pSequentialMaps.
 Require Export Pointed.pSequentialLoops.
+Require Export Pointed.pSequentialNaturality.
 Require Export Pointed.pTrunc.
 Require Export Pointed.pModality.
 Require Export Pointed.pSusp.
