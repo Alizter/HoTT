@@ -145,10 +145,16 @@ Proof.
                 (concat_p1 (1 @ r) @ concat_1p r)).
 Defined.
 
-Local Definition ap_bc_left {Z W : Type} (k : Z -> W)
-  {a0 a1 a2 a3 : Z} (p : a0 = a1) (q : a1 = a2) (r : a3 = a2)
-  : ap k (p @ q @ r^) = ap k p @ ap k q @ (ap k r)^
-  := ap_pp k (p @ q) r^ @ (ap_pp k p q @@ ap_V k r).
+Local Definition ap_whiskered_glue {A B Z W : Type}
+  (l : A -> Z) (r : B -> Z) (k : Z -> W)
+  {a a' : A} {b b' : B} (p : a = a') (q : b = b')
+  (m : l a' = r b')
+  : ap k (ap l p @ m @ (ap r q)^)
+    = ap (k o l) p @ ap k m @ (ap (k o r) q)^
+  := (ap_pp k (ap l p @ m) (ap r q)^
+        @ (ap_pp k (ap l p) m @@ ap_V k (ap r q)))
+     @ concat2 (concat2 (ap_compose l k p)^ 1)
+         (ap inverse (ap_compose r k q)^).
 
 Local Definition bc_source_transpose
   {X00 X04 X40 X44 Z : Type}
@@ -184,12 +190,8 @@ Local Definition bc_source_postcompose
     (ap (k o m04) p04 @ ap k r @ (ap (k o m44) p44)^).
 Proof.
   refine (equiv_square_ends _ _ (ap_path_square k s)).
-  - exact (ap_bc_left k (ap m00 p00) l (ap m40 p40)
-     @ concat2 (concat2 (ap_compose m00 k p00)^ 1)
-         (ap (fun r => r^) (ap_compose m40 k p40)^)).
-  - exact (ap_bc_left k (ap m04 p04) r (ap m44 p44)
-     @ concat2 (concat2 (ap_compose m04 k p04)^ 1)
-         (ap (fun r => r^) (ap_compose m44 k p44)^)).
+  - exact (ap_whiskered_glue m00 m40 k p00 p40 l).
+  - exact (ap_whiskered_glue m04 m44 k p04 p44 r).
 Defined.
 
 Local Lemma bc_source_transpose_postcompose
@@ -210,7 +212,8 @@ Local Lemma bc_source_transpose_postcompose
         (bc_source_transpose m00 m04 m40 m44 p00 p04 p40 p44 l r t b s).
 Proof.
   destruct p00, p04, p40, p44.
-  unfold bc_source_postcompose; cbn [bc_source_transpose ap ap_compose inverse concat2].
+  unfold bc_source_postcompose, ap_whiskered_glue.
+  cbn [bc_source_transpose ap ap_compose inverse concat2].
   revert s.
   equiv_intro
     (equiv_square_ends (l:=t) (r:=b)
@@ -321,24 +324,16 @@ Definition ap_split_target {A B X Z W : Type}
   {a a' : A} {b b' : B} (p : a = a') (q : b = b')
   (m : l a' = r b')
   : ap k (ap (u o l) p @ ap u m @ (ap (u o r) q)^)
-    = ap ((k o u) o l) p @ ap k (ap u m) @ (ap ((k o u) o r) q)^.
-Proof.
-  refine (ap_bc_left k (ap (u o l) p) (ap u m) (ap (u o r) q) @ _).
-  exact (concat2 (concat2 (ap_compose (u o l) k p)^ 1)
-    (ap inverse (ap_compose (u o r) k q)^)).
-Defined.
+    = ap ((k o u) o l) p @ ap k (ap u m) @ (ap ((k o u) o r) q)^
+  := ap_whiskered_glue (u o l) (u o r) k p q (ap u m).
 
 Definition ap_split_glue {A B X Z : Type}
   (l : A -> X) (r : B -> X) {a a' : A} {b b' : B}
   (p : a = a') (q : b = b') (m : l a' = r b')
   (v : l a = r b) (beta : v = ap l p @ m @ (ap r q)^)
   (u : X -> Z)
-  : ap u v = ap (u o l) p @ ap u m @ (ap (u o r) q)^.
-Proof.
-  refine (ap (ap u) beta @ ap_bc_left u (ap l p) m (ap r q) @ _).
-  exact (concat2 (concat2 (ap_compose l u p)^ 1)
-    (ap inverse (ap_compose r u q)^)).
-Defined.
+  : ap u v = ap (u o l) p @ ap u m @ (ap (u o r) q)^
+  := ap (ap u) beta @ ap_whiskered_glue l r u p q m.
 
 Lemma ap_split_glue_postcompose {A B X Z W : Type}
   (l : A -> X) (r : B -> X) {a a' : A} {b b' : B}
@@ -352,7 +347,8 @@ Lemma ap_split_glue_postcompose {A B X Z W : Type}
 Proof.
   destruct p, q.
   revert v beta; apply paths_ind_r.
-  unfold ap_split_glue, ap_split_target; cbn [ap ap_compose inverse concat2].
+  unfold ap_split_glue, ap_split_target, ap_whiskered_glue.
+  cbn [ap ap_compose inverse concat2].
   revert m; generalize (l a) (r b); intros x y m; destruct m; reflexivity.
 Defined.
 
