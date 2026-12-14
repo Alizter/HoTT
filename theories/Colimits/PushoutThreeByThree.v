@@ -1,23 +1,52 @@
 From HoTT Require Import Basics Types.Arrow Types.Forall Types.Paths Types.Prod Types.Sigma.
-From HoTT Require Import Colimits.Pushout Limits.Pullback Cubical.PathSquare.
+From HoTT Require Import Colimits.Pushout Limits.Pullback.
 
 Local Open Scope path_scope.
+
+(** A commuting boundary is the equality between its two composites.
+    The arguments are the top, bottom, left and right paths. *)
+Local Definition Boundary {Z : Type} {a00 a10 a01 a11 : Z}
+  (t : a00 = a10) (b : a01 = a11) (l : a00 = a01) (r : a10 = a11)
+  := t @ r = l @ b.
+
+Local Definition retype_boundary {Z : Type} {a00 a10 a01 a11 : Z}
+  {t t' : a00 = a10} {b b' : a01 = a11}
+  {l l' : a00 = a01} {r r' : a10 = a11}
+  (et : t = t') (eb : b = b') (el : l = l') (er : r = r')
+  : Boundary t b l r <~> Boundary t' b' l' r'.
+Proof. destruct et, eb, el, er; exact equiv_idmap. Defined.
+
+Local Definition change_boundary_ends {Z : Type} {a00 a10 a01 a11 : Z}
+  {t t' : a00 = a10} {b b' : a01 = a11}
+  {l : a00 = a01} {r : a10 = a11}
+  (et : t = t') (eb : b = b') : Boundary t b l r <~> Boundary t' b' l r
+  := retype_boundary et eb 1 1.
+
+Local Definition transpose_boundary {Z : Type} {a00 a10 a01 a11 : Z}
+  {t : a00 = a10} {b : a01 = a11} {l : a00 = a01} {r : a10 = a11}
+  : Boundary t b l r <~> Boundary l r t b
+  := equiv_path_inverse _ _.
+
+Local Definition ap_boundary {Z W : Type} (k : Z -> W) {a00 a10 a01 a11 : Z}
+  {t : a00 = a10} {b : a01 = a11} {l : a00 = a01} {r : a10 = a11}
+  (s : Boundary t b l r) : Boundary (ap k t) (ap k b) (ap k l) (ap k r)
+  := (ap_pp k t r)^ @ ap (ap k) s @ ap_pp k l b.
 
 Definition PushoutHomotopyData
   {A B C Z : Type} (f : A -> B) (g : A -> C)
   (u v : Pushout f g -> Z) :=
   { l : forall b : B, u (pushl b) = v (pushl b) &
   { r : forall c : C, u (pushr c) = v (pushr c) &
-  forall a : A, PathSquare (l (f a)) (r (g a))
+  forall a : A, Boundary (l (f a)) (r (g a))
     (ap u (pglue a)) (ap v (pglue a)) } }.
 
 Local Definition equiv_homotopy_pathover {X Z : Type} {u v : X -> Z}
   {x y : X} (p : x = y) (l : u x = v x) (r : u y = v y)
   : (transport (fun z => u z = v z) p l = r)
-    <~> PathSquare l r (ap u p) (ap v p).
+    <~> Boundary l r (ap u p) (ap v p).
 Proof.
   destruct p.
-  exact (sq_path oE equiv_p1_1q).
+  exact equiv_p1_1q.
 Defined.
 
 Definition pushout_homotopy_restrict
@@ -65,23 +94,18 @@ Proof.
     hott_simpl.
 Defined.
 
-Local Lemma sq_p1_1q_id {Z : Type} {a b : Z} (l : a = b)
-  : sq_path (equiv_p1_1q (idpath l)) = sq_refl_h l.
-Proof. destruct l; reflexivity. Defined.
-
 Local Lemma homotopy_pathover_postcompose {X Z W : Type}
   (k : Z -> W) {u v : X -> Z} (h : u == v)
   {x y : X} (p : x = y)
   : equiv_homotopy_pathover (u := k o u) (v := k o v)
       p (ap k (h x)) (ap k (h y)) (apD (fun x => ap k (h x)) p)
-    = sq_GGGG 1 1 (ap_compose u k p)^ (ap_compose v k p)^
-        (sq_ap k (equiv_homotopy_pathover p (h x) (h y) (apD h p))).
+    = retype_boundary 1 1 (ap_compose u k p)^ (ap_compose v k p)^
+        (ap_boundary k (equiv_homotopy_pathover p (h x) (h y) (apD h p))).
 Proof.
   destruct p.
-  change (sq_path (equiv_p1_1q (idpath (ap k (h x)))) =
-    sq_ap k (sq_path (equiv_p1_1q (idpath (h x))))).
-  rewrite !sq_p1_1q_id, sq_ap_refl_h.
-  reflexivity.
+  change (equiv_p1_1q (idpath (ap k (h x))) =
+    ap_boundary k (equiv_p1_1q (idpath (h x)))).
+  destruct (h x); reflexivity.
 Defined.
 
 Definition postcompose_homotopy_data {A B C Z W : Type}
@@ -90,8 +114,8 @@ Definition postcompose_homotopy_data {A B C Z W : Type}
   : PushoutHomotopyData f g (k o u) (k o v) :=
   (fun b => ap k (d.1 b);
    fun c => ap k (d.2.1 c);
-   fun a => sq_GGGG 1 1 (ap_compose u k (pglue a))^ (ap_compose v k (pglue a))^
-      (sq_ap k (d.2.2 a))).
+   fun a => retype_boundary 1 1 (ap_compose u k (pglue a))^ (ap_compose v k (pglue a))^
+      (ap_boundary k (d.2.2 a))).
 
 Lemma pushout_homotopy_restrict_postcompose {fe : Funext}
   {A B C Z W : Type}
@@ -113,13 +137,13 @@ Definition equiv_bicocone_square_transpose {Z : Type}
   (H40 : a40 = b40) (H44 : a44 = b44)
   (l : b00 = b40) (r : b04 = b44)
   (t : a00 = a04) (b : a40 = a44)
-  : PathSquare ((H00 @ l) @ H40^) ((H04 @ r) @ H44^) t b
-    <~> PathSquare ((H00^ @ t) @ H04) ((H40^ @ b) @ H44) l r.
+  : Boundary ((H00 @ l) @ H40^) ((H04 @ r) @ H44^) t b
+    <~> Boundary ((H00^ @ t) @ H04) ((H40^ @ b) @ H44) l r.
 Proof.
   destruct H00, H04, H40, H44.
-  refine (sq_GGcc ((concat_p1 (1 @ t) @ concat_1p t)^)
-                  ((concat_p1 (1 @ b) @ concat_1p b)^) oE sq_tr oE _).
-  exact (sq_GGcc (concat_p1 (1 @ l) @ concat_1p l)
+  refine (change_boundary_ends ((concat_p1 (1 @ t) @ concat_1p t)^)
+                  ((concat_p1 (1 @ b) @ concat_1p b)^) oE transpose_boundary oE _).
+  exact (change_boundary_ends (concat_p1 (1 @ l) @ concat_1p l)
                 (concat_p1 (1 @ r) @ concat_1p r)).
 Defined.
 
@@ -138,9 +162,9 @@ Local Definition bc_source_transpose
   (p40 : x40 = y40) (p44 : x44 = y44)
   (l : m00 y00 = m40 y40) (r : m04 y04 = m44 y44)
   (t : m00 x00 = m04 x04) (b : m40 x40 = m44 x44)
-  : PathSquare (ap m00 p00 @ l @ (ap m40 p40)^)
+  : Boundary (ap m00 p00 @ l @ (ap m40 p40)^)
                (ap m04 p04 @ r @ (ap m44 p44)^) t b
-    <~> PathSquare (ap m00 p00^ @ t @ (ap m04 p04^)^)
+    <~> Boundary (ap m00 p00^ @ t @ (ap m04 p04^)^)
                     (ap m40 p40^ @ b @ (ap m44 p44^)^) l r.
 Proof.
   destruct p00, p04, p40, p44.
@@ -158,13 +182,13 @@ Local Definition bc_source_postcompose
   (l : m00 y00 = m40 y40) (r : m04 y04 = m44 y44)
   (t : m00 x00 = m04 x04) (b : m40 x40 = m44 x44)
   {W : Type} (k : Z -> W)
-  (s : PathSquare (ap m00 p00 @ l @ (ap m40 p40)^)
+  (s : Boundary (ap m00 p00 @ l @ (ap m40 p40)^)
                   (ap m04 p04 @ r @ (ap m44 p44)^) t b)
-  : PathSquare (ap (k o m00) p00 @ ap k l @ (ap (k o m40) p40)^)
+  : Boundary (ap (k o m00) p00 @ ap k l @ (ap (k o m40) p40)^)
                (ap (k o m04) p04 @ ap k r @ (ap (k o m44) p44)^)
                (ap k t) (ap k b).
 Proof.
-  refine (sq_GGcc _ _ (sq_ap k s)).
+  refine (change_boundary_ends _ _ (ap_boundary k s)).
   - exact (ap_bc_left k (ap m00 p00) l (ap m40 p40)
      @ concat2 (concat2 (ap_compose m00 k p00)^ 1)
          (ap (fun r => r^) (ap_compose m40 k p40)^)).
@@ -183,7 +207,7 @@ Local Lemma bc_source_transpose_postcompose
   (p40 : x40 = y40) (p44 : x44 = y44)
   (l : m00 y00 = m40 y40) (r : m04 y04 = m44 y44)
   (t : m00 x00 = m04 x04) (b : m40 x40 = m44 x44)
-  (s : PathSquare (ap m00 p00 @ l @ (ap m40 p40)^)
+  (s : Boundary (ap m00 p00 @ l @ (ap m40 p40)^)
                   (ap m04 p04 @ r @ (ap m44 p44)^) t b)
   : bc_source_transpose (k o m00) (k o m04) (k o m40) (k o m44)
        p00 p04 p40 p44 (ap k l) (ap k r) (ap k t) (ap k b)
@@ -195,10 +219,13 @@ Proof.
   unfold bc_source_postcompose; cbn [bc_source_transpose ap ap_compose inverse concat2].
   revert s.
   equiv_intro
-    (sq_GGcc (p0x:=t) (p1x:=b)
+    (change_boundary_ends (l:=t) (r:=b)
        (concat_p1 (1 @ l) @ concat_1p l)^
        (concat_p1 (1 @ r) @ concat_1p r)^) s.
-  destruct s; reflexivity.
+  revert s; destruct t, l, r; intro s.
+  unfold Boundary in s; revert s.
+  equiv_intro (equiv_1p_q1 (p:=b) (q:=idpath (m00 x00))) s.
+  revert b s; apply paths_ind_r; reflexivity.
 Defined.
 
 Local Definition RecData {A B C : Type} (f : A -> B) (g : A -> C) (Z : Type)
@@ -219,7 +246,7 @@ Definition normalized_bicocone
   { t : forall a : A02, fst l.1 (f01 a) = fst r.1 (f03 a) &
   { b : forall a : A42, snd l.1 (f41 a) = snd r.1 (f43 a) &
   forall a : A22,
-    PathSquare
+    Boundary
       (ap (fst l.1) (H11 a) @ l.2 (f21 a) @ (ap (snd l.1) (H31 a))^)
       (ap (fst r.1) (H13 a) @ r.2 (f23 a) @ (ap (snd r.1) (H33 a))^)
       (t (f12 a)) (b (f32 a)) }}}}.
@@ -342,12 +369,12 @@ Lemma ap_compose_assoc_paths {A B C D : Type} (f : A -> B) (g : B -> C)
     = ap_compose (g o f) k p @ ap (ap k) (ap_compose f g p).
 Proof. destruct p; reflexivity. Defined.
 
-Lemma sq_outer_normalization_postcompose
+Lemma boundary_normalization_postcompose
   {Z W : Type} (k : Z -> W)
   {a00 a10 a01 a11 : Z}
   {t : a00 = a10} {b : a01 = a11}
   {l l' : a00 = a01} {r r' : a10 = a11}
-  (s : PathSquare t b l r) (el : l = l') (er : r = r')
+  (s : Boundary t b l r) (el : l = l') (er : r = r')
   {lA lB lC : k a00 = k a01} {rA rB rC : k a10 = k a11}
   (hal : ap k l = lA) (har : ap k r = rA)
   (hbl : lA = lB) (hbr : rA = rB)
@@ -355,15 +382,18 @@ Lemma sq_outer_normalization_postcompose
   (dl : ap k l' = lC) (dr : ap k r' = rC)
   (kl : (hal @ hbl) @ hcl = ap (ap k) el @ dl)
   (kr : (har @ hbr) @ hcr = ap (ap k) er @ dr)
-  : sq_GGcc hcl hcr
-      (sq_GGcc hbl hbr (sq_tr^-1 (sq_GGGG 1 1 hal har (sq_ap k s))))
-    = sq_GGcc dl dr (sq_ap k (sq_GGcc el er (sq_tr^-1 s))).
+  : change_boundary_ends hcl hcr
+      (change_boundary_ends hbl hbr (transpose_boundary^-1 (retype_boundary 1 1 hal har (ap_boundary k s))))
+    = change_boundary_ends dl dr (ap_boundary k (change_boundary_ends el er (transpose_boundary^-1 s))).
 Proof.
   destruct el, er, hal, har, hbl, hbr, hcl, hcr.
   assert (pl : 1 = dl) by exact (kl @ concat_1p dl).
   assert (pr : 1 = dr) by exact (kr @ concat_1p dr).
-  destruct pl, pr, s.
-  reflexivity.
+  destruct pl, pr.
+  revert s; destruct t, l, r; intro s.
+  unfold Boundary in s; revert s.
+  equiv_intro (equiv_p1_1q (p:=idpath a00) (q:=b)) s.
+  revert b s; apply paths_ind; reflexivity.
 Defined.
 
 Section DirectColumns.
@@ -430,8 +460,8 @@ Section DirectColumns.
     apply equiv_functor_sigma_id; intro t.
     apply equiv_functor_sigma_id; intro b.
     apply equiv_functor_forall_id; intro a.
-    exact (sq_GGcc (column_map_glue f21 f01 f41 H11 H31 l a)
-                  (column_map_glue f23 f03 f43 H13 H33 r a) oE sq_tr^-1).
+    exact (change_boundary_ends (column_map_glue f21 f01 f41 H11 H31 l a)
+                  (column_map_glue f23 f03 f43 H13 H33 r a) oE transpose_boundary^-1).
   Defined.
 
   Local Definition column_square_family {Z : Type}
@@ -440,7 +470,7 @@ Section DirectColumns.
     (r : forall a, r04 (f14 a) = r44 (f34 a))
     (t : forall a, l00 (f01 a) = r04 (f03 a))
     (b : forall a, l40 (f41 a) = r44 (f43 a)) :=
-    forall a : A22, PathSquare
+    forall a : A22, Boundary
       (ap l00 (H11 a) @ l (f21 a) @ (ap l40 (H31 a))^)
       (ap r04 (H13 a) @ r (f23 a) @ (ap r44 (H33 a))^)
       (t (f12 a)) (b (f32 a)).
@@ -464,7 +494,7 @@ Section DirectColumns.
     (dl : l = l') (dr : r = r')
     (s : column_square_family l00 l40 r04 r44 l r t b)
     (s' : column_square_family l00 l40 r04 r44 l' r' t b)
-    (e : forall a, sq_GGcc (concat2 (concat2 1 (apD10 dl (f21 a))) 1)
+    (e : forall a, change_boundary_ends (concat2 (concat2 1 (apD10 dl (f21 a))) 1)
                     (concat2 (concat2 1 (apD10 dr (f23 a))) 1) (s a) = s' a)
     : assemble_normalized l00 l40 r04 r44 l r t b s =
       assemble_normalized l00 l40 r04 r44 l' r' t b s'.
@@ -481,14 +511,14 @@ Section DirectColumns.
       (fun a => ap k (h20 a)) (fun a => ap k (h24 a))
       (fun a => ap k (h02 a)) (fun a => ap k (h42 a)) _).
     intro a.
-    exact (sq_GGcc
+    exact (change_boundary_ends
       (ap_bc_left k (ap l00 (H11 a)) (h20 (f21 a)) (ap l40 (H31 a))
        @ concat2 (concat2 (ap_compose l00 k (H11 a))^ 1)
            (ap inverse (ap_compose l40 k (H31 a))^))
       (ap_bc_left k (ap r04 (H13 a)) (h24 (f23 a)) (ap r44 (H33 a))
        @ concat2 (concat2 (ap_compose r04 k (H13 a))^ 1)
            (ap inverse (ap_compose r44 k (H33 a))^))
-      (sq_ap k (s a))).
+      (ap_boundary k (s a))).
   Defined.
   Local Lemma cancel_outer_composite {X : Type} {x y z v w : X}
     (a : x = y) (b : x = z) (c : z = w) (d : y = v) (e : v = w)
@@ -509,29 +539,29 @@ Section DirectColumns.
       ((k o r) o pushl) ((k o r) o pushr)
       (fun x => ap (k o l) (pglue x)) (fun x => ap (k o r) (pglue x))
       (fun x => ap k (t x)) (fun x => ap k (b x))
-      (fun a => sq_GGcc
+      (fun a => change_boundary_ends
          (column_map_glue f21 f01 f41 H11 H31 (k o l) a)
          (column_map_glue f23 f03 f43 H13 H33 (k o r) a)
-         (sq_tr^-1 (sq_GGGG 1 1
+         (transpose_boundary^-1 (retype_boundary 1 1
            (ap_compose (l o left) k (pglue a))^
-           (ap_compose (r o right) k (pglue a))^ (sq_ap k (s a)))))
+           (ap_compose (r o right) k (pglue a))^ (ap_boundary k (s a)))))
       = assemble_normalized ((k o l) o pushl) ((k o l) o pushr)
       ((k o r) o pushl) ((k o r) o pushr)
       (fun x => ap k (ap l (pglue x))) (fun x => ap k (ap r (pglue x)))
       (fun x => ap k (t x)) (fun x => ap k (b x))
-      (fun a => sq_GGcc
+      (fun a => change_boundary_ends
          (ap_split_target pushl pushr l k (H11 a) (H31 a) (pglue (f21 a)))
          (ap_split_target pushl pushr r k (H13 a) (H33 a) (pglue (f23 a)))
-         (sq_ap k (sq_GGcc
+         (ap_boundary k (change_boundary_ends
            (column_map_glue f21 f01 f41 H11 H31 l a)
-           (column_map_glue f23 f03 f43 H13 H33 r a) (sq_tr^-1 (s a)))))).
+           (column_map_glue f23 f03 f43 H13 H33 r a) (transpose_boundary^-1 (s a)))))).
     apply (assemble_normalized_middle_path ((k o l) o pushl) ((k o l) o pushr)
       ((k o r) o pushl) ((k o r) o pushr)
       (path_forall _ _ (fun x => ap_compose l k (pglue x)))
       (path_forall _ _ (fun x => ap_compose r k (pglue x)))).
     intro a.
     rewrite !apD10_path_forall.
-    apply sq_outer_normalization_postcompose.
+    apply boundary_normalization_postcompose.
     - exact (cancel_outer_composite _ _ _ _ _
         (column_map_glue_postcompose f21 f01 f41 H11 H31 l k a)).
     - exact (cancel_outer_composite _ _ _ _ _
@@ -610,7 +640,7 @@ Section AssembleThreeByThree.
     { l : forall a : A20, fst t.1 (f10 a) = fst b.1 (f30 a) &
     { r : forall a : A24, snd t.1 (f14 a) = snd b.1 (f34 a) &
     forall a : A22,
-      PathSquare
+      Boundary
         (ap (fst t.1) (H11 a) @ l (f21 a) @ (ap (fst b.1) (H31 a))^)
         (ap (snd t.1) (H13 a) @ r (f23 a) @ (ap (snd b.1) (H33 a))^)
         (t.2 (f12 a)) (b.2 (f32 a)) }}}}.
@@ -655,7 +685,7 @@ Section AssembleThreeByThree.
     destruct c as [[[m00 m40] l] [[[m04 m44] r] [t [b s]]]].
     pose (pack := fun
       (h : forall a : A22,
-        PathSquare
+        Boundary
           (ap (k o m00) (H11 a)^ @ ap k (t (f12 a)) @ (ap (k o m04) (H13 a)^)^)
           (ap (k o m40) (H31 a)^ @ ap k (b (f32 a)) @ (ap (k o m44) (H33 a)^)^)
           (ap k (l (f21 a))) (ap k (r (f23 a))))
@@ -786,7 +816,7 @@ Section DirectThreeByThreeDecoder.
   Proof.
     refine (pushout_homotopy_extend f12 f32 _ _ (d.2.2.1; d.2.2.2.1; _)).
     intro a.
-    exact (sq_tr (sq_GGcc
+    exact (transpose_boundary (change_boundary_ends
       (rec_glue f21 f01 f41 H11 H31 (fst d.1.1) (snd d.1.1) d.1.2 a)^
       (rec_glue f23 f03 f43 H13 H33 (fst d.2.1.1) (snd d.2.1.1) d.2.1.2 a)^
       (d.2.2.2.2 a))).
@@ -809,8 +839,8 @@ Section DirectThreeByThreeDecoder.
          ((r o pushl, r o pushr); (fun a => ap r (pglue a)));
          s.1; s.2.1; _)).
     intro a.
-    exact (sq_GGcc (column_map_glue f21 f01 f41 H11 H31 l a)
-       (column_map_glue f23 f03 f43 H13 H33 r a) (sq_tr^-1 (s.2.2 a))).
+    exact (change_boundary_ends (column_map_glue f21 f01 f41 H11 H31 l a)
+       (column_map_glue f23 f03 f43 H13 H33 r a) (transpose_boundary^-1 (s.2.2 a))).
   Defined.
 End DirectThreeByThreeDecoder.
 Section DirectThreeByThreeMaps.
