@@ -895,6 +895,46 @@ Proof.
   srapply phomotopy_ind_1.
 Defined.
 
+(** [path_pforall] takes composition, inverses, and whiskering of pointed homotopies to the corresponding operations on paths. *)
+Section PathPForall.
+  Context `{Funext}.
+
+  Definition path_pforall_pp {A : pType} {P : pFam A}
+    {f g h : pForall A P} (p : f ==* g) (q : g ==* h)
+    : path_pforall (p @* q) = path_pforall p @ path_pforall q.
+  Proof.
+    revert h q. napply phomotopy_ind.
+    unfold path_pforall. rewrite path_pforall_1, concat_p1.
+    exact (ap (equiv_path_pforall _ _) (path_pforall (phomotopy_compose_p1 p))).
+  Defined.
+
+  Definition path_pforall_V {A : pType} {P : pFam A} {f g : pForall A P} (p : f ==* g)
+    : path_pforall p^* = (path_pforall p)^.
+  Proof.
+    revert g p. napply phomotopy_ind.
+    destruct P as [P ?], f as [f p]. cbn in f, p. destruct p.
+    unfold path_pforall. rewrite !path_pforall_1. reflexivity.
+  Defined.
+
+  Definition path_pforall_prewhisker {A B C : pType} (f : A ->* B)
+    {g h : B ->* C} (p : g ==* h)
+    : path_pforall (pmap_prewhisker f p) = ap (fun t => t o* f) (path_pforall p).
+  Proof.
+    revert h p. napply phomotopy_ind.
+    pointed_strictify f. pointed_strictify g.
+    unfold path_pforall. rewrite !path_pforall_1. reflexivity.
+  Defined.
+
+  Definition path_pforall_postwhisker {A B C : pType} (h : B ->* C)
+    {f g : A ->* B} (p : f ==* g)
+    : path_pforall (pmap_postwhisker h p) = ap (fun t => h o* t) (path_pforall p).
+  Proof.
+    revert g p. napply phomotopy_ind.
+    pointed_strictify f. pointed_strictify h.
+    unfold path_pforall. rewrite !path_pforall_1. reflexivity.
+  Defined.
+End PathPForall.
+
 (** Every homotopy between pointed maps of sets is a pointed homotopy. *)
 Definition phomotopy_homotopy_hset {X Y : pType} `{IsHSet Y} {f g : X ->* Y} (h : f == g)
   : f ==* g.
