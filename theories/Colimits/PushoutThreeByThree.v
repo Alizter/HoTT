@@ -738,3 +738,166 @@ Section AssembleThreeByThree.
       (eisretr (e_row C) (T C (e_col C idmap)))).
   Defined.
 End AssembleThreeByThree.
+
+(** ** Direct row-first and column-first comparison maps
+
+    These maps and their corner computations do not use function extensionality. No inverse law for these direct maps is asserted here. *)
+
+Section DirectThreeByThreeDecoder.
+  Context {A00 A02 A04 A20 A22 A24 A40 A42 A44 : Type}
+    {f01 : A02 -> A00} {f03 : A02 -> A04}
+    {f10 : A20 -> A00} {f12 : A22 -> A02} {f14 : A24 -> A04}
+    {f21 : A22 -> A20} {f23 : A22 -> A24}
+    {f30 : A20 -> A40} {f32 : A22 -> A42} {f34 : A24 -> A44}
+    {f41 : A42 -> A40} {f43 : A42 -> A44}
+    (H11 : f01 o f12 == f10 o f21) (H13 : f03 o f12 == f14 o f23)
+    (H31 : f41 o f32 == f30 o f21) (H33 : f43 o f32 == f34 o f23).
+
+  Let left := functor_pushout f21 f01 f41 H11 H31.
+  Let right := functor_pushout f23 f03 f43 H13 H33.
+
+  Local Definition rec_glue {Z : Type}
+    {A B C A' B' C' : Type} {f : A -> B} {g : A -> C}
+    {f' : A' -> B'} {g' : A' -> C'}
+    (h : A -> A') (k : B -> B') (l : C -> C')
+    (p : k o f == f' o h) (q : l o g == g' o h)
+    (u : B' -> Z) (v : C' -> Z) (r : forall a, u (f' a) = v (g' a))
+    (a : A)
+    : ap (Pushout_rec Z u v r o functor_pushout h k l p q) (pglue a)
+      = ap u (p a) @ r (h a) @ (ap v (q a))^.
+  Proof.
+    refine (column_map_glue h k l p q (Pushout_rec Z u v r) a @ _).
+    exact (concat2 (concat2 1 (Pushout_rec_beta_pglue Z u v r (h a))) 1).
+  Defined.
+
+
+  Local Definition direct_column_data {Z : Type} := normalized_bicocone H11 H13 H31 H33 Z.
+
+  Local Definition decode_columns_left {Z : Type} (d : direct_column_data (Z:=Z))
+      : Pushout f10 f30 -> Z
+    := Pushout_rec Z (fst d.1.1) (snd d.1.1) d.1.2.
+
+  Local Definition decode_columns_right {Z : Type} (d : direct_column_data (Z:=Z))
+      : Pushout f14 f34 -> Z
+    := Pushout_rec Z (fst d.2.1.1) (snd d.2.1.1) d.2.1.2.
+
+  Local Definition decode_columns_glue {Z : Type} (d : direct_column_data (Z:=Z))
+    : decode_columns_left d o left == decode_columns_right d o right.
+  Proof.
+    refine (pushout_homotopy_extend f12 f32 _ _ (d.2.2.1; d.2.2.2.1; _)).
+    intro a.
+    exact (sq_tr (sq_GGcc
+      (rec_glue f21 f01 f41 H11 H31 (fst d.1.1) (snd d.1.1) d.1.2 a)^
+      (rec_glue f23 f03 f43 H13 H33 (fst d.2.1.1) (snd d.2.1.1) d.2.1.2 a)^
+      (d.2.2.2.2 a))).
+  Defined.
+
+  Local Definition decode_direct_columns (Z : Type) :
+    normalized_bicocone H11 H13 H31 H33 Z -> (Pushout left right -> Z)
+    := fun d => Pushout_rec Z (decode_columns_left d) (decode_columns_right d)
+         (decode_columns_glue d).
+
+  Local Definition encode_direct_columns (Z : Type) :
+    (Pushout left right -> Z) -> normalized_bicocone H11 H13 H31 H33 Z.
+  Proof.
+    intro u.
+    pose (l := u o pushl).
+    pose (r := u o pushr).
+    pose (s := pushout_homotopy_restrict f12 f32 (l o left) (r o right)
+      (fun a => ap u (pglue a))).
+    snrefine ((((l o pushl, l o pushr); (fun a => ap l (pglue a)));
+         ((r o pushl, r o pushr); (fun a => ap r (pglue a)));
+         s.1; s.2.1; _)).
+    intro a.
+    exact (sq_GGcc (column_map_glue f21 f01 f41 H11 H31 l a)
+       (column_map_glue f23 f03 f43 H13 H33 r a) (sq_tr^-1 (s.2.2 a))).
+  Defined.
+End DirectThreeByThreeDecoder.
+Section DirectThreeByThreeMaps.
+  Context {A00 A02 A04 A20 A22 A24 A40 A42 A44 : Type}
+    {f01 : A02 -> A00} {f03 : A02 -> A04}
+    {f10 : A20 -> A00} {f12 : A22 -> A02} {f14 : A24 -> A04}
+    {f21 : A22 -> A20} {f23 : A22 -> A24}
+    {f30 : A20 -> A40} {f32 : A22 -> A42} {f34 : A24 -> A44}
+    {f41 : A42 -> A40} {f43 : A42 -> A44}
+    (H11 : f01 o f12 == f10 o f21) (H13 : f03 o f12 == f14 o f23)
+    (H31 : f41 o f32 == f30 o f21) (H33 : f43 o f32 == f34 o f23).
+
+
+  Let cols (Z : Type) := normalized_bicocone H11 H13 H31 H33 Z.
+  Let rows (Z : Type) :=
+    normalized_bicocone (fun a => (H11 a)^) (fun a => (H31 a)^)
+      (fun a => (H13 a)^) (fun a => (H33 a)^) Z.
+
+  Local Definition transpose_direct_bicocone (Z : Type) : cols Z -> rows Z.
+  Proof.
+    intros [[[m00 m40] l] [[[m04 m44] r] [t [b s]]]].
+    snrefine (((m00,m04); t); ((m40,m44); b); l; r; _).
+    intro a.
+    exact (bc_source_transpose m00 m04 m40 m44
+      (H11 a) (H13 a) (H31 a) (H33 a)
+      (l (f21 a)) (r (f23 a)) (t (f12 a)) (b (f32 a)) (s a)).
+  Defined.
+
+  Local Definition transpose_direct_bicocone_inv (Z : Type) : rows Z -> cols Z.
+  Proof.
+    intros [[[m00 m04] t] [[[m40 m44] b] [l [r s]]]].
+    snrefine (((m00,m40); l); ((m04,m44); r); t; b; _).
+    intro a.
+    exact ((bc_source_transpose m00 m04 m40 m44
+      (H11 a) (H13 a) (H31 a) (H33 a)
+      (l (f21 a)) (r (f23 a)) (t (f12 a)) (b (f32 a)))^-1 (s a)).
+  Defined.
+
+  Let left := functor_pushout f21 f01 f41 H11 H31.
+  Let right := functor_pushout f23 f03 f43 H13 H33.
+  Let top := functor_pushout f12 f10 f14
+    (fun a => (H11 a)^) (fun a => (H13 a)^).
+  Let bot := functor_pushout f32 f30 f34
+    (fun a => (H31 a)^) (fun a => (H33 a)^).
+  Let R := Pushout top bot.
+  Let C := Pushout left right.
+
+  Definition pushout_three_by_three_row_to_column : R -> C
+    := decode_direct_columns (fun a => (H11 a)^) (fun a => (H31 a)^)
+        (fun a => (H13 a)^) (fun a => (H33 a)^) C
+      (transpose_direct_bicocone C (encode_direct_columns H11 H13 H31 H33 C idmap)).
+
+  Definition pushout_three_by_three_column_to_row : C -> R
+    := decode_direct_columns H11 H13 H31 H33 R
+      (transpose_direct_bicocone_inv R (encode_direct_columns
+        (fun a => (H11 a)^) (fun a => (H31 a)^)
+        (fun a => (H13 a)^) (fun a => (H33 a)^) R idmap)).
+
+  Lemma pushout_three_by_three_row_to_column_corner00 (a : A00)
+    : pushout_three_by_three_row_to_column (pushl (pushl a)) = pushl (pushl a).
+  Proof. reflexivity. Defined.
+
+  Lemma pushout_three_by_three_column_to_row_corner00 (a : A00)
+    : pushout_three_by_three_column_to_row (pushl (pushl a)) = pushl (pushl a).
+  Proof. reflexivity. Defined.
+
+  Lemma pushout_three_by_three_row_to_column_corner04 (a : A04)
+    : pushout_three_by_three_row_to_column (pushl (pushr a)) = pushr (pushl a).
+  Proof. reflexivity. Defined.
+
+  Lemma pushout_three_by_three_column_to_row_corner04 (a : A04)
+    : pushout_three_by_three_column_to_row (pushr (pushl a)) = pushl (pushr a).
+  Proof. reflexivity. Defined.
+
+  Lemma pushout_three_by_three_row_to_column_corner40 (a : A40)
+    : pushout_three_by_three_row_to_column (pushr (pushl a)) = pushl (pushr a).
+  Proof. reflexivity. Defined.
+
+  Lemma pushout_three_by_three_column_to_row_corner40 (a : A40)
+    : pushout_three_by_three_column_to_row (pushl (pushr a)) = pushr (pushl a).
+  Proof. reflexivity. Defined.
+
+  Lemma pushout_three_by_three_row_to_column_corner44 (a : A44)
+    : pushout_three_by_three_row_to_column (pushr (pushr a)) = pushr (pushr a).
+  Proof. reflexivity. Defined.
+
+  Lemma pushout_three_by_three_column_to_row_corner44 (a : A44)
+    : pushout_three_by_three_column_to_row (pushr (pushr a)) = pushr (pushr a).
+  Proof. reflexivity. Defined.
+End DirectThreeByThreeMaps.
