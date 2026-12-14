@@ -1,8 +1,8 @@
 Require Import Basics.Overture Basics.Nat Basics.Tactics.
-Require Import Types.Universe WildCat.Core.
+Require Import Types.Universe WildCat.Core WildCat.Square.
 Require Colimits.Sequential.
 Require Import Pointed.Core Pointed.Loops Pointed.pEquiv
-  Pointed.pSequential Pointed.pSequentialLoops.
+  Pointed.pSequential Pointed.pSequentialMaps Pointed.pSequentialLoops.
 Require Import Spectra.Spectrum.
 
 Local Open Scope pointed_scope.
@@ -93,4 +93,49 @@ Proof.
   exact (Sequential.isequiv_inj_seq@{u v}
     (A := sequence_psequence (spectrification_tower@{u v} X n)) 0
     (fun k => isequiv_spectrification_step@{u v} X k n)).
+Defined.
+
+(** ** Maps of spectrification towers *)
+
+(** As with the towers themselves, recursion on [k] makes the tail of the induced map definitionally the loop of the map at the next level. *)
+Definition spectrification_map_term@{i j u v | i <= u, j <= u, u < v}
+  {X : Prespectrum@{i}} {Y : Prespectrum@{j}} (f : PrespectrumMap@{i j u v} X Y)
+  (k : nat) : forall n, spectrification_term X k n ->* spectrification_term Y k n.
+Proof.
+  induction k as [|k ih].
+  - exact f.1.
+  - exact (fun n => fmap@{v v u u} loops (ih n.+1)).
+Defined.
+
+Definition spectrification_map_step@{i j u v | i <= u, j <= u, u < v}
+  {X : Prespectrum@{i}} {Y : Prespectrum@{j}} (f : PrespectrumMap@{i j u v} X Y)
+  (k : nat) : forall n,
+    spectrification_step@{j v} Y k n o* spectrification_map_term f k n
+      ==* spectrification_map_term f k.+1 n o* spectrification_step@{i v} X k n.
+Proof.
+  induction k as [|k ih] using nat_rect@{u}.
+  - exact (fun n => phomotopy_path@{u u u} (f.2 n)).
+  - intro n. exact (fmap_square@{v Set Set u u v u u} loops (ih n.+1)).
+Defined.
+
+Definition spectrification_map_tower@{i j u v | i <= u, j <= u, u < v}
+  {X : Prespectrum@{i}} {Y : Prespectrum@{j}} (f : PrespectrumMap@{i j u v} X Y)
+  (n : nat)
+  : pSequenceMap (spectrification_tower@{i v} X n) (spectrification_tower@{j v} Y n).
+Proof.
+  snapply Build_pSequenceMap.
+  - exact (fun k => spectrification_map_term f k n).
+  - exact (fun k => spectrification_map_step f k n).
+Defined.
+
+(** Naturality of the unit at a single level is the computation rule on the zeroth injection. *)
+Definition spectrification_unit_natural_level@{i j u v | i <= u, j <= u, u < v}
+  `{Funext} {X : Prespectrum@{i}} {Y : Prespectrum@{j}}
+  (f : PrespectrumMap@{i j u v} X Y) (n : nat)
+  : functor_pseq_colimit (spectrification_map_tower f n) o* (spectrification_unit@{i v} X).1 n
+    ==* (spectrification_unit@{j v} Y).1 n o* f.1 n.
+Proof.
+  pose (m := spectrification_map_tower f n).
+  exact (pseq_colimit_rec_inj (A:=spectrification_tower X n)
+    (fun k => pseq_inj (spectrification_tower Y n) k o* m k) (pseq_map_cocone_comm m) 0).
 Defined.
