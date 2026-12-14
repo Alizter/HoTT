@@ -3,6 +3,7 @@ Require Import Types.Universe WildCat.Core WildCat.Square.
 Require Colimits.Sequential.
 Require Import Pointed.Core Pointed.Loops Pointed.pEquiv
   Pointed.pSequential Pointed.pSequentialMaps Pointed.pSequentialLoops.
+Require Import Pointed.pSequentialNaturality.
 Require Import Spectra.Spectrum.
 
 Local Open Scope pointed_scope.
@@ -128,11 +129,28 @@ Proof.
   - exact (fun k => spectrification_map_step f k n).
 Defined.
 
+(** Paste the inverse of the shift square with the loop comparison square.  The tail of the tower map is definitionally the looped tower map at the next level. *)
+Definition spectrification_map@{i j u v | i <= u, j <= u, u < v}
+  {X : Prespectrum@{i}} {Y : Prespectrum@{j}}
+  (f : PrespectrumMap@{i j u v} X Y)
+  : PrespectrumMap@{i j u v} (spectrification_prespectrum@{i v} X)
+      (spectrification_prespectrum@{j v} Y).
+Proof.
+  snrefine (fun n => functor_pseq_colimit (spectrification_map_tower f n); _).
+  intro n.
+  exact (vconcat@{v u u} (A:=pType@{u})
+    (vinverse@{v u u u u} (A:=pType@{u})
+      (pequiv_pseq_colimit_succ (spectrification_tower@{i v} X n))
+      (pequiv_pseq_colimit_succ (spectrification_tower@{j v} Y n))
+      (functor_pseq_colimit_succ (spectrification_map_tower f n))^*)
+    (pseq_colimit_loops_natural@{i j u v} (spectrification_map_tower f n.+1))).
+Defined.
+
 (** Naturality of the unit at a single level is the computation rule on the zeroth injection. *)
 Definition spectrification_unit_natural_level@{i j u v | i <= u, j <= u, u < v}
   {X : Prespectrum@{i}} {Y : Prespectrum@{j}}
   (f : PrespectrumMap@{i j u v} X Y) (n : nat)
-  : functor_pseq_colimit (spectrification_map_tower f n) o* (spectrification_unit@{i v} X).1 n
+  : (spectrification_map f).1 n o* (spectrification_unit@{i v} X).1 n
     ==* (spectrification_unit@{j v} Y).1 n o* f.1 n.
 Proof.
   pose (m := spectrification_map_tower f n).
