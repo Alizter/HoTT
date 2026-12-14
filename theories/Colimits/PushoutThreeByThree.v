@@ -1,5 +1,5 @@
 From HoTT Require Import Basics Types.Arrow Types.Forall Types.Paths
-  Types.Prod Types.Sigma Colimits.Pushout WildCat.Paths WildCat.Square.
+  Types.Bool Types.Prod Types.Sigma Colimits.Pushout WildCat.Paths WildCat.Square.
 
 (** The two iterated pushouts of a commutative 3-by-3 diagram agree.
     A map out is encoded by four corner maps, four edge homotopies, and
@@ -1222,6 +1222,75 @@ Import DirectNoFunext FlatBicoconeRelationNF.
 
 Local Open Scope path_scope.
 
+(** All four commutativity witnesses have the same orientation.  Reading
+    them in the other direction uses exactly one inversion. *)
+Local Definition oriented_path {X : Type} (rev : Bool) (x y : X) : Type :=
+  if rev then y = x else x = y.
+
+Local Definition oriented_forward {X : Type} {x y : X} (rev : Bool)
+  : oriented_path rev x y -> x = y.
+Proof. destruct rev; [exact inverse | exact idmap]. Defined.
+
+Local Definition oriented_backward {X : Type} {x y : X} (rev : Bool)
+  : oriented_path rev x y -> y = x.
+Proof. destruct rev; [exact idmap | exact inverse]. Defined.
+
+Section DirectedFlatComparison.
+  Context {A00 A02 A04 A20 A22 A24 A40 A42 A44 : Type}
+    {f01 : A02 -> A00} {f03 : A02 -> A04}
+    {f10 : A20 -> A00} {f12 : A22 -> A02} {f14 : A24 -> A04}
+    {f21 : A22 -> A20} {f23 : A22 -> A24}
+    {f30 : A20 -> A40} {f32 : A22 -> A42} {f34 : A24 -> A44}
+    {f41 : A42 -> A40} {f43 : A42 -> A44}.
+
+  Context (rev : Bool)
+    (H11 : forall a, oriented_path rev (f01 (f12 a)) (f10 (f21 a)))
+    (H13 : forall a, oriented_path rev (f03 (f12 a)) (f14 (f23 a)))
+    (H31 : forall a, oriented_path rev (f41 (f32 a)) (f30 (f21 a)))
+    (H33 : forall a, oriented_path rev (f43 (f32 a)) (f34 (f23 a))).
+
+  Let K11 : f01 o f12 == f10 o f21 := fun a => oriented_forward rev (H11 a).
+  Let K13 : f03 o f12 == f14 o f23 := fun a => oriented_forward rev (H13 a).
+  Let K31 : f41 o f32 == f30 o f21 := fun a => oriented_forward rev (H31 a).
+  Let K33 : f43 o f32 == f34 o f23 := fun a => oriented_forward rev (H33 a).
+  Let J11 : f10 o f21 == f01 o f12 := fun a => oriented_backward rev (H11 a).
+  Let J13 : f30 o f21 == f41 o f32 := fun a => oriented_backward rev (H31 a).
+  Let J31 : f14 o f23 == f03 o f12 := fun a => oriented_backward rev (H13 a).
+  Let J33 : f34 o f23 == f43 o f32 := fun a => oriented_backward rev (H33 a).
+
+  Definition directed_flat_transpose {Z : Type}
+    (m00 : A00 -> Z) (m04 : A04 -> Z) (m40 : A40 -> Z) (m44 : A44 -> Z)
+    (d : normalized_bicocone K11 K13 K31 K33 m00 m04 m40 m44)
+    : normalized_bicocone J11 J13 J31 J33 m00 m40 m04 m44.
+  Proof.
+    refine (d.2.2.1; d.2.2.2.1; d.1; d.2.1; _).
+    intro a; destruct rev.
+    - exact ((DirectNoFunext.bc_source_transpose m00 m40 m04 m44
+        (H11 a) (H31 a) (H13 a) (H33 a)
+        (d.2.2.1 (f12 a)) (d.2.2.2.1 (f32 a)) (d.1 (f21 a)) (d.2.1 (f23 a)))^-1
+        (d.2.2.2.2 a)).
+    - exact (DirectNoFunext.bc_source_transpose m00 m04 m40 m44
+        (H11 a) (H13 a) (H31 a) (H33 a)
+        (d.1 (f21 a)) (d.2.1 (f23 a)) (d.2.2.1 (f12 a)) (d.2.2.2.1 (f32 a))
+        (d.2.2.2.2 a)).
+  Defined.
+
+  Let left := functor_pushout f21 f01 f41 K11 K31.
+  Let right := functor_pushout f23 f03 f43 K13 K33.
+  Let top := functor_pushout f12 f10 f14 J11 J31.
+  Let bot := functor_pushout f32 f30 f34 J13 J33.
+
+  (** A map out of the column pushout induces a map out of the row
+      pushout.  Transposing the grid and reading the same witnesses in
+      the opposite direction gives the other action. *)
+  Definition directed_bicocone_action (Z : Type)
+    (u : Pushout left right -> Z) : Pushout top bot -> Z
+    := decode_columns_nf J11 J13 J31 J33
+      (directed_flat_transpose (u o pushl o pushl) (u o pushr o pushl)
+        (u o pushl o pushr) (u o pushr o pushr)
+        (encode_columns_nf K11 K13 K31 K33 Z u)).
+End DirectedFlatComparison.
+
 Section FlatOperationsNF.
   Context {A00 A02 A04 A20 A22 A24 A40 A42 A44 : Type}
     {f01 : A02 -> A00} {f03 : A02 -> A04}
@@ -1243,25 +1312,15 @@ Section FlatOperationsNF.
     (fun a => (H11 a)^) (fun a => (H31 a)^) (fun a => (H13 a)^) (fun a => (H33 a)^)
     m00 m40 m04 m44.
 
-  Definition trans_flat_nf (d : cdata) : rdata.
-  Proof.
-    refine (d.2.2.1; d.2.2.2.1; d.1; d.2.1; _).
-    intro a.
-    exact (DirectNoFunext.bc_source_transpose m00 m04 m40 m44
-      (H11 a) (H13 a) (H31 a) (H33 a)
-      (d.1 (f21 a)) (d.2.1 (f23 a)) (d.2.2.1 (f12 a)) (d.2.2.2.1 (f32 a))
-      (d.2.2.2.2 a)).
-  Defined.
+  Definition trans_flat_nf (d : cdata) : rdata
+    := @directed_flat_transpose A00 A02 A04 A20 A22 A24 A40 A42 A44
+      f01 f03 f10 f12 f14 f21 f23 f30 f32 f34 f41 f43
+      false H11 H13 H31 H33 Z m00 m04 m40 m44 d.
 
-  Definition trans_flat_inv_nf (d : rdata) : cdata.
-  Proof.
-    refine (d.2.2.1; d.2.2.2.1; d.1; d.2.1; _).
-    intro a.
-    exact ((DirectNoFunext.bc_source_transpose m00 m04 m40 m44
-      (H11 a) (H13 a) (H31 a) (H33 a)
-      (d.2.2.1 (f21 a)) (d.2.2.2.1 (f23 a)) (d.1 (f12 a)) (d.2.1 (f32 a)))^-1
-      (d.2.2.2.2 a)).
-  Defined.
+  Definition trans_flat_inv_nf (d : rdata) : cdata
+    := @directed_flat_transpose A00 A20 A40 A02 A22 A42 A04 A24 A44
+      f10 f30 f01 f21 f41 f12 f32 f03 f23 f43 f14 f34
+      true H11 H31 H13 H33 Z m00 m40 m04 m44 d.
 
   Local Lemma marked_trans_square_nf (a : A22)
     {l l' : m00 (f10 (f21 a)) = m40 (f30 (f21 a))}
@@ -1704,9 +1763,13 @@ Section FullPointwiseThreeByThree.
     := trans_flat_inv_nf H11 H13 H31 H33 (R00 u) (R04 u) (R40 u) (R44 u)
          (enc_flat_nf J11 J13 J31 J33 u).
   Local Definition F (Z : Type) (u : C -> Z) : R -> Z
-    := dec_flat_nf J11 J13 J31 J33 (C00 u) (C40 u) (C04 u) (C44 u) (Fdata u).
+    := @directed_bicocone_action A00 A02 A04 A20 A22 A24 A40 A42 A44
+      f01 f03 f10 f12 f14 f21 f23 f30 f32 f34 f41 f43
+      false H11 H13 H31 H33 Z u.
   Local Definition G (Z : Type) (u : R -> Z) : C -> Z
-    := dec_flat_nf H11 H13 H31 H33 (R00 u) (R04 u) (R40 u) (R44 u) (Gdata u).
+    := @directed_bicocone_action A00 A20 A40 A02 A22 A42 A04 A24 A44
+      f10 f30 f01 f21 f41 f12 f32 f03 f23 f43 f14 f34
+      true H11 H31 H13 H33 Z u.
 
   Definition pointwise_F_natural_nf (Z W : Type) (k : Z -> W) (u : C -> Z)
     : F W (k o u) == k o F Z u.
