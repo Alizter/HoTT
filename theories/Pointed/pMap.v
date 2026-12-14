@@ -236,7 +236,7 @@ Defined.
 Definition ppmap_precompose (Z : pType) {X Y : pType} (f : X ->* Y)
   : (Y ->** Z) ->* (X ->** Z)
   := Build_pMap (cat_precomp Z f)
-       (ap (@Build_pMap X Z (fun _ => point Z))
+       (ap (Build_pMap (pconst : X ->* Z))
          (concat_p1 _ @ ap_const (point_eq f) (point Z))).
 
 Definition ppmap_postcompose (X : pType) {Y Z : pType} (f : Y ->* Z)
