@@ -1,5 +1,5 @@
 From HoTT Require Import Basics Types.
-Require Import Pointed.Core Pointed.pSusp.
+Require Import Pointed.Core Pointed.pMap Pointed.pSusp.
 Require Import Colimits.Pushout.
 Require Import WildCat.Coproducts WildCat.Products.
 Require Import Homotopy.Suspension.
@@ -153,6 +153,22 @@ Proof.
   - simpl.
     lhs exact (dpoint_eq p); simpl.
     exact (concat_1p _ @@ ap inverse (concat_1p _)).
+Defined.
+
+(** Pointed maps out of a wedge are equivalent to pairs of pointed maps. *)
+Definition pequiv_pmap_wedge `{Funext} (X Y Z : pType)
+  : (Wedge X Y ->** Z) <~>* ((X ->** Z) * (Y ->** Z)).
+Proof.
+  snrefine (Build_pEquiv (pprod_corec _
+    (ppmap_precompose Z wedge_inl) (ppmap_precompose Z wedge_inr)) _).
+  snrefine (isequiv_adjointify _ (fun fg => wedge_rec (fst fg) (snd fg)) _ _).
+  - intros [f g].
+    exact (path_prod' (path_pforall (wedge_rec_beta_inl f g))
+                      (path_pforall (wedge_rec_beta_inr f g))).
+  - intro f; apply path_pforall.
+    apply (wedge_up X Y Z).
+    + apply wedge_rec_beta_inl.
+    + apply wedge_rec_beta_inr.
 Defined.
 
 Instance hasbinarycoproducts : HasBinaryCoproducts pType.
