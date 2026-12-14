@@ -1,5 +1,5 @@
 From HoTT Require Import Basics Types.
-Require Import Pointed.Core.
+Require Import Pointed.Core WildCat.Core.
 
 Local Open Scope pointed_scope.
 
@@ -234,13 +234,10 @@ Defined.
 (** These operations are pointed at the constant map. The structural laws below compare pointing paths directly; applying the operations to arbitrary pointed homotopies uses function extensionality. *)
 
 Definition ppmap_precompose (Z : pType) {X Y : pType} (f : X ->* Y)
-  : (Y ->** Z) ->* (X ->** Z).
-Proof.
-  snapply Build_pMap.
-  - exact (fun h => h o* f).
-  - change (pconst (A:=Y) (B:=Z) o* f = pconst).
-    by pointed_reduce.
-Defined.
+  : (Y ->** Z) ->* (X ->** Z)
+  := Build_pMap (cat_precomp Z f)
+       (ap (@Build_pMap X Z (fun _ => point Z))
+         (concat_p1 _ @ ap_const (point_eq f) (point Z))).
 
 Definition ppmap_postcompose (X : pType) {Y Z : pType} (f : Y ->* Z)
   : (X ->** Y) ->* (X ->** Z).

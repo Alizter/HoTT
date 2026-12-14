@@ -1,5 +1,5 @@
 From HoTT Require Import Basics Types.
-From HoTT Require Import Pointed.Core Pointed.pEquiv Pointed.pMap Pointed.pSusp.
+Require Import Pointed.Core Pointed.pMap Pointed.pSusp.
 Require Import Colimits.Pushout.
 Require Import WildCat.Coproducts WildCat.Products.
 Require Import Homotopy.Suspension.
@@ -159,19 +159,16 @@ Defined.
 Definition pequiv_pmap_wedge `{Funext} (X Y Z : pType)
   : (Wedge X Y ->** Z) <~>* ((X ->** Z) * (Y ->** Z)).
 Proof.
-  snapply Build_pEquiv'.
-  - refine (equiv_adjointify
-      (fun f => (f o* wedge_inl, f o* wedge_inr))
-      (fun fg => wedge_rec (fst fg) (snd fg)) _ _).
-    + intros [f g].
-      exact (path_prod' (path_pforall (wedge_rec_beta_inl f g))
-                        (path_pforall (wedge_rec_beta_inr f g))).
-    + intro f; apply path_pforall.
-      apply (wedge_up X Y Z).
-      * apply wedge_rec_beta_inl.
-      * apply wedge_rec_beta_inr.
-  - exact (path_prod' (path_pforall (postcompose_pconst wedge_inl))
-                      (path_pforall (postcompose_pconst wedge_inr))).
+  snrefine (Build_pEquiv (pprod_corec _
+    (ppmap_precompose Z wedge_inl) (ppmap_precompose Z wedge_inr)) _).
+  snrefine (isequiv_adjointify _ (fun fg => wedge_rec (fst fg) (snd fg)) _ _).
+  - intros [f g].
+    exact (path_prod' (path_pforall (wedge_rec_beta_inl f g))
+                      (path_pforall (wedge_rec_beta_inr f g))).
+  - intro f; apply path_pforall.
+    apply (wedge_up X Y Z).
+    + apply wedge_rec_beta_inl.
+    + apply wedge_rec_beta_inr.
 Defined.
 
 Instance hasbinarycoproducts : HasBinaryCoproducts pType.
