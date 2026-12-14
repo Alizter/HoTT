@@ -235,7 +235,14 @@ Ltac pointed_reduce_rewrite :=
   pointed_reduce;
   rewrite ?concat_p1, ?concat_1p.
 
-(** Finally, a version that just strictifies a single map or equivalence.  This has the advantage that it leaves the context more readable. *)
+(** Strictify a single pointed map without simplifying the goal.  This leaves paths of pointed maps folded for lemmas such as [path_pforall_1]. *)
+Ltac pointed_strictify f :=
+  lazymatch type of f with
+  | _ ->* ?Y => let p := fresh in
+    destruct Y as [Y ?], f as [f p]; cbn in f, p; destruct p
+  end.
+
+(** Finally, a version that strictifies a single map or equivalence and simplifies the context and goal. *)
 Ltac pointed_reduce_pmap f
   := try match type of f with
     | pEquiv ?X ?Y => destruct f as [f ?iseq]

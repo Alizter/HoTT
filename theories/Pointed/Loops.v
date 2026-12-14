@@ -52,7 +52,7 @@ Proof.
   apply whiskerL. apply concat_1p.
 Defined.
 
-(** To check the unit laws for [fmap_comp] we need its computation on paths whose endpoints can vary independently. *)
+(** To check coherence of [fmap_comp] we need its computation on paths whose endpoints can vary independently. *)
 Local Definition ap_endpoints {A B : Type} (f : A -> B)
   {x y : A} {x' y' : B} (r : f x = x') (s : f y = y') (p : x = y)
   : x' = y' := r^ @ (ap f p @ s).
@@ -120,8 +120,8 @@ Defined.
 
 (** Once the basepoint path of [f] is reflexivity, the corresponding unitor is the reflexive pointed homotopy.  Reduce the remaining comparison to one on individual loops. *)
 Local Ltac reduce_loops_unit X Y f :=
-  let y := fresh in let p := fresh in let F := fresh in
-  destruct Y as [Y y], f as [f p]; cbn in f, p; destruct p;
+  let F := fresh in
+  pointed_strictify f;
   pose (F := Build_pMap (A:=X) (B:=[Y, f pt]) f 1);
   unfold path_pforall; rewrite (path_pforall_1 (f:=F)), ap_1, concat_p1;
   apply ap, path_pforall; snapply Build_pHomotopy.
@@ -146,6 +146,33 @@ Definition fmap_comp_loops_idmap_r `{Funext} {X Y : pType} (f : X ->* Y)
 Proof.
   reduce_loops_unit X Y f.
   - exact (fun p => ap_endpoints_comp_id_r f p).
+  - reflexivity.
+Defined.
+
+Local Definition ap_endpoints_comp_assoc {A B C D : Type}
+  (f : A -> B) (g : B -> C) (h : C -> D) {x y : A} (p : x = y)
+  : (ap_endpoints_comp g h 1 1 1 1 (ap_endpoints f 1 1 p))^
+      @ (ap_endpoints_comp f (h o g) 1 1 1 1 p)^
+    = 1 @ ap (ap_endpoints h 1 1) (ap_endpoints_comp f g 1 1 1 1 p)^
+      @ (ap_endpoints_comp (g o f) h 1 1 1 1 p)^.
+Proof.
+  destruct p. reflexivity.
+Defined.
+
+(** The two comparisons from the triple composite of loop maps to the loop of a triple composite agree after reassociation. *)
+Definition fmap_comp_loops_assoc@{u v | u < v} `{Funext} {A B C D : pType@{u}}
+  (h : C ->* D) (g : B ->* C) (f : A ->* B)
+  : path_pforall (pmap_prewhisker (fmap@{v v u u} loops f) (fmap_comp loops g h)^*
+        @* (fmap_comp loops f (h o* g))^*)
+      @ ap (fmap loops) (path_pforall (pmap_compose_assoc h g f))
+    = path_pforall (pmap_compose_assoc (fmap loops h) (fmap loops g) (fmap loops f)
+        @* pmap_postwhisker (fmap loops h) (fmap_comp loops f g)^*
+        @* (fmap_comp loops (g o* f) h)^*).
+Proof.
+  pointed_strictify f. pointed_strictify g. pointed_strictify h.
+  unfold path_pforall. rewrite path_pforall_1, ap_1, concat_p1.
+  apply ap, path_pforall. snapply Build_pHomotopy.
+  - exact (fun p => ap_endpoints_comp_assoc f g h p).
   - reflexivity.
 Defined.
 
