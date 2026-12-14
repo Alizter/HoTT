@@ -104,30 +104,25 @@ Definition prespectrum_idmap@{i u v | i <= u, u < v} `{Funext}
        (fun n => identity_square@{u u u v} (glue E n)
          (fmap_id@{v v u u u u} loops (E n.+1))).
 
-(** Paste two structure squares.  Keeping this operation separate lets us study its action on either square while fixing the other. *)
-Local Definition compose_square@{u v | u < v} `{Funext}
-  {A B C X Y Z : pType@{u}} {a : A ->* loops X} {b : B ->* loops Y}
-  {c : C ->* loops Z} {f : A ->* B} {g : B ->* C}
-  {f' : X ->* Y} {g' : Y ->* Z}
-  (q : c o* g = fmap@{v v u u} loops g' o* b)
-  (p : b o* f = fmap@{v v u u} loops f' o* a)
-  : c o* (g o* f) = fmap@{v v u u} loops (g' o* f') o* a.
-Proof.
-  refine ((path_pforall (pmap_compose_assoc _ _ _))^
-    @ ap (fun h => h o* f) q
-    @ path_pforall (pmap_compose_assoc _ _ _)
-    @ ap (fun h => fmap loops g' o* h) p @ _).
-  apply path_pforall.
-  refine ((pmap_compose_assoc _ _ _)^* @* _).
-  exact (pmap_prewhisker a (fmap_comp loops f' g')^*).
-Defined.
+(** Paste two squares of pointed maps and adjust the bottom composite by [m].  This is the path version of [WildCat.Square.hconcat] followed by a change of bottom edge.  Using paths rather than pointed homotopies lets us apply [equiv_ap'] to either square below. *)
+Local Definition paste_square@{u v | u < v} `{Funext}
+  {A B C X Y Z : pType@{u}} {a : A ->* X} {b : B ->* Y} {c : C ->* Z}
+  {f : A ->* B} {g : B ->* C} {d : X ->* Y} {e : Y ->* Z} {k : X ->* Z}
+  (m : e o* d ==* k) (q : c o* g = e o* b) (p : b o* f = d o* a)
+  : c o* (g o* f) = k o* a
+  := (path_pforall@{u u u v} (pmap_compose_assoc c g f))^
+       @ ap (fun h => h o* f) q
+       @ path_pforall (pmap_compose_assoc e b f)
+       @ ap (fun h => e o* h) p
+       @ path_pforall ((pmap_compose_assoc e d a)^* @* pmap_prewhisker a m).
 
 Definition prespectrum_compose@{i j k u v | i <= u, j <= u, k <= u, u < v}
   `{Funext} {E : Prespectrum@{i}} {F : Prespectrum@{j}} {G : Prespectrum@{k}}
   (g : PrespectrumMap@{j k u v} F G) (f : PrespectrumMap@{i j u v} E F)
   : PrespectrumMap@{i k u v} E G
   := exist@{u u} _ (fun n => g.1 n o* f.1 n)
-       (fun n => compose_square@{u v} (g.2 n) (f.2 n)).
+       (fun n => paste_square@{u v} (fmap_comp loops (f.1 n.+1) (g.1 n.+1))^*
+         (g.2 n) (f.2 n)).
 
 (** ** Composition with a levelwise equivalence *)
 
@@ -144,8 +139,8 @@ Proof.
       pequiv_pequiv_postcompose (Build_pEquiv (g.1 n) (e n))))).
   - intro f.
     refine (isequiv_functor_forall (f:=idmap)
-      (g:=fun n p => compose_square (g.2 n) p)).
-    intro n. unfold compose_square.
+      (g:=fun n p => paste_square (fmap_comp loops (f n.+1) (g.1 n.+1))^* (g.2 n) p)).
+    intro n. unfold paste_square.
     pose (d := pequiv_pequiv_postcompose@{u v} (A:=E n)
       (pequiv_fmap_loops@{u v} (Build_pEquiv (g.1 n.+1) (e n.+1)))).
     refine (equiv_isequiv (equiv_concat_lr _ _ oE equiv_ap' d _ _)).
@@ -168,8 +163,8 @@ Proof.
       pequiv_pequiv_precompose (Build_pEquiv (f.1 n) (e n))))).
   - intro g.
     refine (isequiv_functor_forall (f:=idmap)
-      (g:=fun n q => compose_square q (f.2 n))).
-    intro n. unfold compose_square.
+      (g:=fun n q => paste_square (fmap_comp loops (f.1 n.+1) (g n.+1))^* q (f.2 n))).
+    intro n. unfold paste_square.
     pose (d := pequiv_pequiv_precompose@{u v} (C:=loops (G n.+1))
       (Build_pEquiv (f.1 n) (e n))).
     refine (equiv_isequiv (equiv_concat_r _ _ oE equiv_concat_r _ _ oE
