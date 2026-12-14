@@ -1,7 +1,7 @@
 From HoTT Require Import Basics Types Pointed.
 From HoTT Require Import Algebra.Groups.Group Algebra.AbGroups.AbelianGroup.
 From HoTT Require Import Homotopy.Cohomology Homotopy.EMSpace Homotopy.HomotopyGroup.
-From HoTT Require Import Spaces.Nat.Core WildCat.Core WildCat.Equiv.
+From HoTT Require Import Homotopy.Wedge Spaces.Nat.Core WildCat.Core WildCat.Equiv.
 
 Local Open Scope nat_scope.
 Local Open Scope pointed_scope.
@@ -13,7 +13,7 @@ Local Definition ppmap_precompose (Z : pType) {X Y : pType} (f : X ->* Y)
 Proof.
   snapply Build_pMap.
   - exact (fun h => h o* f).
-  - change (@pconst Y Z o* f = @pconst X Z).
+  - change (pconst (A:=Y) (B:=Z) o* f = pconst).
     by pointed_reduce.
 Defined.
 
@@ -22,7 +22,7 @@ Local Definition ppmap_postcompose (X : pType) {Y Z : pType} (f : Y ->* Z)
 Proof.
   snapply Build_pMap.
   - exact (fun h => f o* h).
-  - change (f o* @pconst X Y = @pconst X Z).
+  - change (f o* pconst (A:=X) (B:=Y) = pconst).
     by pointed_reduce.
 Defined.
 
@@ -36,65 +36,54 @@ Local Definition ppmap_postcompose_homotopy `{Funext} (X : pType)
   : ppmap_postcompose X f ==* ppmap_postcompose X g
   := phomotopy_path (ap (ppmap_postcompose X) (path_pforall p)).
 
-Local Lemma ppmap_precompose_id `{Funext} (X Z : pType)
+(** For the structural laws the underlying functions are judgmentally equal. It suffices to compare their pointing paths, with no use of function extensionality. *)
+Local Lemma ppmap_precompose_id (X Z : pType)
   : ppmap_precompose Z (pmap_idmap (A:=X)) ==* pmap_idmap.
 Proof.
   snapply Build_pHomotopy.
-  - intro h; exact (path_pforall (pmap_precompose_idmap h)).
-  - change (path_pforall (phomotopy_reflexive (@pconst X Z)) = 1%path).
-    apply path_pforall_1.
+  - intro h; apply (ap (Build_pMap h)).
+    by pointed_reduce.
+  - by pointed_reduce.
 Defined.
 
-Local Lemma ppmap_postcompose_id `{Funext} (X Y : pType)
+Local Lemma ppmap_postcompose_id (X Y : pType)
   : ppmap_postcompose X (pmap_idmap (A:=Y)) ==* pmap_idmap.
 Proof.
   snapply Build_pHomotopy.
-  - intro h; exact (path_pforall (pmap_postcompose_idmap h)).
-  - change (path_pforall (phomotopy_reflexive (@pconst X Y)) = 1%path).
-    apply path_pforall_1.
+  - intro h; apply (ap (Build_pMap h)).
+    by pointed_reduce.
+  - by pointed_reduce.
 Defined.
 
-Local Lemma ppmap_precompose_comp `{Funext} (T : pType)
+Local Lemma ppmap_precompose_comp (T : pType)
   {X Y Z : pType} (f : X ->* Y) (g : Y ->* Z)
   : ppmap_precompose T (g o* f) ==* ppmap_precompose T f o* ppmap_precompose T g.
 Proof.
   snapply Build_pHomotopy.
-  - intro h; exact (path_pforall ((pmap_compose_assoc h g f)^*)).
-  - destruct X as [X x], Y as [Y y], Z as [Z z].
-    destruct f as [f pf], g as [g pg].
-    change (X -> Y) in f; change (Y -> Z) in g.
-    cbn in pf, pg.
-    destruct pf, pg.
-    exact (path_pforall_1 (f:=@pconst [X,x] T)).
+  - intro h; apply (ap (Build_pMap (fun x => h (g (f x))))).
+    by pointed_reduce.
+  - by pointed_reduce.
 Defined.
 
-Local Lemma ppmap_postcompose_comp `{Funext} (T : pType)
+Local Lemma ppmap_postcompose_comp (T : pType)
   {X Y Z : pType} (f : X ->* Y) (g : Y ->* Z)
   : ppmap_postcompose T (g o* f) ==* ppmap_postcompose T g o* ppmap_postcompose T f.
 Proof.
   snapply Build_pHomotopy.
-  - intro h; exact (path_pforall (pmap_compose_assoc g f h)).
-  - destruct X as [X x], Y as [Y y], Z as [Z z].
-    destruct f as [f pf], g as [g pg].
-    change (X -> Y) in f; change (Y -> Z) in g.
-    cbn in pf, pg.
-    destruct pf, pg.
-    exact (path_pforall_1 (f:=@pconst T [Z,g (f x)])).
+  - intro h; apply (ap (Build_pMap (fun x => g (f (h x))))).
+    by pointed_reduce.
+  - by pointed_reduce.
 Defined.
 
-Local Lemma ppmap_prepostcompose `{Funext}
+Local Lemma ppmap_prepostcompose
   {X Y U V : pType} (f : X ->* Y) (g : U ->* V)
   : ppmap_postcompose X g o* ppmap_precompose U f
     ==* ppmap_precompose V f o* ppmap_postcompose Y g.
 Proof.
   snapply Build_pHomotopy.
-  - intro h; exact (path_pforall ((pmap_compose_assoc g h f)^*)).
-  - destruct X as [X x], Y as [Y y], U as [U u], V as [V v].
-    destruct f as [f pf], g as [g pg].
-    change (X -> Y) in f; change (U -> V) in g.
-    cbn in pf, pg.
-    destruct pf, pg.
-    exact (path_pforall_1 (f:=@pconst [X,x] [V,g u])).
+  - intro h; apply (ap (Build_pMap (fun x => g (h (f x))))).
+    by pointed_reduce.
+  - by pointed_reduce.
 Defined.
 
 (** Reduced cohomology is contravariant in pointed spaces. *)
@@ -108,7 +97,7 @@ Definition cohomology_pullback_homotopy `{Funext} (n : nat) (G : AbGroup)
   : cohomology_pullback n G f == cohomology_pullback n G g
   := fmap2 (Pi 2) (ppmap_precompose_homotopy _ p).
 
-Definition cohomology_pullback_id `{Funext} (n : nat) (G : AbGroup) (X : pType)
+Definition cohomology_pullback_id (n : nat) (G : AbGroup) (X : pType)
   : cohomology_pullback n G (pmap_idmap (A:=X)) == grp_homo_id.
 Proof.
   intro a.
@@ -116,7 +105,7 @@ Proof.
     @ fmap_id (Pi 2) (X ->** K(G, n.+2)) a)%path).
 Defined.
 
-Definition cohomology_pullback_comp `{Funext} (n : nat) (G : AbGroup)
+Definition cohomology_pullback_comp (n : nat) (G : AbGroup)
   {X Y Z : pType} (f : X ->* Y) (g : Y ->* Z)
   : cohomology_pullback n G (g o* f)
     == cohomology_pullback n G f o cohomology_pullback n G g.
@@ -182,4 +171,35 @@ Proof.
   exact (((fmap_comp (Pi 2) (ppmap_precompose K(G, n.+2) f) (ppmap_postcompose X g') a)^
     @ fmap2 (Pi 2) (ppmap_prepostcompose f g') a
     @ fmap_comp (Pi 2) (ppmap_postcompose Y g') (ppmap_precompose K(G', n.+2) f) a)%path).
+Defined.
+
+(** ** Contractible spaces and binary wedges *)
+
+(** Maps from a contractible pointed type form a contractible mapping space. *)
+Definition contr_cohomology_contr `{Funext} (n : nat) (X : pType)
+  (G : AbGroup) `{!Contr X}
+  : Contr (Cohomology n X G).
+Proof.
+  change (Contr (Pi 2 (X ->** K(G, n.+2)))).
+  exact (contr_pi_contr 2 (X ->** K(G, n.+2))).
+Defined.
+
+Definition cohomology_contr `{Funext} (n : nat) (X : pType)
+  (G : AbGroup) `{!Contr X}
+  : GroupIsomorphism (Cohomology n X G) abgroup_trivial.
+Proof.
+  snapply Build_GroupIsomorphism.
+  - exact (grp_trivial_corec _).
+  - snapply isequiv_contr_contr.
+    + exact (contr_cohomology_contr n X G).
+    + exact contr_unit.
+Defined.
+
+(** Restriction to the two wedge summands is an isomorphism of groups. *)
+Definition cohomology_wedge `{Funext} (n : nat) (X Y : pType) (G : AbGroup)
+  : GroupIsomorphism (Cohomology n (Wedge X Y) G)
+      (grp_prod (Cohomology n X G) (Cohomology n Y G)).
+Proof.
+  exact (grp_iso_compose (grp_iso_pi_prod (n:=1) _ _)
+    (groupiso_pi_functor 1 (pequiv_pmap_wedge X Y K(G, n.+2)))).
 Defined.

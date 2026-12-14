@@ -171,7 +171,6 @@ Require Export HoTT.Homotopy.Cofiber.
 Require Export HoTT.Homotopy.EMSpace.
 Require Export HoTT.Homotopy.Cohomology.
 Require Export HoTT.Homotopy.Cohomology.Spheres.
-Require Export HoTT.Homotopy.Cohomology.Computations.
 Require Export HoTT.Homotopy.Cohomology.Functoriality.
 Require Export HoTT.Homotopy.ExactSequence.
 Require Export HoTT.Homotopy.HSpaceS1.

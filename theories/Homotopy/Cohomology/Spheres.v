@@ -28,18 +28,17 @@ Proof.
   revert m.
   induction n as [|n IH]; intros [|m] h.
   - contradiction (h idpath).
-  - refine (@contr_equiv' _ _ (equiv_cohomology_tr_pmap 0 (psphere m.+1) G)^-1%equiv _).
-    refine (@contr_O_contr (Tr 0) _ _).
-    exact (@contr_pmap_isconnected_inO _ (Tr 0) (psphere m.+1)
-      (@isconnected_susp (-1)%trunc (Sphere m)
-        (is_minus_one_connected_pointed (psphere m)))
-      K(G, 0) (istrunc_em (G:=G) (n:=0))).
-  - refine (@contr_equiv' _ _ (equiv_cohomology_tr_pmap n.+1 (psphere 0) G)^-1%equiv _).
-    exact (@contr_equiv' _ _
-      (Trunc_functor_equiv 0 (pmap_from_psphere_iterated_loops 0 K(G, n.+1)))^-1%equiv
-      (is0connected_em (G:=G) n)).
-  - refine (@contr_equiv' _ _
-      (equiv_groupisomorphism (cohomology_psusp n (psphere m) G))^-1%equiv _).
+  - snapply (contr_equiv' _ (equiv_cohomology_tr_pmap 0 (psphere m.+1) G)^-1%equiv).
+    snapply (contr_O_contr (Tr 0)).
+    pose proof (isconnected_susp (H:=is_minus_one_connected_pointed (psphere m)))
+      as sphere_connected.
+    exact (contr_pmap_isconnected_inO (Tr 0) (psphere m.+1) K(G, 0)).
+  - snapply (contr_equiv' _ (equiv_cohomology_tr_pmap n.+1 (psphere 0) G)^-1%equiv).
+    snapply (contr_equiv' _
+      (Trunc_functor_equiv 0 (pmap_from_psphere_iterated_loops 0 K(G, n.+1)))^-1%equiv).
+    exact (is0connected_em (G:=G) n).
+  - snapply (contr_equiv' _
+      (equiv_groupisomorphism (cohomology_psusp n (psphere m) G))^-1%equiv).
     exact (IH m (fun p => h (ap S p))).
 Defined.
 
@@ -47,6 +46,9 @@ Defined.
 Definition cohomology_sn_ne `{Univalence} (n m : nat) (G : AbGroup) (h : n <> m)
   : GroupIsomorphism (Cohomology n (psphere m) G) abgroup_trivial.
 Proof.
-  refine (Build_GroupIsomorphism _ _ (grp_trivial_corec _) _).
-  exact (@isequiv_contr_contr _ _ (contr_cohomology_sn_ne n m G h) contr_unit _).
+  snapply Build_GroupIsomorphism.
+  - exact (grp_trivial_corec _).
+  - snapply isequiv_contr_contr.
+    + exact (contr_cohomology_sn_ne n m G h).
+    + exact contr_unit.
 Defined.
