@@ -61,9 +61,24 @@ Definition PrespectrumMap_homotopy@{i j u v | i <= u, j <= u, u < v}
   `{Funext} {E : Prespectrum@{i}} {F : Prespectrum@{j}}
   (f g : PrespectrumMap@{i j u v} E F) : Type@{u}
   := sForall (Build_sFam@{i u} E (fun n => pfam_phomotopy@{u u} (f.1 n) (g.1 n))
-       (fun n h k => f.2 n @ ap (fun t => fmap@{v v u u} loops t o* glue E n)
-         (path_pforall k)
-       = ap (pmap_compose@{u u u} (glue F n)) (path_pforall h) @ g.2 n)).
+       (fun n h k => path_pforall (f.2 n)
+         @ ap (fun t => fmap@{v v u u} loops t o* glue E n) (path_pforall k)
+       = ap (pmap_compose@{u u u} (glue F n)) (path_pforall h)
+         @ path_pforall (g.2 n))).
+
+(** Transport in a family of pointed homotopies is pasting after conversion to paths. *)
+Local Definition dpath_phomotopy@{u v | u < v} `{Funext}
+  {U V : Type@{u}} {A B : pType@{u}} (L : U -> (A ->* B)) (R : V -> (A ->* B))
+  {x x' : U} {y y' : V} (r : x = x') (s : y = y')
+  (p : L x ==* R y) (q : L x' ==* R y')
+  : Equiv@{u u} (path_pforall@{u u u v} p @ ap R s = ap L r @ path_pforall q)
+      (transport (fun t => L t ==* R y') r
+        (transport (fun t => L x ==* R t) s p) = q).
+Proof.
+  destruct r, s.
+  exact ((equiv_ap' (equiv_path_pforall _ _) p q)^-1
+    oE equiv_concat_lr (concat_p1 _)^ (concat_1p _)).
+Defined.
 
 Definition equiv_path_prespectrum_map@{i j u v | i <= u, j <= u, u < v}
   `{Funext} {E : Prespectrum@{i}} {F : Prespectrum@{j}}
@@ -73,10 +88,9 @@ Proof.
   refine (equiv_compose'@{u u u} (equiv_path_sforall@{i u v} f g) _).
   snapply equiv_functor_sigma_id@{u u u u u}. intro h.
   snapply equiv_functor_forall_id@{Set u u u u}. intro n.
-  refine (dpath_path_Fl (f:=pmap_compose@{u u u} (glue F n))
-    (path_pforall (h n)) _ (g.2 n) oE _).
-  exact (dpath_path_Fr (g:=fun t => fmap@{v v u u} loops t o* glue E n)
-    (path_pforall (h n.+1)) (f.2 n) _).
+  exact (dpath_phomotopy@{u v} (pmap_compose@{u u u} (glue F n))
+    (fun t => fmap@{v v u u} loops t o* glue E n)
+    (path_pforall (h n)) (path_pforall (h n.+1)) (f.2 n) (g.2 n)).
 Defined.
 
 Definition phomotopy_path_prespectrum_map@{i j u v | i <= u, j <= u, u < v}
@@ -92,19 +106,44 @@ Defined.
 
 (** ** Identity and composition *)
 
+Local Definition identity_phomotopy {A X : pType} (a : A ->* X)
+  {i : X ->* X} (t : i ==* pmap_idmap)
+  : a o* pmap_idmap ==* i o* a
+  := pmap_precompose_idmap a @* (pmap_postcompose_idmap a)^*
+       @* pmap_prewhisker a t^*.
+
+Definition prespectrum_idmap@{i u v | i <= u, u < v}
+  (E : Prespectrum@{i}) : PrespectrumMap@{i i u v} E E
+  := exist@{u u} _ (fun _ => pmap_idmap)
+       (fun n => identity_phomotopy@{u u} (glue E n)
+         (fmap_id@{v v u u u u} loops (E n.+1))).
+
+(** Paste two squares of pointed maps and adjust the bottom composite by [m]. *)
+Local Definition paste_phomotopy@{u |}
+  {A B C X Y Z : pType@{u}} {a : A ->* X} {b : B ->* Y} {c : C ->* Z}
+  {f : A ->* B} {g : B ->* C} {d : X ->* Y} {e : Y ->* Z} {k : X ->* Z}
+  (m : e o* d ==* k) (q : c o* g ==* e o* b) (p : b o* f ==* d o* a)
+  : c o* (g o* f) ==* k o* a
+  := (pmap_compose_assoc c g f)^*
+       @* pmap_prewhisker f q
+       @* pmap_compose_assoc e b f
+       @* pmap_postwhisker e p
+       @* ((pmap_compose_assoc e d a)^* @* pmap_prewhisker a m).
+
+Definition prespectrum_compose@{i j k u v | i <= u, j <= u, k <= u, u < v}
+  {E : Prespectrum@{i}} {F : Prespectrum@{j}} {G : Prespectrum@{k}}
+  (g : PrespectrumMap@{j k u v} F G) (f : PrespectrumMap@{i j u v} E F)
+  : PrespectrumMap@{i k u v} E G
+  := exist@{u u} _ (fun n => g.1 n o* f.1 n)
+       (fun n => paste_phomotopy@{u} (fmap_comp loops (f.1 n.+1) (g.1 n.+1))^*
+         (g.2 n) (f.2 n)).
+
+(** Under function extensionality we can calculate with paths instead, in particular applying [equiv_ap'] to either square below. *)
 Local Definition identity_square `{Funext} {A X : pType} (a : A ->* X)
   {i : X ->* X} (t : i ==* pmap_idmap)
   : a o* pmap_idmap = i o* a
-  := path_pforall (pmap_precompose_idmap a @* (pmap_postcompose_idmap a)^*
-       @* pmap_prewhisker a t^*).
+  := path_pforall (identity_phomotopy a t).
 
-Definition prespectrum_idmap@{i u v | i <= u, u < v} `{Funext}
-  (E : Prespectrum@{i}) : PrespectrumMap@{i i u v} E E
-  := exist@{u u} _ (fun _ => pmap_idmap)
-       (fun n => identity_square@{u u u v} (glue E n)
-         (fmap_id@{v v u u u u} loops (E n.+1))).
-
-(** Paste two squares of pointed maps and adjust the bottom composite by [m].  This is the path version of [WildCat.Square.hconcat] followed by a change of bottom edge.  Using paths rather than pointed homotopies lets us apply [equiv_ap'] to either square below. *)
 Local Definition paste_square@{u v | u < v} `{Funext}
   {A B C X Y Z : pType@{u}} {a : A ->* X} {b : B ->* Y} {c : C ->* Z}
   {f : A ->* B} {g : B ->* C} {d : X ->* Y} {e : Y ->* Z} {k : X ->* Z}
@@ -116,13 +155,17 @@ Local Definition paste_square@{u v | u < v} `{Funext}
        @ ap (fun h => e o* h) p
        @ path_pforall ((pmap_compose_assoc e d a)^* @* pmap_prewhisker a m).
 
-Definition prespectrum_compose@{i j k u v | i <= u, j <= u, k <= u, u < v}
-  `{Funext} {E : Prespectrum@{i}} {F : Prespectrum@{j}} {G : Prespectrum@{k}}
-  (g : PrespectrumMap@{j k u v} F G) (f : PrespectrumMap@{i j u v} E F)
-  : PrespectrumMap@{i k u v} E G
-  := exist@{u u} _ (fun n => g.1 n o* f.1 n)
-       (fun n => paste_square@{u v} (fmap_comp loops (f.1 n.+1) (g.1 n.+1))^*
-         (g.2 n) (f.2 n)).
+Local Definition path_pforall_of_paste@{u v | u < v} `{Funext}
+  {A B C X Y Z : pType@{u}} {a : A ->* X} {b : B ->* Y} {c : C ->* Z}
+  {f : A ->* B} {g : B ->* C} {d : X ->* Y} {e : Y ->* Z} {k : X ->* Z}
+  (m : e o* d ==* k) (q : c o* g ==* e o* b) (p : b o* f ==* d o* a)
+  : path_pforall (paste_phomotopy m q p)
+    = paste_square@{u v} m (path_pforall q) (path_pforall p).
+Proof.
+  unfold paste_phomotopy, paste_square.
+  rewrite !path_pforall_pp, !path_pforall_V, !path_pforall_prewhisker,
+    path_pforall_postwhisker. reflexivity.
+Defined.
 
 (** ** Composition with a levelwise equivalence *)
 
@@ -139,8 +182,15 @@ Proof.
       pequiv_pequiv_postcompose (Build_pEquiv (g.1 n) (e n))))).
   - intro f.
     refine (isequiv_functor_forall (f:=idmap)
-      (g:=fun n p => paste_square (fmap_comp loops (f n.+1) (g.1 n.+1))^* (g.2 n) p)).
-    intro n. unfold paste_square.
+      (g:=fun n p => paste_phomotopy
+        (fmap_comp loops (f n.+1) (g.1 n.+1))^* (g.2 n) p)).
+    intro n.
+    refine (@isequiv_commsq' _ _ _ _ _
+      (paste_square (fmap_comp loops (f n.+1) (g.1 n.+1))^*
+        (path_pforall (g.2 n)))
+      (equiv_path_pforall _ _) (equiv_path_pforall _ _) _ _ _ _).
+    1: intro p; symmetry; napply path_pforall_of_paste.
+    unfold paste_square.
     pose (d := pequiv_pequiv_postcompose@{u v} (A:=E n)
       (pequiv_fmap_loops@{u v} (Build_pEquiv (g.1 n.+1) (e n.+1)))).
     refine (equiv_isequiv (equiv_concat_lr _ _ oE equiv_ap' d _ _)).
@@ -163,8 +213,15 @@ Proof.
       pequiv_pequiv_precompose (Build_pEquiv (f.1 n) (e n))))).
   - intro g.
     refine (isequiv_functor_forall (f:=idmap)
-      (g:=fun n q => paste_square (fmap_comp loops (f.1 n.+1) (g n.+1))^* q (f.2 n))).
-    intro n. unfold paste_square.
+      (g:=fun n q => paste_phomotopy
+        (fmap_comp loops (f.1 n.+1) (g n.+1))^* q (f.2 n))).
+    intro n.
+    refine (@isequiv_commsq' _ _ _ _ _
+      (fun q => paste_square (fmap_comp loops (f.1 n.+1) (g n.+1))^* q
+        (path_pforall (f.2 n)))
+      (equiv_path_pforall _ _) (equiv_path_pforall _ _) _ _ _ _).
+    1: intro q; symmetry; napply path_pforall_of_paste.
+    unfold paste_square.
     pose (d := pequiv_pequiv_precompose@{u v} (C:=loops (G n.+1))
       (Build_pEquiv (f.1 n) (e n))).
     refine (equiv_isequiv (equiv_concat_r _ _ oE equiv_concat_r _ _ oE
@@ -174,4 +231,4 @@ Defined.
 Arguments isequiv_prespectrum_precompose {H E F G} & f e.
 
 (** Use the expected mapping space to infer the common universe even when the first map lives in a smaller one.  If only the middle prespectrum is large, form the composite in that larger universe first, e.g. [let h := prespectrum_compose g f in h], before checking it against a smaller mapping space. *)
-Arguments prespectrum_compose {H E F G} & g f.
+Arguments prespectrum_compose {E F G} & g f.

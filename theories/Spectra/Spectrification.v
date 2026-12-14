@@ -53,12 +53,12 @@ Definition spectrify@{u v | u < v} `{Univalence} (X : Prespectrum@{u})
   := Build_Spectrum (spectrification_prespectrum@{u v} X) _.
 
 (** The zeroth injections give a map of prespectra.  After moving the tail equivalence across the square, the required homotopy is the first gluing path of the tower. *)
-Definition spectrification_unit@{u v | u < v} `{Funext} (X : Prespectrum@{u})
+Definition spectrification_unit@{u v | u < v} (X : Prespectrum@{u})
   : PrespectrumMap@{u u u v} X (spectrification_prespectrum@{u v} X).
 Proof.
   pose (T := spectrification_tower@{u v} X).
   snrefine (fun n => pseq_inj (T n) 0; _).
-  intro n. apply path_pforall.
+  intro n.
   pose (e := pequiv_pseq_colimit_succ (T n)).
   pose (c := pseq_colimit_loops@{u v} (T n.+1)).
   (** Both [e] and [c] compute on the zeroth injection.  Its basepoint path is reflexive, so in each case [pmap_precompose_idmap] supplies the pointedness coherence. *)
@@ -86,7 +86,7 @@ Proof.
 Defined.
 
 (** Thus the unit is a levelwise equivalence on spectra. *)
-Instance isequiv_spectrification_unit@{u v | u < v} `{Funext}
+Instance isequiv_spectrification_unit@{u v | u < v}
   (X : Prespectrum@{u}) `{IsSpectrum X} (n : nat)
   : IsEquiv ((spectrification_unit@{u v} X).1 n).
 Proof.
@@ -114,7 +114,7 @@ Definition spectrification_map_step@{i j u v | i <= u, j <= u, u < v}
       ==* spectrification_map_term f k.+1 n o* spectrification_step@{i v} X k n.
 Proof.
   induction k as [|k ih] using nat_rect@{u}.
-  - exact (fun n => phomotopy_path@{u u u} (f.2 n)).
+  - exact f.2.
   - intro n. exact (fmap_square@{v Set Set u u v u u} loops (ih n.+1)).
 Defined.
 
@@ -130,7 +130,7 @@ Defined.
 
 (** Naturality of the unit at a single level is the computation rule on the zeroth injection. *)
 Definition spectrification_unit_natural_level@{i j u v | i <= u, j <= u, u < v}
-  `{Funext} {X : Prespectrum@{i}} {Y : Prespectrum@{j}}
+  {X : Prespectrum@{i}} {Y : Prespectrum@{j}}
   (f : PrespectrumMap@{i j u v} X Y) (n : nat)
   : functor_pseq_colimit (spectrification_map_tower f n) o* (spectrification_unit@{i v} X).1 n
     ==* (spectrification_unit@{j v} Y).1 n o* f.1 n.

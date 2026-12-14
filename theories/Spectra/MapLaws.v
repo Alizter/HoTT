@@ -135,8 +135,10 @@ Definition prespectrum_postcompose_idmap@{i j u v | i <= u, j <= u, u < v}
 Proof.
   apply equiv_path_prespectrum_map@{i j u v}.
   snrefine (exist@{u u} _ (fun n => pmap_postcompose_idmap (f.1 n)) _).
-  exact (fun n => postcompose_id_square@{u v} (glue E n) (glue F n)
-    (f.1 n) (f.1 n.+1) (f.2 n)).
+  intro n. cbn [prespectrum_compose prespectrum_idmap sfam_glue].
+  rewrite Maps.path_pforall_of_paste@{u v}.
+  exact (postcompose_id_square@{u v} (glue E n) (glue F n)
+    (f.1 n) (f.1 n.+1) (path_pforall (f.2 n))).
 Defined.
 
 Definition prespectrum_precompose_idmap@{i j u v | i <= u, j <= u, u < v}
@@ -146,8 +148,10 @@ Definition prespectrum_precompose_idmap@{i j u v | i <= u, j <= u, u < v}
 Proof.
   apply equiv_path_prespectrum_map@{i j u v}.
   snrefine (exist@{u u} _ (fun n => pmap_precompose_idmap (f.1 n)) _).
-  exact (fun n => precompose_id_square@{u v} (glue E n) (glue F n)
-    (f.1 n) (f.1 n.+1) (f.2 n)).
+  intro n. cbn [prespectrum_compose prespectrum_idmap sfam_glue].
+  rewrite Maps.path_pforall_of_paste@{u v}.
+  exact (precompose_id_square@{u v} (glue E n) (glue F n)
+    (f.1 n) (f.1 n.+1) (path_pforall (f.2 n))).
 Defined.
 
 (** ** Associativity *)
@@ -258,13 +262,14 @@ Definition prespectrum_compose_assoc@{i j k l u v | i <= u, j <= u, k <= u, l <=
 Proof.
   apply equiv_path_prespectrum_map@{i l u v}.
   snrefine (exist@{u u} _ (fun n => pmap_compose_assoc (h.1 n) (g.1 n) (f.1 n)) _).
-  intro n.
+  intro n. cbn [prespectrum_compose sfam_glue].
+  rewrite !Maps.path_pforall_of_paste@{u v}.
   refine (whiskerL _ (ap_compose' (fun t => fmap@{v v u u} loops t)
     (fun t => t o* glue E n) _) @ _).
   exact (paste_assoc@{u v} (fmap_comp loops (g.1 n.+1) (h.1 n.+1))^*
     (fmap_comp loops (f.1 n.+1) (g.1 n.+1))^* _ _ _
     (fmap_comp_loops_assoc (h.1 n.+1) (g.1 n.+1) (f.1 n.+1))
-    (h.2 n) (g.2 n) (f.2 n)).
+    (path_pforall (h.2 n)) (path_pforall (g.2 n)) (path_pforall (f.2 n))).
 Defined.
 
 (** As for [prespectrum_compose], infer the common universe from the goal before checking a possibly smaller [h]. *)

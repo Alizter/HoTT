@@ -27,12 +27,12 @@ Definition sForall@{i u | i <= u} {E : Prespectrum@{i}} (P : sFam@{i u} E) : Typ
   := { f : forall n, pForall@{u u} (E n) (P n) &
        forall n, sfam_glue P n (f n) (f n.+1) }.
 
-(** The constant family has fiber [F n] everywhere over [E n].  Compatibility says that the structure square commutes.  We form the pointed maps and squares in a common universe [u] so that we can compose them, and apply [loops] on [pType@{u}] in [v]. *)
+(** The constant family has fiber [F n] everywhere over [E n].  Compatibility is a pointed homotopy witnessing commutativity of the structure square.  We form the pointed maps and squares in a common universe [u] so that we can compose them, and apply [loops] on [pType@{u}] in [v]. *)
 Definition sfam_const@{i j u v | i <= u, j <= u, u < v}
   (E : Prespectrum@{i}) (F : Prespectrum@{j}) : sFam@{i u} E
   := Build_sFam@{i u} E (fun n => pfam_const@{u u} (F n))
-       (fun n f g => pmap_compose@{u u u} (glue F n) f
-         = fmap@{v v u u} loops g o* glue E n).
+       (fun n f g => pHomotopy@{u u} (pmap_compose@{u u u} (glue F n) f)
+         (fmap@{v v u u} loops g o* glue E n)).
 
 Definition PrespectrumMap@{i j u v | i <= u, j <= u, u < v}
   (E : Prespectrum@{i}) (F : Prespectrum@{j}) : Type@{u}
