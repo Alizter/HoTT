@@ -173,7 +173,7 @@ Local Definition close_step {X Y Z : pType}
   : close_path i p (r @ h x) = close_path g (based_map f p) r
   := close_step_aux (based_triangle f g i h p) r.
 
-(** The next square compares the gluing path obtained by decoding with the one used in [pseq_cocone_loops].  For strictly pointed maps and a reflexive triangle we expand [fmap_comp] and [fmap2] on the right.  This lets the endpoint of [l] vary, so the square follows by path induction. *)
+(** The next square compares the gluing path obtained by decoding with the one used in [pseq_cocone_loops].  For strictly pointed maps and a reflexive triangle we use [Loops.ap_endpoints_comp] for [fmap_comp] and expand [fmap2] on the right.  This lets the endpoint of [l] vary, so the square follows by path induction. *)
 Local Definition close_square_strict {X : pType} {Y Z : Type}
   (f : X -> Y) (g : Y -> Z) {x : X} (l : point X = x)
   (F := Build_pMap (A:=X) (B:=[Y, f (point X)]) f 1)
@@ -185,12 +185,7 @@ Local Definition close_square_strict {X : pType} {Y Z : Type}
         @ based_triangle F G (G o* F) (reflexivity _) l)
       @ concat_pp_p 1 r 1
     = (close_step_aux (u:=1) (w:=1) 1 (1 @ t) @ concat_pp_p 1 t 1)
-      @ ((1 @ concat_pp_p 1 1 (r @ 1) @
-          whiskerL 1 (1 @ whiskerL 1
-            (whiskerR (ap_compose f g l) 1 @ concat_p_pp (ap g s) 1 1
-             @ ((ap_pp g s 1)^ @@ 1))
-           @ concat_p_pp 1 (ap g (s @ 1)) 1
-           @ ((ap_pp g 1 (s @ 1))^ @@ 1)))^
+      @ ((Loops.ap_endpoints_comp f g 1 1 1 1 l)^
          @ (concat_1p (r @ 1) @ concat_Ap (f:=g o f) (g:=g o f) (fun _ => 1) l
             @ concat_1p r @ (concat_p1 r)^ @ (concat_1p (r @ 1))^)).
 Proof.

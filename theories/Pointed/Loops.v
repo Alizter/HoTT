@@ -52,6 +52,27 @@ Proof.
   apply whiskerL. apply concat_1p.
 Defined.
 
+(** To check the unit laws for [fmap_comp] we need its computation on paths whose endpoints can vary independently. *)
+Local Definition ap_endpoints {A B : Type} (f : A -> B)
+  {x y : A} {x' y' : B} (r : f x = x') (s : f y = y') (p : x = y)
+  : x' = y' := r^ @ (ap f p @ s).
+
+Local Definition ap_endpoints_comp {A B C : Type} (f : A -> B) (g : B -> C)
+  {x y : A} {x' y' : B} {x'' y'' : C}
+  (r : f x = x') (s : f y = y') (t : g x' = x'') (u : g y' = y'') (p : x = y)
+  : ap_endpoints (g o f) (ap g r @ t) (ap g s @ u) p
+    = ap_endpoints g t u (ap_endpoints f r s p).
+Proof.
+  unfold ap_endpoints.
+  refine ((inv_pp _ _ @@ 1) @ concat_pp_p _ _ _ @ _).
+  apply whiskerL.
+  refine (((ap_V _ _)^ @@ 1) @ _ @ concat_p_pp _ _ _ @ ((ap_pp _ _ _)^ @@ 1)).
+  apply whiskerL.
+  refine (_ @ concat_p_pp _ _ _ @ ((ap_pp _ _ _)^ @@ 1)).
+  apply whiskerR.
+  apply ap_compose.
+Defined.
+
 Instance is1functor_loops : Is1Functor loops.
 Proof.
   apply Build_Is1Functor.
@@ -74,18 +95,59 @@ Proof.
   (** Preservation of composition. *)
   - intros A B c g f.
     srapply Build_pHomotopy.
-    { intros p. cbn.
-      refine ((inv_pp _ _ @@ 1) @ concat_pp_p _ _ _ @ _).
-      apply whiskerL.
-      refine (((ap_V _ _)^ @@ 1) @ _ @ concat_p_pp _ _ _ @ ((ap_pp _ _ _)^ @@ 1)).
-      apply whiskerL.
-      refine (_ @ concat_p_pp _ _ _ @ ((ap_pp _ _ _)^ @@ 1)).
-      apply whiskerR.
-      apply ap_compose. }
+    { exact (ap_endpoints_comp g f (point_eq g) (point_eq g)
+        (point_eq f) (point_eq f)). }
     by pointed_reduce.
 Defined.
 
 (** *** Properties of loops functor *)
+
+Local Definition ap_endpoints_comp_id_l {A B : Type} (f : A -> B)
+  {x y : A} (p : x = y) (q := ap_endpoints f 1 1 p)
+  : (ap_endpoints_comp f idmap 1 1 1 1 p)^
+    = (concat_1p _ @ concat_p1 _ @ ap_idmap q) @ 1.
+Proof.
+  destruct p. reflexivity.
+Defined.
+
+Local Definition ap_endpoints_comp_id_r {A B : Type} (f : A -> B)
+  {x y : A} (p : x = y)
+  : (ap_endpoints_comp idmap f 1 1 1 1 p)^
+    = ap (ap_endpoints f 1 1) (concat_1p _ @ concat_p1 _ @ ap_idmap p) @ 1.
+Proof.
+  destruct p. reflexivity.
+Defined.
+
+(** Once the basepoint path of [f] is reflexivity, the corresponding unitor is the reflexive pointed homotopy.  Reduce the remaining comparison to one on individual loops. *)
+Local Ltac reduce_loops_unit X Y f :=
+  let y := fresh in let p := fresh in let F := fresh in
+  destruct Y as [Y y], f as [f p]; cbn in f, p; destruct p;
+  pose (F := Build_pMap (A:=X) (B:=[Y, f pt]) f 1);
+  unfold path_pforall; rewrite (path_pforall_1 (f:=F)), ap_1, concat_p1;
+  apply ap, path_pforall; snapply Build_pHomotopy.
+
+(** The composition comparison for loops agrees with the left and right unitors of pointed maps. *)
+Definition fmap_comp_loops_idmap_l `{Funext} {X Y : pType} (f : X ->* Y)
+  : path_pforall (fmap_comp loops f pmap_idmap)^*
+      @ ap (fmap loops) (path_pforall (pmap_postcompose_idmap f))
+    = path_pforall (pmap_prewhisker (fmap loops f) (fmap_id loops Y)
+        @* pmap_postcompose_idmap (fmap loops f)).
+Proof.
+  reduce_loops_unit X Y f.
+  - exact (fun p => ap_endpoints_comp_id_l f p).
+  - reflexivity.
+Defined.
+
+Definition fmap_comp_loops_idmap_r `{Funext} {X Y : pType} (f : X ->* Y)
+  : path_pforall (fmap_comp loops pmap_idmap f)^*
+      @ ap (fmap loops) (path_pforall (pmap_precompose_idmap f))
+    = path_pforall (pmap_postwhisker (fmap loops f) (fmap_id loops X)
+        @* pmap_precompose_idmap (fmap loops f)).
+Proof.
+  reduce_loops_unit X Y f.
+  - exact (fun p => ap_endpoints_comp_id_r f p).
+  - reflexivity.
+Defined.
 
 (** Loops functor distributes over concatenation *)
 Lemma fmap_loops_pp {X Y : pType} (f : X ->* Y) (x y : loops X)
