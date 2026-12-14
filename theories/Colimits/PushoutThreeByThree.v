@@ -1,5 +1,5 @@
 From HoTT Require Import Basics Types.Arrow Types.Forall Types.Paths Types.Prod Types.Sigma.
-From HoTT Require Import Colimits.Pushout Limits.Pullback.
+From HoTT Require Import Colimits.Pushout.
 
 Local Open Scope path_scope.
 
@@ -90,8 +90,9 @@ Proof.
     rewrite transport_paths_FlFr_D, Pushout_ind_beta_pglue.
     pose (e := equiv_homotopy_pathover (pglue x) (h (pushl (f x))) (h (pushr (g x)))).
     change ((e^-1 (e (apD h (pglue x))))^ @ 1 @ apD h (pglue x) = 1).
-    rewrite (eissect e (apD h (pglue x))).
-    hott_simpl.
+    pose (q := apD h (pglue x)).
+    exact (ap (fun t => (t^ @ 1) @ q) (eissect e q)
+      @ (concat_p1 q^ @@ 1) @ concat_Vp q).
 Defined.
 
 Local Lemma homotopy_pathover_postcompose {X Z W : Type}
@@ -149,8 +150,8 @@ Defined.
 
 Local Definition ap_bc_left {Z W : Type} (k : Z -> W)
   {a0 a1 a2 a3 : Z} (p : a0 = a1) (q : a1 = a2) (r : a3 = a2)
-  : ap k (p @ q @ r^) = ap k p @ ap k q @ (ap k r)^.
-Proof. destruct r, q, p; reflexivity. Defined.
+  : ap k (p @ q @ r^) = ap k p @ ap k q @ (ap k r)^
+  := ap_pp k (p @ q) r^ @ (ap_pp k p q @@ ap_V k r).
 
 Local Definition bc_source_transpose
   {X00 X04 X40 X44 Z : Type}
@@ -503,36 +504,18 @@ Section DirectColumns.
     exact (ap (assemble_normalized l00 l40 r04 r44 l r t b) (path_forall s s' e)).
   Defined.
 
-  Definition column_postcompose_bicocone {Z W : Type} (k : Z -> W)
-    : normalized_bicocone H11 H13 H31 H33 Z -> normalized_bicocone H11 H13 H31 H33 W.
-  Proof.
-    intros [[[l00 l40] h20] [[[r04 r44] h24] [h02 [h42 s]]]].
-    refine (assemble_normalized (k o l00) (k o l40) (k o r04) (k o r44)
-      (fun a => ap k (h20 a)) (fun a => ap k (h24 a))
-      (fun a => ap k (h02 a)) (fun a => ap k (h42 a)) _).
-    intro a.
-    exact (change_boundary_ends
-      (ap_bc_left k (ap l00 (H11 a)) (h20 (f21 a)) (ap l40 (H31 a))
-       @ concat2 (concat2 (ap_compose l00 k (H11 a))^ 1)
-           (ap inverse (ap_compose l40 k (H31 a))^))
-      (ap_bc_left k (ap r04 (H13 a)) (h24 (f23 a)) (ap r44 (H33 a))
-       @ concat2 (concat2 (ap_compose r04 k (H13 a))^ 1)
-           (ap inverse (ap_compose r44 k (H33 a))^))
-      (ap_boundary k (s a))).
-  Defined.
   Local Lemma cancel_outer_composite {X : Type} {x y z v w : X}
     (a : x = y) (b : x = z) (c : z = w) (d : y = v) (e : v = w)
     (h : b @ c = a @ d @ e)
     : (a^ @ b) @ c = d @ e.
   Proof.
-    destruct a.
-    exact (concat2 (concat_1p b) 1 @ h @ concat2 (concat_1p d) 1).
+    exact (concat_pp_p _ _ _ @ moveR_Vp _ _ a (h @ concat_pp_p _ _ _)).
   Defined.
 
   Lemma equiv_normalize_outer_bicocone_postcompose {Z W : Type} (k : Z -> W)
     (d : outer_bicocone left right Z)
     : equiv_normalize_outer_bicocone W (postcompose_outer_bicocone left right k d) =
-      column_postcompose_bicocone k (equiv_normalize_outer_bicocone Z d).
+      postcompose_bicocone H11 H13 H31 H33 k (equiv_normalize_outer_bicocone Z d).
   Proof.
     destruct d as [l [r [t [b s]]]].
     change (assemble_normalized ((k o l) o pushl) ((k o l) o pushr)
@@ -574,7 +557,7 @@ Section DirectColumns.
   Lemma equiv_bicocone_columns_unrec_postcompose {Z W : Type}
     (k : Z -> W) (u : Pushout left right -> Z)
     : equiv_bicocone_columns_unrec W (k o u) =
-      column_postcompose_bicocone k (equiv_bicocone_columns_unrec Z u).
+      postcompose_bicocone H11 H13 H31 H33 k (equiv_bicocone_columns_unrec Z u).
   Proof.
     exact (ap (equiv_normalize_outer_bicocone W)
         (equiv_outer_bicocone_postcompose left right k u)
