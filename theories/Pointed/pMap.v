@@ -259,7 +259,7 @@ Definition ppmap_postcompose_homotopy `{Funext} (X : pType)
   := phomotopy_path (ap (ppmap_postcompose X) (path_pforall p)).
 
 (** For the structural laws the underlying functions are judgmentally equal. It suffices to compare their pointing paths, with no use of function extensionality. *)
-Lemma ppmap_precompose_id (X Z : pType)
+Definition ppmap_precompose_id (X Z : pType)
   : ppmap_precompose Z (pmap_idmap (A:=X)) ==* pmap_idmap.
 Proof.
   snapply Build_pHomotopy.
@@ -268,7 +268,7 @@ Proof.
   - by pointed_reduce.
 Defined.
 
-Lemma ppmap_postcompose_id (X Y : pType)
+Definition ppmap_postcompose_id (X Y : pType)
   : ppmap_postcompose X (pmap_idmap (A:=Y)) ==* pmap_idmap.
 Proof.
   snapply Build_pHomotopy.
@@ -277,7 +277,7 @@ Proof.
   - by pointed_reduce.
 Defined.
 
-Lemma ppmap_precompose_comp (T : pType)
+Definition ppmap_precompose_comp (T : pType)
   {X Y Z : pType} (f : X ->* Y) (g : Y ->* Z)
   : ppmap_precompose T (g o* f) ==* ppmap_precompose T f o* ppmap_precompose T g.
 Proof.
@@ -287,7 +287,7 @@ Proof.
   - by pointed_reduce.
 Defined.
 
-Lemma ppmap_postcompose_comp (T : pType)
+Definition ppmap_postcompose_comp (T : pType)
   {X Y Z : pType} (f : X ->* Y) (g : Y ->* Z)
   : ppmap_postcompose T (g o* f) ==* ppmap_postcompose T g o* ppmap_postcompose T f.
 Proof.
@@ -297,7 +297,7 @@ Proof.
   - by pointed_reduce.
 Defined.
 
-Lemma ppmap_prepostcompose
+Definition ppmap_prepostcompose
   {X Y U V : pType} (f : X ->* Y) (g : U ->* V)
   : ppmap_postcompose X g o* ppmap_precompose U f
     ==* ppmap_precompose V f o* ppmap_postcompose Y g.
