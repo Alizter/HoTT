@@ -421,7 +421,7 @@ Abbreviation IsEmbedding := (IsTruncMap (-1)).
 
 (** It is convenient for some purposes to consider the universe of all n-truncated types (within a given universe of types).  In particular, this allows us to state the important fact that each such universe is itself (n+1)-truncated. *)
 
-Record TruncType (n : trunc_index) := {
+Cumulative Record TruncType (n : trunc_index) := {
   trunctype_type : Type ;
   trunctype_istrunc :: IsTrunc n trunctype_type
 }.
