@@ -17,11 +17,11 @@ Proof.
   - intros; reflexivity.
 Defined.
 
-Instance accmodality_purely : IsAccModality purely.
+Instance accmodality_purely@{a i} : IsAccModality@{a i} purely.
 Proof.
   unshelve econstructor.
   - econstructor.
-    exact (@Empty_rec Type).
+    exact (fun _ : Empty => Empty).
   - intros X; split.
     + intros _ [].
     + intros; exact tt.
