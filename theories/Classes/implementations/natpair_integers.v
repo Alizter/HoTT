@@ -300,7 +300,7 @@ Context `{Funext} `{Univalence} (N : Type@{UN})
 
 (* Add Ring SR : (rings.stdlib_semiring_theory SR). *)
 Instance N_fullpartial : FullPartialOrder Ale Alt
-  := fullpseudo_fullpartial@{UN UN UN UN UN UN UN Ularge}.
+  := fullpseudo_fullpartial@{UN UN UN UN UN UN UN UN}.
 
 Definition Z@{} : Type@{UN} := Quotient PairT.equiv@{UN UNalt}.
 
@@ -312,7 +312,7 @@ Definition Z_path {x y} : PairT.equiv x y -> Z_of_pair x = Z_of_pair y
   := qglue.
 
 Definition related_path {x y} : Z_of_pair x = Z_of_pair y -> PairT.equiv x y
-  := related_quotient_paths@{UN UN UN Ularge} PairT.equiv x y.
+  := related_quotient_paths@{UN UN UN h} PairT.equiv x y.
 
 Definition Z_rect@{i} (P : Z -> Type@{i}) {sP : forall x, IsHSet (P x)}
   (dclass : forall x : PairT.T N, P (' x))
@@ -481,9 +481,13 @@ apply Z_path;red;simpl.
 ring_with_nat.
 Qed.
 
+Section order.
+Universe h.
+Constraint UN < h.
+
 Definition Zle_HProp@{} : Z -> Z -> HProp@{UN}.
 Proof.
-apply (@Z_rec2@{Ularge} _ (@trunctype_istrunc@{Ularge} _ _)
+apply (@Z_rec2@{h} _ (@trunctype_istrunc@{h} _ _)
   (fun q r => Build_HProp (PairT.Tle q r))).
 intros. apply path_hprop. simpl.
 apply (PairT.le_respects _);trivial.
@@ -495,7 +499,7 @@ Defined.
 Proof. unfold Zle;exact _. Qed.
 
 Lemma Zle_def@{} : forall a b : PairT.T N,
-  @paths@{Uhuge} Type@{UN} (' a <= ' b) (PairT.Tle@{UN UNalt} a b).
+  @paths@{h} Type@{UN} (' a <= ' b) (PairT.Tle@{UN UNalt} a b).
 Proof. intros; exact idpath. Qed.
 
 Instance Z_partial_order@{} : PartialOrder Zle.
@@ -571,7 +575,7 @@ Qed.
 
 Definition Zlt_HProp@{} : Z -> Z -> HProp@{UN}.
 Proof.
-apply (@Z_rec2@{Ularge} _ (@trunctype_istrunc@{Ularge} _ _)
+apply (@Z_rec2@{h} _ (@trunctype_istrunc@{h} _ _)
   (fun q r => Build_HProp (PairT.Tlt q r))).
 intros. apply path_hprop. simpl.
 apply (PairT.lt_respects _);trivial.
@@ -652,7 +656,7 @@ Local Existing Instance pseudo_order_apart.
 
 Definition Zapart_HProp@{} : Z -> Z -> HProp@{UN}.
 Proof.
-apply (@Z_rec2@{Ularge} _ _
+apply (@Z_rec2@{h} _ _
   (fun q r => Build_HProp (PairT.Tapart q r))).
 intros. apply path_hprop. simpl.
 apply (PairT.apart_respects _);trivial.
@@ -784,6 +788,10 @@ Proof.
 Fail exact Z_full_pseudo_srorder@{i}.
 Abort.
 
+End order.
+
+Local Existing Instance Z_full_pseudo_srorder.
+
 #[export] Instance Z_to_ring@{} : IntegersToRing@{UN UNalt} Z.
 Proof.
 red. intros R ??????.
@@ -842,7 +850,11 @@ rewrite 2!(naturals_initial (h:=Compose h (cast N Z))).
 trivial.
 Qed.
 
-#[export] Instance Z_integers@{} : Integers Z.
+Universe h.
+Constraint UN < h.
+
+#[export] Instance Z_integers@{}
+  : @Integers Z Zapart@{h} _ _ _ _ _ Zle@{h} Zlt@{h} _.
 Proof.
 split;try exact _.
 - exact Z_ring.
