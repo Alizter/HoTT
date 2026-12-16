@@ -615,14 +615,18 @@ Section NoCodes.
   Context {S : OptionSort@{i}}.
   Let No := GenNo S.
 
-  Let A := {le'_x : No -> HProp &
-           {lt'_x : No -> HProp &
-           (forall y : No, lt'_x y -> le'_x y) *
-           (forall y z : No, le'_x y -> y <= z -> le'_x z) *
-           (forall y z : No, le'_x y -> y < z -> lt'_x z) *
-           (forall y z : No, lt'_x y -> y <= z -> lt'_x z)} }.
+  Local Abbreviation codes P Q :=
+    {le'_x : No -> P &
+    {lt'_x : No -> Q &
+    (forall y : No, lt'_x y -> le'_x y) *
+    (forall y z : No, le'_x y -> y <= z -> le'_x z) *
+    (forall y z : No, le'_x y -> y < z -> lt'_x z) *
+    (forall y z : No, lt'_x y -> y <= z -> lt'_x z)} }.
 
   Section Inner.
+
+    (** The two input families may live in different universes.  Only the two output codes of the inner recursion must share a universe. *)
+    Let A := codes HProp HProp.
 
     Context {L R : Type@{i} } {s : InSort S L R}
             (xL : L -> No) (xR : R -> No)
@@ -631,8 +635,9 @@ Section NoCodes.
             (x_lt_le : forall (l : L) (r : R) (y : No),
                          (xR_let r).1 y -> ((xL_let l).2).1 y).
 
+    Universe k.
     Let A' (y : No) : Type
-    := { lelt'_x_y : HProp * HProp &
+    := { lelt'_x_y : HProp@{k} * HProp@{k} &
          (snd lelt'_x_y -> fst lelt'_x_y) *
          (forall l : L, fst lelt'_x_y -> ((xL_let l).2).1 y) *
          (forall r : R, (xR_let r).1 y -> snd lelt'_x_y) }.
@@ -751,6 +756,10 @@ Section NoCodes.
 
   (** We instruct [simpl]/[cbn] not to unfold [inner].  We will do the "unfolding" ourselves by rewriting along [inner_cut_le] and [inner_cut_lt], so as to keep better control over the resulting terms (and particularly their size).  *)
   Arguments inner : simpl never.
+
+  (** In the outer recursion the outputs of the inner recursion become inputs, so both families live in the same universe. *)
+  Universe k.
+  Let A := codes HProp@{k} HProp@{k}.
 
   Definition No_codes_package
   : { lelt : No -> A &
