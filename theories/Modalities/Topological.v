@@ -13,38 +13,13 @@ Abbreviation Topological O := (forall i, IsHProp (acc_ngen O i)).
 
 (** ** Topological modalities are lex *)
 
-(** We prove left-exactness by proving that the universe of modal types is modal, using univalence.  It's unclear whether univalence is necessary or not in general; in one special case (open modalities) funext suffices.  But it's plausible that it would be necessary in general, because lex-ness of nullification is a statement about the path-spaces of a HIT, and characterizing those in any way usually requires some amount of univalence. *)
+(** The generators have contractible path spaces, so [lex_gen] gives left-exactness using univalence.  It's unclear whether univalence is necessary or not in general; in one special case (open modalities) funext suffices.  But it's plausible that it would be necessary in general, because lex-ness of nullification is a statement about the path-spaces of a HIT, and characterizing those in any way usually requires some amount of univalence. *)
 
 Instance lex_topological `{Univalence}
-       (O : Modality) `{IsAccModality O} `{Topological O}
+       (O : Modality) `{IsAccModality@{a i} O} `{Topological O}
   : Lex O.
 Proof.
-    snapply lex_from_inO_typeO; [ exact _ | intros i ].
-    apply ((equiv_ooextendable_isequiv _ _)^-1%equiv).
-    srapply isequiv_adjointify; cbn.
-    - intros B _.
-      refine ((forall a, B a) ; _).
-      exact _.
-    - intros B.
-      apply path_arrow; intros a.
-      apply path_TypeO, path_universe_uncurried.
-      unfold composeD; simpl.
-      simple refine (equiv_adjointify _ _ _ _).
-      + intros f. exact (f a).
-      + intros b a'. exact (transport B (path_ishprop a a') b).
-      + intros b.
-        exact (transport2 B (path_contr _ 1) b).
-      + intros f. apply path_forall; intros a'.
-        exact (apD f _).
-    - intros B.
-      apply path_arrow; intros [].
-      apply path_TypeO, path_universe_uncurried.
-      unfold composeD; simpl.
-      pose (e := isequiv_ooextendable _ _
-                                      (fst (inO_iff_isnull O (B tt)) (inO_TypeO (B tt)) i)).
-      unfold composeD in e; simpl in e.
-      refine (_ oE (Build_Equiv _ _ _ e)^-1).
-      exact (equiv_contr_forall _).
+  rapply lex_gen.
 Defined.
 
 
