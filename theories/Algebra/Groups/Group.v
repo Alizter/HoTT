@@ -999,10 +999,17 @@ Definition grp_prod_corec_natural {X Y A B : Group}
   : grp_prod_corec g0 g1 $o f $== grp_prod_corec (g0 $o f) (g1 $o f)
   := fun _ => idpath.
 
+(* Define both injections directly to allow different universe levels. The leading [idpath] in each constant component matches the preservation proof of [grp_homo_const], keeping the injections definitionally equal to the corresponding [grp_prod_corec] maps at equal levels. *)
 (** The left factor injects into the direct product. *)
 Definition grp_prod_inl {H K : Group}
-  : H $-> grp_prod H K
-  := grp_prod_corec grp_homo_id grp_homo_const.
+  : GroupHomomorphism H (grp_prod H K).
+Proof.
+  snapply Build_GroupHomomorphism.
+  - exact (fun x => (x, 1)).
+  - intros x y; apply path_prod'.
+    + reflexivity.
+    + exact (idpath @ (grp_unit_l group_unit)^%path).
+Defined.
 
 (** The left injection is an embedding. *)
 Instance isembedding_grp_prod_inl {H K : Group}
@@ -1015,8 +1022,14 @@ Defined.
 
 (** The right factor injects into the direct product. *)
 Definition grp_prod_inr {H K : Group}
-  : K $-> grp_prod H K
-  := grp_prod_corec grp_homo_const grp_homo_id.
+  : GroupHomomorphism K (grp_prod H K).
+Proof.
+  snapply Build_GroupHomomorphism.
+  - exact (fun x => (1, x)).
+  - intros x y; apply path_prod'.
+    + exact (idpath @ (grp_unit_l group_unit)^%path).
+    + reflexivity.
+Defined.
 
 (** The right injection is an embedding. *)
 Instance isembedding_grp_prod_inr {H K : Group}
