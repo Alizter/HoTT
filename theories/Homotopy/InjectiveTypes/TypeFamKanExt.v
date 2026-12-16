@@ -11,9 +11,8 @@ Require Import Modalities.ReflectiveSubuniverse Modalities.Modality.
 (** We are careful about universe variables for these first few definitions because they are used in the rest of the paper.  We use [u], [v], [w], etc. as our typical universe variables. Our convention for the max of two universes [u] and [v] is [uv]. *)
 
 Section UniverseStructure.
-  Universes u v w uv uw vw uvw.
-  Constraint u <= uv, v <= uv, u <= uw, w <= uw, v <= vw, w <= vw,
-    uv <= uvw, uw <= uvw, vw <= uvw.
+  Universes u v w uv uvw.
+  Constraint u <= uv, v <= uv, uv <= uvw, w <= uvw.
 
   Definition LeftKanFam@{} {X : Type@{u}} {Y : Type@{v}} (P : X -> Type@{w}) (j : X -> Y)
     : Y -> Type@{uvw}
