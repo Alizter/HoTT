@@ -20,9 +20,9 @@ Defined.
 
 Section contents.
 
-Context `{Alt : Lt@{Set Set} A} `{Blt : Lt@{Set Set} B}.
+Context `{Alt : Lt A} `{Blt : Lt B}.
 
-#[export] Instance sum_lt : Lt@{Set Set} (A |_| B) | 2
+#[export] Instance sum_lt : Lt (A |_| B) | 2
   := fun s1 s2 =>
   match s1, s2 with
   | inl a1, inl a2 => a1 < a2
@@ -31,8 +31,8 @@ Context `{Alt : Lt@{Set Set} A} `{Blt : Lt@{Set Set} B}.
   | inr _, inl _ => Empty
   end.
 
-#[export] Instance sum_tricho `{!Trichotomy@{Set Set Set} Alt} `{!Trichotomy@{Set Set Set} Blt}
-  : Trichotomy@{Set Set Set} sum_lt.
+#[export] Instance sum_tricho `{!Trichotomy Alt} `{!Trichotomy Blt}
+  : Trichotomy sum_lt.
 Proof.
 hnf. intros [a1|b1] [a2|b2];simpl.
 - destruct (trichotomy _ a1 a2) as [?|[?|?]];auto.
