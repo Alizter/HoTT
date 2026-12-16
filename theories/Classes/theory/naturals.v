@@ -27,11 +27,19 @@ Proof.
 rewrite (to_semiring_unique f), (to_semiring_unique g);reflexivity.
 Qed.
 
-Lemma to_semiring_involutive N `{Naturals N} N2 `{Naturals N2} x :
-  naturals_to_semiring N2 N (naturals_to_semiring N N2 x) = x.
+Lemma to_semiring_involutive N `{Naturals@{_ _ _ _ _ _ a t} N}
+  N2 `{Naturals@{_ _ _ _ _ _ b s} N2} x
+  : naturals_to_semiring N2 N (naturals_to_semiring N N2 x) = x.
 Proof.
-change (Compose (naturals_to_semiring N2 N) (naturals_to_semiring N N2) x = id x).
-apply to_semiring_unique_alt;exact _.
+  (* The reverse map preserves operations at levels [b,s]. Rebuild its witness at the carrier levels before composing at the initiality target [t]. *)
+  assert (h : IsSemiRingPreserving@{b a} (naturals_to_semiring N2 N)).
+  { destruct (naturals_to_semiring_mor (A:=N2) (B:=N)) as [[p z] [m e]].
+    split; split; assumption. }
+  change (Compose@{a t t} (naturals_to_semiring N2 N)
+    (naturals_to_semiring N N2) x = id x).
+  apply to_semiring_unique_alt.
+  - exact (compose_sr_morphism@{a t t} _ _ naturals_to_semiring_mor h).
+  - exact id_sr_morphism.
 Qed.
 
 Lemma morphisms_involutive `{Naturals N} `{IsSemiCRing R} (f : R -> N) (g : N -> R)
