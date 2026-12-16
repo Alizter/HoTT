@@ -269,7 +269,8 @@ Lemma Sierpinski_step (X : HSet) n :
 Proof.
   intros gch H1 H2 Hi. induction n.
   - by apply HN_ninject in Hi.
-  - destruct (gch (Build_HSet (power_iterated X n)) (Build_HSet (power_iterated X n + HN X))) as [H|H].
+  - destruct (GCH_resize gch (Build_HSet (power_iterated X n))
+      (Build_HSet (power_iterated X n + HN X))) as [H|H].
     + by apply infinite_power_iterated.
     + apply tr. exists inl. intros x x'. apply path_sum_inl.
     + eapply InjectsInto_trans.
@@ -312,4 +313,4 @@ Proof.
   - intros Y. apply tr. apply hartogs_number_injection.
 Qed.
 
-(* Note that the assumption of LEM is actually not necessary due to GCH_LEM. *)
+(* [GCH_LEM] gives propositional excluded middle from the same instance of [GCH], but does not supply the universe-polymorphic [ExcludedMiddle] marker used here. *)
