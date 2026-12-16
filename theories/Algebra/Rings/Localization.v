@@ -1,6 +1,6 @@
 Require Import Basics.Overture Basics.Trunc Basics.Tactics Colimits.Quotient
   abstract_algebra Rings.CRing Truncations.Core Nat.Core
-  Rings.QuotientRing WildCat.Core WildCat.Equiv.
+  Rings.QuotientRing Basics.Equivalences.
 
 Local Open Scope mc_scope.
 
@@ -364,7 +364,7 @@ Section Localization.
     all: exact _.
   Defined.
 
-  Definition loc_in : R $-> rng_localization.
+  Definition loc_in : RingHomomorphism R rng_localization.
   Proof.
     snapply Build_RingHomomorphism.
     1: exact (class_of _ o frac_in).
@@ -385,7 +385,7 @@ Section Localization.
   
   Section Rec.
 
-    Context (T : CRing) (f : R $-> T)
+    Context (T : CRing) (f : RingHomomorphism R T)
       (H : forall x, S x -> IsInvertible T (f x)).
 
     Definition rng_localization_rec_map : rng_localization -> T.
@@ -459,11 +459,11 @@ Section Localization.
           apply rng_mult_one_l.
     Defined.
 
-    Definition rng_localization_rec : rng_localization $-> T
+    Definition rng_localization_rec : RingHomomorphism rng_localization T
       := Build_RingHomomorphism rng_localization_rec_map _.
     
     Definition rng_localization_rec_beta
-      : rng_localization_rec $o loc_in $== f.
+      : rng_localization_rec o loc_in == f.
     Proof.
       intros x; simpl.   
       apply rng_inv_moveR_rV.
@@ -527,9 +527,9 @@ Section Localization.
   Defined.
   
   Definition rng_localization_ind_homotopy {T : CRing}
-    {f g : rng_localization $-> T}
-    (p : f $o loc_in $== g $o loc_in)
-    : f $== g.
+    {f g : RingHomomorphism rng_localization T}
+    (p : f o loc_in == g o loc_in)
+    : f == g.
   Proof.
     srapply rng_localization_ind.
     - exact p.
