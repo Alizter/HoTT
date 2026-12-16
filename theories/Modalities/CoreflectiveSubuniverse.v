@@ -25,7 +25,7 @@ Coercion F_coreflector : CoreflectiveSubuniverse >-> Funclass.
 
 Section CoreflectiveSubuniverse.
   Context `{Univalence}.
-  Context {F : CoreflectiveSubuniverse}.
+  Context {F : CoreflectiveSubuniverse@{d x r p m}}.
 
   (** We begin by extracting the corecursor, its computation rule, and its eta principle. *)
 
