@@ -146,7 +146,7 @@ Defined.
 Section isepi_issurj.
   Context {X Y : HSet} (f : X -> Y) (Hisepi : isepi f).
 
-  Definition fam : setcone f -> HProp.
+  Definition fam : setcone f -> HProp@{p}.
   Proof.
     apply Trunc_rec.
     pose (fib y := hexists (fun x : X => f x = y)).
