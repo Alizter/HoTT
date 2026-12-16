@@ -151,7 +151,7 @@ Proof.
 Defined.
 
 (** The [i]-th projection from the [I]-indexed product of 0-groupoids. *)
-Definition prod_0gpd_pr {I : Type} {G : I -> ZeroGpd}
+Definition prod_0gpd_pr {I : Type} {G : I -> ZeroGpd@{h r}}
   : forall i, prod_0gpd I G $-> G i.
 Proof.
   intros i.
@@ -161,7 +161,8 @@ Proof.
 Defined.
 
 (** The universal property of the product of 0-groupoids holds almost definitionally. *)
-Definition equiv_prod_0gpd_corec {I : Type} {G : ZeroGpd} {H : I -> ZeroGpd}
+Definition equiv_prod_0gpd_corec {I : Type}
+  {G : ZeroGpd@{h r}} {H : I -> ZeroGpd}
   : (forall i, G $-> H i) <~> (G $-> prod_0gpd I H).
 Proof.
   snapply Build_Equiv.
@@ -178,7 +179,7 @@ Defined.
 
 (** Indexed products of groupoids with equivalent indices and fiberwise equivalent factors are equivalent. *)
 Definition cate_prod_0gpd {I J : Type} (ie : I <~> J)
-  (G : I -> ZeroGpd) (H : J -> ZeroGpd)
+  (G : I -> ZeroGpd@{h r}) (H : J -> ZeroGpd)
   (f : forall (i : I), G i $<~> H (ie i))
   : prod_0gpd I G $<~> prod_0gpd J H.
 Proof.

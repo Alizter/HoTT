@@ -13,7 +13,7 @@ Require Import WildCat.Core WildCat.Bifunctor WildCat.Equiv WildCat.EquivGpd
 (** For [A] a wild 1-category, [I] a type, and [x : I -> A] an [I]-indexed family of objects in [A], we study the categorical product of this family of objects. *)
 
 (** When [x] is an [I]-indexed family of objects in [A] and [prod] is an object with an [I]-indexed family of projections, we get for each [z] an induced map from the 0-groupoid of morphisms [z $-> prod] to the product of the 0-groupoids [z $-> x i] over [i : I]. *)
-Definition cat_prod_corec_inv {A : Type} `{Is1Cat A}
+Definition cat_prod_corec_inv {A : Type} `{Is1Cat@{_ r h} A}
   {I : Type} (x : I -> A) (prod : A) (pr : forall i, prod $-> x i) (z : A)
   : yon_0gpd prod z $-> prod_0gpd I (fun i => yon_0gpd (x i) z).
 Proof.
@@ -23,7 +23,8 @@ Proof.
 Defined.
 
 (** An object is a product of an [I]-indexed family of objects of a category if there is an [I]-indexed family of projections such that the induced map defined above is an equivalence. *)
-Class IsProduct {A : Type} `{Is1Cat A} {I : Type} (x : I -> A) (cat_prod : A)
+Class IsProduct {A : Type} `{Is1Cat@{_ r h} A}
+  {I : Type} (x : I -> A) (cat_prod : A)
   := Build_IsProduct' {
   cat_pr : forall i : I, cat_prod $-> x i;
   cat_isequiv_cat_prod_corec_inv
@@ -35,7 +36,8 @@ Arguments cat_isequiv_cat_prod_corec_inv {A _ _ _ _ _} x cat_prod {isprod} : ren
 Arguments Build_IsProduct' {A _ _ _ _ _} x cat_prod.
 
 (** A product is an object together with the data that it is a product. *)
-Class Product {A : Type} `{Is1Cat A} {I : Type} (x : I -> A) := Build_Product' {
+Class Product {A : Type} `{Is1Cat@{_ r h} A} {I : Type} (x : I -> A)
+  := Build_Product' {
   cat_prod : A;
   cat_isprod :: IsProduct x cat_prod;
 }.
@@ -78,7 +80,7 @@ End ProductConstructors.
 
 Section Lemmata.
 
-  Context {A : Type} `{Is1Cat A} {I : Type} {x : I -> A}
+  Context {A : Type} `{Is1Cat@{_ r h} A} {I : Type} {x : I -> A}
     (cat_prod : A) {cat_isprod : IsProduct x cat_prod}.
 
   Definition cate_cat_prod_corec_inv {z : A}
