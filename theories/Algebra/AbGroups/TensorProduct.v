@@ -693,11 +693,10 @@ Definition grp_iso_ab_tensor_prod_coeq_l A {B C : AbGroup} (f g : B $-> C)
 Proof.
   snapply cate_adjointify.
   - snapply ab_coeq_rec.
-    + rapply (fmap01 ab_tensor_prod A).
-      napply ab_coeq_in.
-    + refine (_^$ $@ fmap02 ab_tensor_prod _ _ $@ _).
-      1,3: tapply fmap01_comp.
-      napply ab_coeq_glue.
+    + exact (fmap01 ab_tensor_prod A (ab_coeq_in (f:=f) (g:=g))).
+    + exact ((fmap01_comp ab_tensor_prod A ab_coeq_in f)^$
+        $@ fmap02 ab_tensor_prod A (ab_coeq_glue (f:=f) (g:=g))
+        $@ fmap01_comp ab_tensor_prod A ab_coeq_in g).
   - snapply ab_tensor_prod_rec'.
     + intros a.
       snapply functor_ab_coeq.
