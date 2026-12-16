@@ -67,11 +67,12 @@ Abbreviation IsNull f := (In (Nul f)).
 (** ** Nullification and Accessibility *)
 
 (** Nullification modalities are accessible, essentially by definition. *)
-Instance accmodality_nul (S : NullGenerators) : IsAccModality (Nul S).
+Instance accmodality_nul@{a i | a <= i} (S : NullGenerators@{a})
+  : IsAccModality@{a i} (Nul@{a i} S).
 Proof.
   unshelve econstructor.
   - exact S.
-  - intros; reflexivity.
+  - intros; split; exact idmap.
 Defined.
 
 (** And accessible modalities can be lifted to other universes. *)
