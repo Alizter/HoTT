@@ -126,7 +126,7 @@ Definition conn_point_incl `{Univalence} {n : trunc_index} {A : Type@{u}} (a0:A)
 
 (** To prove an [n]-truncated predicate on an (n+1)-connected, pointed type, it's enough to prove it for the basepoint. *)
 Definition conn_point_elim `{Univalence} (n : trunc_index) {A : pType@{u}} `{IsConnected n.+1 A}
-           (P : A -> Type@{u}) `{forall a, IsTrunc n (P a)} (p0 : P (point A))
+           (P : A -> Type@{v}) `{forall a, IsTrunc n (P a)} (p0 : P (point A))
   : forall a, P a.
 Proof.
   (* This follows from [conn_point_incl] and [conn_map_elim], but we give a direct proof. *)
@@ -139,7 +139,7 @@ Defined.
 
 (** A computation rule for [conn_point_elim_comp]. *)
 Definition conn_point_elim_comp `{Univalence} (n : trunc_index) {A : pType@{u}} `{IsConnected n.+1 A}
-  (P : A -> Type@{u}) `{forall a, IsTrunc n (P a)} (p0 : P (point A))
+  (P : A -> Type@{v}) `{forall a, IsTrunc n (P a)} (p0 : P (point A))
   : conn_point_elim n P p0 (point A) = p0.
 Proof.
   unfold conn_point_elim.
