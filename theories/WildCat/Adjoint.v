@@ -32,16 +32,17 @@ Record Adjunction {C D : Type} (F : C -> D) (G : D -> C)
   `{Is1Cat C, Is1Cat D, !Is0Functor F, !Is0Functor G} :=
 {
   equiv_adjunction (x : C) (y : D) : (F x $-> y) <~> (x $-> G y) ;
-  (** Naturality condition in both variables separately. *)
+  (** We state naturality in both variables in a common universe [Type@{s}] which can contain both hom-types without forcing their universes to agree. *)
   (** The left variable is a bit trickier to state since we have opposite categories involved. *)
   is1natural_equiv_adjunction_l (y : D)
-    :: Is1Natural (A := C^op) (yon y o F)
+    :: Is1Natural (A := C^op) (B := Type@{s}) (yon y o F)
         (** We have to explicitly give a witness to the functoriality of [yon y o F]. *)
-        (is0functor_F := is0functor_compose (A:=C^op) (B:=D^op) (C:=Type) _ _)
+        (is0functor_F := is0functor_compose (A:=C^op) (B:=D^op) (C:=Type@{s}) _ _)
         (yon (G y)) (fun x => equiv_adjunction x y) ;
   (** Naturality in the right variable *)
   is1natural_equiv_adjunction_r (x : C)
-    :: Is1Natural (opyon (F x)) (opyon x o G) (equiv_adjunction x) ;
+    :: Is1Natural (B := Type@{s}) (opyon (F x)) (opyon x o G)
+        (equiv_adjunction x) ;
 }.
 
 Arguments equiv_adjunction {C D F G
@@ -80,9 +81,9 @@ Section AdjunctionData.
     (adj : Adjunction F G).
 
   Definition natequiv_adjunction_l (y : D)
-    : NatEquiv (A := C^op) (yon y o F)
+    : NatEquiv (A := C^op) (B := Type@{s}) (yon y o F)
         (** We have to explicitly give a witness to the functoriality of [yon y o F]. *)
-        (is0functor_F := is0functor_compose (A:=C^op) (B:=D^op) (C:=Type) _ _)
+        (is0functor_F := is0functor_compose (A:=C^op) (B:=D^op) (C:=Type@{s}) _ _)
         (yon (G y)).
   Proof.
     napply Build_NatEquiv.
@@ -90,7 +91,7 @@ Section AdjunctionData.
   Defined.
 
   Definition natequiv_adjunction_r (x : C)
-    : NatEquiv (opyon (F x)) (opyon x o G).
+    : NatEquiv (B := Type) (opyon (F x)) (opyon x o G).
   Proof.
     napply Build_NatEquiv.
     apply (is1natural_equiv_adjunction_r adj).
@@ -205,10 +206,10 @@ End AdjunctionData.
 Definition Build_Adjunction_natequiv_nat_left
   {C D : Type} (F : C -> D) (G : D -> C)
   `{Is1Cat C, Is1Cat D, !Is0Functor F, !Is0Functor G} 
-  (e : forall x, NatEquiv (opyon (F x)) (opyon x o G))
-  (is1nat_e : forall y, Is1Natural (A := C^op) (yon y o F)
+  (e : forall x, NatEquiv (B := Type@{s}) (opyon (F x)) (opyon x o G))
+  (is1nat_e : forall y, Is1Natural (A := C^op) (B := Type@{s}) (yon y o F)
       (** We have to explicitly give a witness to the functoriality of [yon y o F]. *)
-      (is0functor_F := is0functor_compose (A:=C^op) (B:=D^op) (C:=Type) _ _)
+      (is0functor_F := is0functor_compose (A:=C^op) (B:=D^op) (C:=Type@{s}) _ _)
       (yon (G y)) (fun x => e _ y))
   : Adjunction F G.
 Proof.
@@ -222,9 +223,10 @@ Defined.
 Definition Build_Adjunction_natequiv_nat_right
   {C D : Type} (F : C -> D) (G : D -> C)
   `{Is1Cat C, Is1Cat D, !Is0Functor F, !Is0Functor G} 
-  (e : forall y, NatEquiv (A := C^op) (yon y o F) (yon (G y))
-    (is0functor_F := is0functor_compose (A:=C^op) (B:=D^op) (C:=Type) _ _))
-  (is1nat_e : forall x, Is1Natural (opyon (F x)) (opyon x o G) (fun y => e y x))
+  (e : forall y, NatEquiv (A := C^op) (B := Type@{s}) (yon y o F) (yon (G y))
+    (is0functor_F := is0functor_compose (A:=C^op) (B:=D^op) (C:=Type@{s}) _ _))
+  (is1nat_e : forall x,
+    Is1Natural (B := Type@{s}) (opyon (F x)) (opyon x o G) (fun y => e y x))
   : Adjunction F G.
 Proof.
   snapply Build_Adjunction.
@@ -252,7 +254,7 @@ Section UnitCounitAdjunction.
     (nattrans_id _)).
 
   (** We can construct an equivalence between homs *)
-  Local Definition γ a b : (F a $-> b) $<~> (a $-> G b).
+  Local Definition γ a b : CatEquiv (A:=Type) (F a $-> b) (a $-> G b).
   Proof.
     srapply equiv_adjointify.
     1: exact (fun x => fmap G x $o (η : _ $=> _) a).
@@ -277,26 +279,29 @@ Section UnitCounitAdjunction.
 
   (** Which is natural in the left *)
   Lemma is1natural_γ_l (y : D)
-    : Is1Natural (yon y o F) (yon (G y))
-      (is0functor_F := is0functor_compose (A:=C^op) (B:=D^op) (C:=Type) _ _)
+    : Is1Natural (B := Type@{s}) (yon y o F) (yon (G y))
+      (is0functor_F := is0functor_compose (A:=C^op) (B:=D^op) (C:=Type@{s}) _ _)
       (is0functor_G := is0functor_yon (G y))
       (fun x : C^op => γ x y).
   Proof.
     napply (is1natural_natequiv (natequiv_inverse
       (Build_NatEquiv (yon (G y)) (yon y o F) (fun x => (γ x y)^-1$) _))).
-    napply is1natural_yoneda.
-    napply is1functor_compose.
-    1: napply is1functor_op; exact _.
-    napply is1functor_opyon.
-    exact hasmorext_op.
+    snapply Build_Is1Natural.
+    intros x x' f g.
+    apply path_hom; simpl.
+    refine ((_ $@L fmap_comp F _ _) $@ _).
+    exact (cat_assoc_opp _ _ _).
   Defined.
 
   (** And natural in the right. *)
   Lemma is1natural_γ_r x
-    : Is1Natural (opyon (F x)) (fun x0 : D => opyon x (G x0)) (γ x).
+    : Is1Natural (B := Type) (opyon (F x)) (opyon x o G) (γ x).
   Proof.
-    napply is1natural_opyoneda.
-    exact _.
+    snapply Build_Is1Natural.
+    intros y y' f g.
+    apply path_hom; simpl.
+    refine ((fmap_comp G _ _ $@R _) $@ _).
+    exact (cat_assoc _ _ _).
   Defined.
 
   (** Together this constructs an adjunction. *)
