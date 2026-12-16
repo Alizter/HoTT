@@ -302,8 +302,9 @@ Section Reduction.
     - napply grp_inv_l.
   Defined.
 
-  (** Given a group [G] we can construct a group homomorphism [FreeGroup A $-> G] if we have a map [A -> G]. *)
-  Definition FreeGroup_rec {G : Group} (s : A -> G) : FreeGroup $-> G.
+  (** A map [A -> G] extends to a group homomorphism. We use [GroupHomomorphism] rather than [$->] so that [A] and [G] can live in independent universes. *)
+  Definition FreeGroup_rec {G : Group} (s : A -> G)
+    : GroupHomomorphism FreeGroup G.
   Proof.
     snapply Build_GroupHomomorphism.
     { rapply Trunc_rec.
