@@ -276,7 +276,8 @@ Instance isequiv_O_rec_to_O `{Funext}
 
 (** We now prove a bunch of things about an arbitrary reflective subuniverse. *)
 Section Reflective_Subuniverse.
-  Context (O : ReflectiveSubuniverse).
+  Universe u.
+  Context (O : ReflectiveSubuniverse@{u}).
 
   (** Functoriality of [O_rec] homotopies *)
   Definition O_rec_homotopy {P Q : Type} `{In O Q} (f g : P -> Q) (pi : f == g)
@@ -604,19 +605,19 @@ Section Reflective_Subuniverse.
       : A <~> O B
       := Build_Equiv _ _ _ (isequiv_to_O_O_inverts f).
 
-    (** If [f] is inverted by [O], then mapping out of it into any modal type is an equivalence.  First we prove a version not requiring funext.  For use in [O_inverts_O_leq] below, we allow the types [A], [B], and [Z] to perhaps live in smaller universes than the one [i] on which our subuniverse lives.  This the first half of Lemma 1.23 of RSS. *)
+    (** If [f] is inverted by [O], then mapping out of it into any modal type is an equivalence.  First we prove a version not requiring funext.  The universes of [A], [B], and [Z] need only be bounded by both the subuniverse level [u] and the result level [i].  This is the first half of Lemma 1.23 of RSS. *)
     Definition ooextendable_O_inverts@{a b z i}
                {A : Type@{a}} {B : Type@{b}} (f : A -> B) `{O_inverts f}
-               (Z : Type@{z}) `{In@{i} O Z}
+               (Z : Type@{z}) `{In O Z}
       : ooExtendableAlong@{a b z i} f (fun _ => Z).
     Proof.
-      refine (cancelL_ooextendable@{a b i z i i i i i} _ _ (to O B) _ _).
-      1:exact (extendable_to_O'@{i b z} O B).
+      refine (cancelL_ooextendable@{a b u z i u u u u} _ _ (to O B) _ _).
+      1:exact (extendable_to_O'@{u b z} O B).
       refine (ooextendable_homotopic _ (O_functor f o to O A) _ _).
       1:apply to_O_natural.
       refine (ooextendable_compose _ (to O A) (O_functor f) _ _).
       - srapply ooextendable_equiv.
-      - exact (extendable_to_O'@{i a z} O A).
+      - exact (extendable_to_O'@{u a z} O A).
     Defined.
 
     (** And now the funext version *)
@@ -626,7 +627,7 @@ Section Reflective_Subuniverse.
       : IsEquiv (fun g:B->Z => g o f).
     Proof.
       srapply (equiv_extendable_isequiv 0).
-      exact (ooextendable_O_inverts f Z 2).
+      exact (ooextendable_O_inverts@{_ _ _ u} f Z 2).
     Defined.
 
     (** Conversely, if a map is inverted by the representable functor [? -> Z] for all [O]-modal types [Z], then it is inverted by [O].  As before, first we prove a version that doesn't require funext. *)
@@ -2058,7 +2059,6 @@ Definition O_inverts_O_leq@{i1 i2}
 Proof.
   apply O_inverts_from_extendable@{i1 i1 i1 i1 i1}; intros Z Z_inO.
   pose (inO_leq O1 O2 Z _).
-  apply (lift_extendablealong@{i1 i1 i1 i1 i1 i1 i2 i1 i1 i2 i1}).
   apply (ooextendable_O_inverts O2); exact _.
 Defined.
 
