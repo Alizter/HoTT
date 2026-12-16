@@ -117,7 +117,7 @@ Instance lift'_isequiv@{a b i j i' j'}  {A : Type@{a}} {B : Type@{b}}
                     @ (ap_compose f lift' _)^)
                    @ (@ap_compose A (Lift' A) (Lift' B) lift' (lift'2 f) _ _ _)).
 
-Instance lower'_isequiv@{i j i' j'} {A : Type@{i}} {B : Type@{j}}
+Instance lower'_isequiv@{i j i' j'} {A : Type@{i}} {B : Type@{i'}}
   (f : Lift'@{i j} A -> Lift'@{i' j'} B) {H : IsEquiv f}
   : @IsEquiv A B (lower'2 f)
   := @Build_IsEquiv
@@ -130,7 +130,7 @@ Instance lower'_isequiv@{i j i' j'} {A : Type@{i}} {B : Type@{j}}
                     @ (ap_compose f lower' _)^)
                    @ (@ap_compose (Lift' A) A B lower' (lower'2 f) _ _ _)).
 
-Definition lower'_equiv@{i j i' j'} {A : Type@{i}} {B : Type@{j}}
+Definition lower'_equiv@{i j i' j'} {A : Type@{i}} {B : Type@{i'}}
   (e : Equiv (Lift'@{i j} A) (Lift'@{i' j'} B))
   : Equiv A B
   := @Build_Equiv A B (lower'2 e) _.
