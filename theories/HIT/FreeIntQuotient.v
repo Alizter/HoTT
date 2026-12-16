@@ -1,6 +1,7 @@
 Require Import HoTT.Basics HoTT.Types.
 Require Import Spaces.Int Spaces.Circle.
-Require Import Colimits.Coeq HIT.Flattening Truncations.Core Truncations.Connectedness.
+Require Import Colimits.Coeq Colimits.GraphQuotient HIT.Flattening.
+Require Import Truncations.Core Truncations.Connectedness.
 
 Local Open Scope path_scope.
 
@@ -11,7 +12,8 @@ Local Open Scope path_scope.
 Section FreeIntAction.
 
   Context `{Univalence}.
-  Context (R : Type) `{IsHSet R}.
+  Universe i.
+  Context (R : Type@{i}) `{IsHSet R}.
 
   (** A free action by [Int] is the same as a single auto-equivalence [f] (the action of [1]) whose iterates are all pointwise distinct. *)
   Context (f : R <~> R)
@@ -22,8 +24,12 @@ Section FreeIntAction.
   Let RmodZ := Coeq f idmap.
 
   (** Together, [R] and [f] define a fibration over [Circle].  By the flattening lemma, its total space is equivalent to the quotient. *)
-  #[export] Instance isset_RmodZ : IsHSet RmodZ.
+  #[export] Instance isset_RmodZ : IsHSet (Coeq@{i i u} f idmap).
   Proof.
+    (* The [Coeq] eliminators require the quotient to live in the same universe as [R], so first reduce to that case using the identity on the underlying graph. *)
+    nrefine (istrunc_equiv_istrunc RmodZ
+              (equiv_functor_gq (equiv_idmap R) _ _
+                                (fun _ _ => equiv_idmap _))).
     nrefine (istrunc_equiv_istrunc
               { z : Circle & Circle_rec Type R (path_universe f) z}
               (_ oE (@equiv_flattening _ Unit Unit idmap idmap
