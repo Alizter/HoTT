@@ -1013,9 +1013,12 @@ Instance insort_maxsort {L R : Type}
 Section RaiseSort.
   Context `{ua: Univalence} `{S : OptionSort}.
 
-  Definition No_raise : GenNo S -> No.
+  (** The cut indices of [S] can also be used in a larger option universe. *)
+  Universe j.
+
+  Definition No_raise : GenNo S -> GenNo MaxSort@{j}.
   Proof.
-    simple refine (No_rec No le lt _ _ _ _ _).
+    simple refine (No_rec (GenNo MaxSort@{j}) le lt _ _ _ _ _).
     - intros L R ? xL xR xcut fxL fxR fxcut.
       exact {{ fxL | fxR // fxcut }}.
     - exact path_No.
