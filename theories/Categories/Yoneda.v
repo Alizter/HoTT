@@ -172,7 +172,7 @@ Section coyoneda_lemma.
 
   Definition coyoneda_lemma_morphism_inverse
              `{Funext}
-             A
+             (A : PreCategory@{ob h})
              (F : object (A -> set_cat))
              a
   : morphism set_cat
@@ -198,7 +198,7 @@ Section coyoneda_lemma.
       ).
   Defined.
 
-  #[export] Instance coyoneda_lemma `{Funext} A
+  #[export] Instance coyoneda_lemma `{Funext} (A : PreCategory@{ob h})
   : IsIsomorphism (coyoneda_natural_transformation A).
   Proof.
     eapply isisomorphism_natural_transformation.
@@ -329,7 +329,8 @@ End yoneda_lemma.
 Section FullyFaithful.
   Context `{Funext}.
 
-  Definition coyoneda_embedding (A : PreCategory) : IsFullyFaithful (coyoneda A).
+  Definition coyoneda_embedding (A : PreCategory@{ob h})
+    : IsFullyFaithful (coyoneda A).
   Proof.
     intros a b.
     pose proof (@isisomorphism_inverse
@@ -358,7 +359,8 @@ Section FullyFaithful.
       + exact H1'.
   Qed.
 
-  Definition yoneda_embedding (A : PreCategory) : IsFullyFaithful (yoneda A).
+  Definition yoneda_embedding (A : PreCategory@{ob h})
+    : IsFullyFaithful (yoneda A).
   Proof.
     intros a b.
     pose proof (@coyoneda_embedding A^op a b) as CYE.
