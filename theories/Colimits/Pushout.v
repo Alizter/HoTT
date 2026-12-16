@@ -622,14 +622,11 @@ Section Descent.
   (** Let [A], [B], and [C] be types, with a morphisms [f : A -> B] and [g : A -> C].  *)
   Context {A B C : Type} {f : A -> B} {g : A -> C}.
 
-  (** Descent data induces a type family over [Pushout f g]. *)
+  (** Descent data induces a type family over [Pushout f g]. We apply univalence in a common universe so that the transport rule below allows the two families to live in different universes. *)
   Definition fam_podescent (Pe : poDescent f g)
-    : Pushout f g -> Type.
-  Proof.
-    snapply (Pushout_rec _ (pod_faml Pe) (pod_famr Pe)).
-    intro a.
-    exact (path_universe_uncurried (pod_e Pe a)).
-  Defined.
+    : Pushout f g -> Type@{t}
+    := Pushout_rec (Type@{t}) (pod_faml Pe) (pod_famr Pe)
+         (fun a => path_universe_uncurried@{t t _} (pod_e Pe a)).
 
   (** A type family over [Pushout f g] induces descent data. *)
   Definition podescent_fam (P : Pushout f g -> Type) : poDescent f g.

@@ -33,7 +33,9 @@ Definition pequiv_hopf_total_join `{Univalence} (X : pType)
   : psigma (hopf_construction X) <~>* pjoin X X.
 Proof.
   snapply Build_pEquiv'.
-  { refine (_ oE equiv_pod_flatten (f := const_tt X) (g := const_tt X)
+  { (* Use the pushout universe for the auxiliary bound in the flattening proof. *)
+    refine (_ oE equiv_pod_flatten@{_ _ _ _ _ _ _ _ _ _ _ w w _ _ _}
+    (f := const_tt X) (g := const_tt X)
     (@Build_poDescent _ _ _ (const_tt X) (const_tt X)
     (Unit_ind (pointed_type X)) (Unit_ind (pointed_type X))
     (fun x => Build_Equiv _ _ (x *.) (H1 x)))).
