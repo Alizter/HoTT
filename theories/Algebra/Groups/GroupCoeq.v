@@ -34,18 +34,16 @@ Proof.
 Defined.
 
 Definition groupcoeq_rec {A B C : Group} (f g : A $-> B)
-  (h : B $-> C) (p : h $o f $== h $o g)
-  : GroupCoeq f g $-> C.
+  (h : GroupHomomorphism B C) (p : h o f == h o g)
+  : GroupHomomorphism (GroupCoeq f g) C.
 Proof.
-  rapply (AmalgamatedFreeProduct_rec C (h $o f) h).
-  snapply freeproduct_ind_homotopy.
-  (** The goals generated are very simple, but we give explicit proofs with wild cat terms to stop Coq from unfolding terms when checking the proof. Note that the category of groups is definitionally associative. *)
-  - refine (cat_assoc _ _ _ $@ _ $@ cat_assoc_opp _ _ _).
-    exact ((_ $@L freeproduct_rec_beta_inl _ _) $@ cat_idr _
-      $@ (_ $@L freeproduct_rec_beta_inl _ _)^$).
-  - refine (cat_assoc _ _ _ $@ _ $@ cat_assoc_opp _ _ _).
-    exact ((_ $@L freeproduct_rec_beta_inr _ _) $@ (cat_idr _ $@ p)
-      $@ (_ $@L freeproduct_rec_beta_inr _ _)^$).
+  snrefine (Build_GroupHomomorphism
+    (AmalgamatedFreeProduct_rec' C (grp_homo_compose h f) h _) _).
+  2: apply issemigrouppreserving_AmalgamatedFreeProduct_rec'.
+  rapply freeproduct_ind_hprop.
+  - intro x; simpl; by rewrite 2 grp_unit_r.
+  - intro x; simpl; rewrite 2 grp_unit_r; apply p.
+  - intros x y r s; by rewrite !grp_homo_op, r, s.
 Defined.
 
 (** TODO: unify this with [groupcoeq_rec]. It will require doing the analogous thing for [AmalgamatedFreeProduct]. *)
@@ -108,8 +106,7 @@ Definition functor_groupcoeq
   : GroupCoeq f g $-> GroupCoeq f' g'.
 Proof.
   refine (groupcoeq_rec f g (groupcoeq_in $o k) _).
-  refine (cat_assoc _ _ _ $@ _ $@ cat_assoc_opp _ _ _). 
-  refine ((_ $@L p) $@ _ $@ (_ $@L q^$)).
-  refine (cat_assoc_opp _ _ _ $@ (_ $@R _) $@ cat_assoc _ _ _). 
-  apply groupcoeq_glue.
+  intro x.
+  exact (ap groupcoeq_in (p x) @ groupcoeq_glue (h x)
+    @ ap groupcoeq_in (q x)^).
 Defined.
