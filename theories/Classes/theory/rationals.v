@@ -39,9 +39,49 @@ Universe UQ UF UA.
 Context {Q : Type@{UQ} } {Qap : Apart@{UQ UQ} Q}
   {Qplus : Plus Q} {Qmult : Mult Q}
   {Qzero : Zero Q} {Qone : One Q} {Qneg : Negate Q} {Qrecip : DecRecip Q}
-  {Qle : Le@{UQ UQ} Q} {Qlt : Lt@{UQ UQ} Q}
-  {QtoField : RationalsToField@{UQ UF UA UF} Q}
-  {Qrats : Rationals@{UQ UQ UQ UQ UQ UQ UF UQ UF UA} Q}
+  {Qle : Le@{UQ UQ} Q} {Qlt : Lt@{UQ UQ} Q}.
+
+Notation "Q+" := (Qpos Q).
+
+#[export] Instance pos_is_pos@{} : forall q : Q+, PropHolds (0 < ' q)
+  := is_pos.
+
+Section order_properties.
+Context {Qmeet : Meet Q} {Qjoin : Join Q} {Qlattice : LatticeOrder Qle}
+  {Qle_total : TotalRelation (@le Q _)}
+  {Qabs : Abs Q}.
+
+Lemma Qabs_of_nonneg@{} : forall q : Q, 0 <= q -> abs q = q.
+Proof.
+intro;apply ((abs_sig _).2).
+Qed.
+
+Lemma Qabs_of_nonpos : forall q : Q, q <= 0 -> abs q = - q.
+Proof.
+intro;apply ((abs_sig _).2).
+Qed.
+
+Lemma Qlt_join : forall a b c : Q, a < c -> b < c ->
+  join a b < c.
+Proof.
+intros a b c E1 E2.
+destruct (total le a b) as [E3|E3];rewrite ?(join_r _ _ E3),?(join_l _ _ E3);
+trivial.
+Qed.
+
+Definition Qpos_upper (e : Q+) := exists x : Q, ' e <= x.
+
+Definition Qpos_upper_inject e : Q -> Qpos_upper e.
+Proof.
+intros x. exists (join x (' e)). apply join_ub_r.
+Defined.
+
+End order_properties.
+
+(** The field laws use a common upper bound [UH] of [UF] and [UA]. *)
+Universe UH.
+Context {QtoField : RationalsToField@{UQ UF UA UH} Q}
+  {Qrats : Rationals@{UQ UQ UQ UQ UQ UQ UH UQ UF UA} Q}
   {Qtrivialapart : TrivialApart Q} {Qdec : DecidablePaths Q}
   {Qmeet : Meet Q} {Qjoin : Join Q} {Qlattice : LatticeOrder Qle}
   {Qle_total : TotalRelation (@le Q _)}
@@ -52,8 +92,6 @@ Proof.
 red. apply trivial_apart. solve_propholds.
 Qed.
 
-Notation "Q+" := (Qpos Q).
-
 Lemma Qpos_plus_pr@{} : forall a b : Q+, 0 < 'a + 'b.
 Proof.
 intros.
@@ -61,9 +99,6 @@ apply semirings.pos_plus_compat;apply is_pos.
 Qed.
 
 #[export] Instance Qpos_plus@{} : Plus Q+ := fun a b => mkQpos _ (Qpos_plus_pr a b).
-
-#[export] Instance pos_is_pos@{} : forall q : Q+, PropHolds (0 < ' q)
-  := is_pos.
 
 Lemma pos_eq@{} : forall a b : Q+, @paths Q (' a) (' b) -> a = b.
 Proof.
@@ -332,16 +367,6 @@ intros q. destruct (le_or_lt (abs q) 0) as [E|E].
 - right. trivial.
 Qed.
 
-Lemma Qabs_of_nonneg@{} : forall q : Q, 0 <= q -> abs q = q.
-Proof.
-intro;apply ((abs_sig _).2).
-Qed.
-
-Lemma Qabs_of_nonpos : forall q : Q, q <= 0 -> abs q = - q.
-Proof.
-intro;apply ((abs_sig _).2).
-Qed.
-
 Lemma Qabs_le_raw@{} : forall x : Q, x <= abs x.
 Proof.
 intros x;destruct (total_abs_either x) as [[E1 E2]|[E1 E2]].
@@ -385,14 +410,6 @@ destruct (total_abs_either q) as [[E1 E2]|[E1 E2]];rewrite E2.
   apply flip_nonneg_negate;trivial.
 - apply join_l. transitivity (0:Q);trivial.
   apply flip_nonpos_negate;trivial.
-Qed.
-
-Lemma Qlt_join : forall a b c : Q, a < c -> b < c ->
-  join a b < c.
-Proof.
-intros a b c E1 E2.
-destruct (total le a b) as [E3|E3];rewrite ?(join_r _ _ E3),?(join_l _ _ E3);
-trivial.
 Qed.
 
 Lemma path_avg_split_diff_l (q r : Q) : q + ((r - q) / 2) = (r + q) / 2.
@@ -564,13 +581,6 @@ Lemma Qpos_neg_le@{} : forall a : Q+, - ' a <= ' a.
 Proof.
 intros a;apply between_nonneg;solve_propholds.
 Qed.
-
-Definition Qpos_upper (e : Q+) := exists x : Q, ' e <= x.
-
-Definition Qpos_upper_inject e : Q -> Qpos_upper e.
-Proof.
-intros x. exists (join x (' e)). apply join_ub_r.
-Defined.
 
 #[export] Instance QLe_dec : forall q r : Q, Decidable (q <= r).
 Proof.
