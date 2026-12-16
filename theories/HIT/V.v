@@ -706,7 +706,7 @@ Proof.
     intros [a p']. exists a. transitivity (r z); auto with path_hints. exact (ap r p').
 Qed.
 
-Lemma separation (C : V -> HProp) : forall a : V,
+Lemma separation (C : V@{h i} -> HProp@{p}) : forall a : V,
   hexists (fun w => forall x, x ∈ w <-> x ∈ a * (C x)).
 Proof.
   refine (V_ind_hprop _ _ _).
