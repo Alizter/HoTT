@@ -815,7 +815,7 @@ Section AssumeStuff.
     Local Definition equiv_N_segment_succ_maps@{} (n : N)
       : Equiv@{nr nr} (prod@{nr x} ({ m : N & m <= n} -> X) X) ({ m : N & m <= succ n} -> X).
     Proof.
-      refine (_ oE @equiv_sum_ind@{x nr nr nr nr p p p}
+      refine (_ oE @equiv_sum_ind@{p p x nr nr nr nr p}
                 _ { m : N & m <= n } Unit (fun _ => X) oE _).
       - apply equiv_precompose'.
         apply equiv_N_segment_succ.
@@ -911,7 +911,7 @@ Section AssumeStuff.
     Defined.
     Local Definition partial_Nrec_succ@{}
       := Eval unfold partial_Nrec_succ0
-        in partial_Nrec_succ0@{nr nr}.
+        in partial_Nrec_succ0@{nr nr nr nr}.
 
     Local Instance contr_partial_Nrec@{} (n : N) : Contr (partial_Nrec n).
     Proof.
