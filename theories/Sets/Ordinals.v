@@ -791,12 +791,13 @@ Defined.
 Instance le_on_Ordinal : Le Ordinal :=
   fun A B => exists f : A -> B, IsSimulation f.
 
+(** We spell out [F x <= limit F] since the carrier and relation of [F x] need not live in the universe of [limit F]. *)
 Definition limit_is_upper_bound `{Univalence} `{PropResizing}
            {X : Type} (F : X -> Ordinal)
-  : forall x, F x <= limit F.
+  : forall x, {f : F x -> limit F & IsSimulation f}.
 Proof.
   set (f := fun x : {i : X & F i} => ↓x.2).
-  intros x. unfold le, le_on_Ordinal.
+  intros x.
   exists (fun u => factor1 f (x; u)).
   split.
   - intros u v u_v.
