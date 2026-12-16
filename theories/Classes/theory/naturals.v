@@ -109,6 +109,23 @@ Defined.
 
 End nat_to_nat_iso.
 
+(* Initiality makes N a retract of nat at the target universe. *)
+Lemma induction `{Funext} `{Univalence}
+  `{Naturals@{h k p q l r a t} N}
+  (P : N -> Type) : P 0 -> (forall n, P n -> P (1 + n)) -> forall n, P n.
+Proof.
+  intros P0 PS x.
+  assert (I : IsSemiRingPreserving@{a t} (@id N)) by (repeat split; reflexivity).
+  pose proof (to_semiring_unique_alt
+    (naturals_to_semiring@{t t} nat N ∘ naturals_to_semiring@{a t} N nat)
+    id x) as E.
+  change (P (id x)). rewrite <- E. unfold Compose.
+  generalize (naturals_to_semiring N nat x).
+  apply nat_induction.
+  - rewrite preserves_0. exact P0.
+  - intros n IH. rewrite preserves_plus, preserves_1. exact (PS _ IH).
+Qed.
+
 Section contents.
 Universe U.
 
@@ -123,19 +140,6 @@ apply SemiRings.iso_leibnitz with (naturals_to_semiring N' N);exact _.
 Qed.
 
 Section borrowed_from_nat.
-
-  Lemma induction
-    : forall (P: N -> Type),
-    P 0 -> (forall n, P n -> P (1 + n)) -> forall n, P n.
-  Proof.
-  pose (Q := fun s : SemiRings.Operations =>
-    forall P : s -> Type, P 0 -> (forall n, P n -> P (1 + n)) -> forall n, P n).
-  change (Q (SemiRings.BuildOperations N)).
-  apply (from_nat_stmt nat).
-  unfold Q;clear Q.
-  simpl.
-  exact nat_induction.
-  Qed.
 
   Lemma case : forall x : N, x = 0 |_| exists y : N, (x = 1 + y).
   Proof.
