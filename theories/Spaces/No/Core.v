@@ -25,7 +25,7 @@ Class InSort (S : OptionSort@{i}) (I J : Type@{i})
 
 (** ** Definition *)
 
-Module Export Surreals.
+Module Surreals.
 
   Section OptionSort.
 
@@ -387,6 +387,13 @@ Module Export Surreals.
   Notation "{ { xL | xR // xcut } }" := (No_cut xL xR xcut) : surreal_scope.
 
 End Surreals.
+
+(** Keep the certificates used to implement [No_ind] out of the global namespace. *)
+Export Surreals
+  (Game(..), game_le(..), game_lt(..), is_surreal(..), GenNo(..), game_of, isno_game_of,
+   lt, le, No_cut, path_No, le_lr, lt_l, lt_r, ishprop_No_le, ishprop_No_lt,
+   No_ind, No_ind_le, No_ind_lt, No_ind_package, No_ind_le_lt, No_ind_cut).
+Export (notations, hints) Surreals.
 
 Section OptionSort.
 Universe i.
