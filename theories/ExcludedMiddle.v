@@ -49,10 +49,11 @@ Proof.
 Defined.
 
 (** DNE is equivalent to "every proposition is a negation". *)
-Definition allneg_from_DNE (H : DNE_type) (P : Type) `{IsHProp P}
-  : {Q : Type & P <-> ~Q}.
+Definition allneg_from_DNE@{p s q d | p <= d, p <= q, q < s}
+  (H : DNE_type@{d}) (P : Type@{p}) `{IsHProp P}
+  : {Q : Type@{q} & P <-> ~Q}.
 Proof.
-  exists (~P); split.
+  exists (not@{p} P); split.
   - intros p np; exact (np p).
   - apply H; exact _.
 Defined.
