@@ -2,7 +2,7 @@ From HoTT.WildCat Require Import Core Equiv Induced Products.
 Require Import Spaces.Nat.Core.
 (* Some of the material in abstract_algebra and canonical names could be selectively exported to the user, as is done in Groups/Group.v. *)
 Require Import Classes.interfaces.canonical_names.
-Require Import Algebra.Groups.QuotientGroup.
+Require Import Algebra.Groups.Group Algebra.Groups.QuotientGroup.
 Require Import Algebra.AbGroups.AbelianGroup Algebra.AbGroups.Biproduct.
 Require Import Rings.Ring.
 
@@ -539,7 +539,7 @@ Proof.
   snapply Build_IsLeftModule.
   - intros r.
     snapply quotient_abgroup_rec.
-    + refine (grp_quotient_map $o _). 
+    + refine (grp_homo_compose grp_quotient_map _).
       snapply Build_GroupHomomorphism.
       * exact (lact r).
       * intros x y.

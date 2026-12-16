@@ -1,7 +1,7 @@
 From HoTT Require Import Basics Types HSet HFiber Limits.Pullback.
 From HoTT.WildCat Require Import Core NatTrans.
 Require Import Pointed.Core Homotopy.ExactSequence.
-Require Import Groups.QuotientGroup.
+Require Import Groups.Group Groups.QuotientGroup.
 Require Import AbGroups.AbelianGroup AbGroups.AbPullback AbGroups.Biproduct.
 Require Import AbSES.Core AbSES.Pullback. 
 Require Import Modalities.Identity Modalities.Modality Truncations.Core.
@@ -67,7 +67,7 @@ Definition abses_pullback_trivial_preimage `{Univalence} {A B C : AbGroup} (E : 
 Proof.
   snapply Build_AbSES.
   - exact (abses_pullback_inclusion_transpose_endpoint' (inclusion E) F p).
-  - exact (grp_quotient_map $o inclusion F).
+  - exact (grp_homo_compose grp_quotient_map (inclusion F)).
   - srapply (ab_cokernel_embedding_rec _ (projection E $o projection F)).
     intro b.
     refine (ap (projection E) (abses_pullback_inclusion_transpose_beta (inclusion E) F p b) @ _).

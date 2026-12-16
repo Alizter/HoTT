@@ -202,7 +202,8 @@ Proof.
   unfold ab_tensor_prod.
   srapply grp_quotient_ind_hprop.
   srapply Abel_ind_hprop; cbn beta.
-  set (tensor_in := grp_quotient_map $o abel_unit : FreeGroup (A * B) $-> ab_tensor_prod A B).
+  set (tensor_in := grp_homo_compose grp_quotient_map abel_unit
+    : GroupHomomorphism (FreeGroup (A * B)) (ab_tensor_prod A B)).
   change (forall x, P (tensor_in x)).
   srapply FreeGroup_ind_hprop'; intros w; cbn beta.
   induction w.
