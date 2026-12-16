@@ -270,9 +270,11 @@ Proof.
 Defined.
 
 (** Wedge inclusions into the product can be defined if the indexing type has decidable paths. This is because we need to choose which factor a given wedge summand should land in. *)
-Definition fwedge_incl `{Funext} (I : Type) `(DecidablePaths I) (X : I -> pType)
-  : FamilyWedge I X ->* pproduct X
-  := cat_coprod_prod X _ _.
+Definition fwedge_incl@{i j w t | i <= w, j <= w, w < t} `{Funext}
+  (I : Type@{i}) (D : DecidablePaths@{i} I) (X : I -> pType@{j})
+  : FamilyWedge@{i j w w Set} I X ->* pproduct@{i j w} X
+  := let Y : I -> pType@{w} := X in
+     cat_coprod_prod@{t w t} (H0 := D) Y _ _.
 
 (** ** The pinch map on the suspension *)
 
