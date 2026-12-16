@@ -9,7 +9,7 @@ Local Open Scope path_scope.
 
 (** ** Definition *)
 
-Definition Op `{Funext} (U : HProp) : Modality.
+Definition Op@{a i} `{Funext} (U : HProp@{a}) : Modality@{i}.
 Proof.
   snapply easy_modality.
   - intros X; exact (U -> X).
@@ -49,7 +49,7 @@ Defined.
 
 (** Note that unlike most other cases, we can prove this without univalence (though we do of course need funext). *)
 Instance lex_open `{Funext} (U : HProp)
-  : Lex (Op U).
+  : Lex (Op@{a i} U).
 Proof.
   apply lex_from_isconnected_paths.
   intros A Ac x y.
@@ -63,8 +63,8 @@ Defined.
 
 (** ** The open modality is accessible. *)
 
-Instance acc_open `{Funext} (U : HProp)
-  : IsAccModality (Op U).
+Instance acc_open `{Funext} (U : HProp@{a})
+  : IsAccModality@{b i} (Op U).
 Proof.
   unshelve econstructor.
   - econstructor.
@@ -81,5 +81,5 @@ Proof.
 Defined.
 
 (** Thus, arguably a better definition of [Op] would be as a nullification modality, as it would not require [Funext] and would have a judgmental computation rule.  However, the above definition is also nice to know, as it doesn't use HITs.  We name the other version [Op']. *)
-Definition Op' (U : HProp) : Modality
-  := Nul (Build_NullGenerators Unit (fun _ => U)).
+Definition Op'@{a i} (U : HProp@{a}) : Modality@{i}
+  := Nul@{a i} (Build_NullGenerators Unit (fun _ => U)).
