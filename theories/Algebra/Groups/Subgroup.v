@@ -750,7 +750,8 @@ Defined.
 (** ** Preimage subgroup *)
 
 (** The preimage of a subgroup under a group homomorphism is a subgroup. *)
-Instance issubgroup_preimage {G H : Group} (f : G $-> H) (S : H -> Type)
+Instance issubgroup_preimage {G H : Group}
+  (f : GroupHomomorphism G H) (S : H -> Type)
   : IsSubgroup S -> IsSubgroup (S o f).
 Proof.
   intros H1.
@@ -765,12 +766,13 @@ Proof.
     by apply issubgroup_in_inv.
 Defined.
 
-Definition subgroup_preimage {G H : Group} (f : G $-> H) (S : Subgroup H)
+Definition subgroup_preimage {G H : Group}
+  (f : GroupHomomorphism G H) (S : Subgroup H)
   : Subgroup G
   := Build_Subgroup G (S o f) _.
 
 (** The preimage of a normal subgroup is again normal. *)
-Instance isnormal_subgroup_preimage {G H : Group} (f : G $-> H)
+Instance isnormal_subgroup_preimage {G H : Group} (f : GroupHomomorphism G H)
   (N : Subgroup H) `{!IsNormalSubgroup N}
   : IsNormalSubgroup (subgroup_preimage f N).
 Proof.
@@ -1150,9 +1152,12 @@ Defined.
 (** ** Image of a group homomorphism *)
 
 (** The image of a group homomorphism between groups is a subgroup. *)
-Definition grp_image {G H : Group} (f : G $-> H) : Subgroup H.
+Definition grp_image@{g h p | g <= p, h <= p}
+  {G : Group@{g}} {H : Group@{h}} (f : GroupHomomorphism G H)
+  : Subgroup@{h p} H.
 Proof.
-  srapply (Build_Subgroup' (fun y => hexists (fun x => f x = y))); cbn beta.
+  srapply (Build_Subgroup' (fun y => hexists@{g h p} (fun x => f x = y)));
+    cbn beta.
   - apply tr.
     exists 1.
     apply grp_homo_unit.
@@ -1330,7 +1335,7 @@ Defined.
 
 (** ** Kernels of group homomorphisms *)
 
-Definition grp_kernel {G H : Group} (f : G $-> H)
+Definition grp_kernel {G H : Group} (f : GroupHomomorphism G H)
   : NormalSubgroup G
   := Build_NormalSubgroup G (subgroup_preimage f (trivial_subgroup _)) _.
 
