@@ -149,20 +149,45 @@ Section FunctorialityLimit.
     := isequiv_adjointify _ _
       functor_limit_eissect functor_limit_eisretr.
 
-  Definition equiv_functor_limit : Q1 <~> Q2
-    := Build_Equiv _ _ _ isequiv_functor_limit.
-
 End FunctorialityLimit.
+
+(** A limit can be viewed in any universe containing its apex and contained in its universe of test types. Rebuild cones from their fields since [Cone] is invariant in the universe of its apex. *)
+Definition islimit_change_universe {G : Graph} {D : Diagram G} {Q : Type@{x}}
+  (HQ : IsLimit@{x _ _ _ f c t} D Q)
+  : IsLimit@{h _ _ _ h c h} D Q.
+Proof.
+  srapply (Build_IsLimit (Build_Cone@{h _ _ _} (legs HQ) (legs_comm HQ)) _).
+  srapply Build_UniversalCone; intro Y.
+  srapply isequiv_adjointify.
+  - intro C.
+    exact (cone_precompose_inv HQ
+      (Build_Cone@{t _ _ _} (legs C) (legs_comm C))).
+  - intro C.
+    exact (ap (fun K : Cone@{t _ _ _} Y D =>
+                 Build_Cone@{h _ _ _} (legs K) (legs_comm K))
+      (@eisretr _ _ _ (islimit_unicone HQ Y)
+        (Build_Cone@{t _ _ _} (legs C) (legs_comm C)))).
+  - intro f.
+    exact (@eissect _ _ _ (islimit_unicone HQ Y) f).
+Defined.
+
+Definition equiv_functor_limit `{Funext} {G : Graph}
+  {D1 D2 : Diagram G} (m : D1 ~d~ D2) {Q1 Q2 : Type}
+  (HQ1 : IsLimit@{_ _ _ _ f1 c1 t1} D1 Q1)
+  (HQ2 : IsLimit@{_ _ _ _ f2 c2 t2} D2 Q2) : Q1 <~> Q2
+  := Build_Equiv _ _ _ (isequiv_functor_limit m
+       (islimit_change_universe HQ1) (islimit_change_universe HQ2)).
 
 (** * Unicity of limits *)
 
 (** A particular case of the functoriality result is that all limits of a diagram are equivalent (and hence equal in presence of univalence). *)
 
 Theorem limit_unicity `{Funext} {G : Graph} {D : Diagram G} {Q1 Q2 : Type}
-  (HQ1 : IsLimit D Q1) (HQ2 : IsLimit D Q2)
+  (HQ1 : IsLimit@{_ _ _ _ f1 c1 t1} D Q1)
+  (HQ2 : IsLimit@{_ _ _ _ f2 c2 t2} D Q2)
   : Q1 <~> Q2.
 Proof.
-  srapply equiv_functor_limit.
+  srapply (equiv_functor_limit _ HQ1 HQ2).
   srapply (Build_diagram_equiv (diagram_idmap D)).
 Defined.
 
