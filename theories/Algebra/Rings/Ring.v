@@ -422,14 +422,16 @@ Defined.
 
 Infix "×" := ring_product : ring_scope.
 
-Definition ring_product_fst {R S : Ring} : R × S $-> R.
+Definition ring_product_fst {R S : Ring}
+  : RingHomomorphism (ring_product@{q a b} R S) R.
 Proof.
   snapply Build_RingHomomorphism.
   1: exact fst.
   repeat split.
 Defined.
 
-Definition ring_product_snd {R S : Ring} : R × S $-> S.
+Definition ring_product_snd {R S : Ring}
+  : RingHomomorphism (ring_product@{q a b} R S) S.
 Proof.
   snapply Build_RingHomomorphism.
   1: exact snd.
@@ -437,28 +439,34 @@ Proof.
 Defined.
 
 Definition ring_product_corec (R S T : Ring)
-  : (R $-> S) -> (R $-> T) -> (R $-> S × T).
+  : RingHomomorphism R S -> RingHomomorphism R T
+    -> RingHomomorphism R (S × T).
 Proof.
   intros f g.
   srapply Build_RingHomomorphism'.
-  1: exact (ab_biprod_corec f g).
+  { snapply Build_GroupHomomorphism.
+    1: exact (fun x => (f x, g x)).
+    intros x y.
+    exact (path_prod' (grp_homo_op f x y) (grp_homo_op g x y)). }
   repeat split.
   1: cbn; intros x y; apply path_prod; apply rng_homo_mult.
   cbn; apply path_prod; apply rng_homo_one.
 Defined.
 
 Definition equiv_ring_product_corec `{Funext} (R S T : Ring)
-  : (R $-> S) * (R $-> T) <~> (R $-> S × T).
+  : RingHomomorphism R S * RingHomomorphism R T
+    <~> RingHomomorphism R (S × T).
 Proof.
   snapply equiv_adjointify.
-  1: exact (uncurry (ring_product_corec _ _ _)).
+  1: exact (uncurry@{_ _ h} (ring_product_corec _ _ _)).
   { intros f.
-    exact (ring_product_fst $o f, ring_product_snd $o f). }
+    exact (rng_homo_compose ring_product_fst f,
+      rng_homo_compose ring_product_snd f). }
   { hnf; intros f.
-    by apply path_hom. }
+    by apply equiv_path_ringhomomorphism@{h _ _}. }
   intros [f g].
   apply path_prod.
-  1,2: by apply path_hom.
+  1,2: by apply equiv_path_ringhomomorphism@{h _ _}.
 Defined.
 
 Instance hasbinaryproducts_ring : HasBinaryProducts Ring.
