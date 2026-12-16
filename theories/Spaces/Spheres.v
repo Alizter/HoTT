@@ -292,12 +292,24 @@ Proof.
 Defined.
 
 (** Iterated loop spaces can be described using pointed maps from spheres.  The [n = 0] case of this is stated using [Bool] in [pmap_from_bool] above, and the [n = 1] case of this is stated using [Circle] in [pmap_from_circle_loops] in Circle.v. *)
-Definition pmap_from_psphere_iterated_loops `{Funext} (n : nat) (X : pType)
-  : (psphere n ->** X) <~>* iterated_loops n X.
+Definition pmap_from_psphere_iterated_loops@{s t m c | s <= m, t <= m, m < c}
+  `{Funext} (n : nat) (X : pType@{t})
+  : pEquiv@{m t} (ppMap@{s t m} (psphere@{s} n) X) (iterated_loops@{t} n X).
 Proof.
-  induction n as [|n IHn]; simpl.
-  - exact (pmap_from_bool X o*E pequiv_pequiv_precompose pequiv_S0_Bool^-1* ).
-  - refine (emap loops IHn o*E _).
-    refine (_ o*E loop_susp_adjoint (psphere n) _).
-    symmetry; apply equiv_loops_ppforall.
+  revert X; simple_induction n n IHn; intro X.
+  - exact (pequiv_compose@{m m t m c}
+      (pequiv_pequiv_precompose@{m c} (pequiv_inverse pequiv_S0_Bool@{s m m}))
+      (pmap_from_bool@{t m m m m} X)).
+  - refine (pequiv_compose@{m t t m c} _
+      (pequiv_inverse (unfold_iterated_loops'@{c t} n X))).
+    refine (pequiv_compose@{m m t m c} _ (IHn (loops X))).
+    (* The adjunction uses the suspension at level [m], so first precompose with the equivalence to the suspension at level [s]. *)
+    refine (pequiv_compose@{m m m m c} (pequiv_pequiv_precompose@{m c} _)
+      (loop_susp_adjoint@{c m} (psphere n) X)).
+    snapply Build_pEquiv'.
+    + refine (equiv_adjointify (functor_susp idmap)
+        (functor_susp idmap) _ _);
+        intro x; exact ((functor_susp_compose idmap idmap x)^
+          @ functor_susp_idmap x).
+    + reflexivity.
 Defined.
