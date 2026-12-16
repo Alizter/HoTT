@@ -25,7 +25,8 @@ Proof.
   issig.
 Defined.
 
-Definition relequiv_of_equiv {A B} (e : A <~> B) : RelEquiv A B.
+Definition relequiv_of_equiv {A B} (e : Equiv@{a b} A B)
+  : RelEquiv@{a b r f g} A B.
 Proof.
   exact {| equiv_rel a b := e a = b |}.
   (** The rest is found by typeclass inference! *)
@@ -58,7 +59,7 @@ Definition reinv_V {A B} (e : RelEquiv A B)
   := 1.
 
 (** TODO: Is there a definition of this that makes [inverse_relequiv (relequiv_idmap A)] be [relequiv_idmap A], judgmentally? *)
-Definition relequiv_idmap A : RelEquiv A A
+Definition relequiv_idmap A : RelEquiv@{a a r f g} A A
   := {| equiv_rel a b := a = b |}.
 
 (** TODO: Define composition; we probably need truncation to do this? *)
