@@ -312,17 +312,16 @@ Section UniverseStructure.
   Defined.
 
   (** The propositional truncation of algebraic injectivity implies injectivity. *)
-  Definition inj_merely_alg_inj@{T | uvw < T}
+  Definition inj_merely_alg_inj@{t | u < t, v < t, uv <= t, w <= t}
     `{Funext} {D : Type@{w}}
-    (mDai : merely@{T} (IsAlgebraicInjectiveType@{u v w uv uw vw} D))
-    : ((IsInjectiveType@{u v w uv uw vw uvw} D) : Type@{T}).
+    (mDai : merely@{t} (IsAlgebraicInjectiveType@{u v w uv uw vw} D))
+    : IsInjectiveType@{u v w uv uw vw uvw} D.
   Proof.
+    intros X Y j isem f.
     revert mDai.
-    napply Trunc_rec@{T T}. (* Manually stripping truncations so as to control universe variables. *)
-    - repeat (napply istrunc_forall@{T T T}; intro).
-      apply istrunc_truncation.
-    - intro Dai.
-      exact (inj_alg_inj@{} D Dai).
+    rapply Trunc_rec@{uvw t}.
+    intro Dai.
+    exact (inj_alg_inj@{} D Dai X Y j isem f).
   Defined.
 
   (** A retract of an injective type is injective. *)
