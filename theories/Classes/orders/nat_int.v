@@ -20,7 +20,7 @@ In particular, we show that given another non trivial pseudo semiring order
 the rationals or the reals), any morphism to it is an order embedding.
 *)
 Lemma to_semiring_nonneg `{FullPseudoSemiRingOrder N}
-  `{!NaturalsToSemiRing N} `{!Naturals N} `{FullPseudoSemiRingOrder R}
+  `{!NaturalsToSemiRing@{a t} N} `{!Naturals N} `{FullPseudoSemiRingOrder R}
   `{!IsSemiCRing R}
   `{!IsSemiRingPreserving (f : N -> R)} n : 0 ≤ f n.
 Proof.

@@ -14,21 +14,21 @@ Require Export
 Import NatPair.Instances.
 Generalizable Variables N Z R f.
 
-Section integers.
-Context `{Funext} `{Univalence}.
-Context `{Integers Z} `{!TrivialApart Z}.
-
-(* Add Ring Z : (rings.stdlib_ring_theory Z). *)
-(* Add Ring nat : (rings.stdlib_semiring_theory nat). *)
-
-Lemma induction
-  (P: Z -> Type):
+Lemma induction `{Funext} `{Univalence}
+  `{Integers@{h k p q l r a t} Z} (P: Z -> Type):
   P 0 -> (forall n, 0 ≤ n -> P n -> P (1 + n)) -> (forall n, n ≤ 0 -> P n -> P (n - 1)) ->
   forall n, P n.
 Proof.
 intros P0 Psuc1 Psuc2 n.
-destruct (int_abs_sig Z nat n) as [[a A]|[a A]].
-- rewrite <-A. clear A. revert a.
+(* Take the absolute value in the concrete model at the initiality target. *)
+assert (I : IsSemiRingPreserving@{a t} (@id Z)) by (repeat split; reflexivity).
+pose (M := NatPair.Z@{t t} nat).
+pose proof (to_ring_unique_alt
+  (integers_to_ring@{t t} M Z ∘ integers_to_ring@{a t} Z M) id n) as E.
+change (P (id n)). rewrite <- E. clear E. unfold Compose.
+destruct (int_abs_sig M nat (integers_to_ring Z M n)) as [[a A]|[a A]].
+- rewrite <-A, (naturals.to_semiring_twice _ _ (naturals_to_semiring nat Z)).
+  clear A. revert a.
   apply naturals.induction.
   + rewrite rings.preserves_0. trivial.
   + intros m E.
@@ -36,7 +36,9 @@ destruct (int_abs_sig Z nat n) as [[a A]|[a A]].
     apply Psuc1.
     * apply to_semiring_nonneg.
     * trivial.
-- rewrite <-(negate_involutive n), <-A.
+- rewrite <-(negate_involutive (integers_to_ring Z M n)), <-A.
+  rewrite preserves_negate,
+    (naturals.to_semiring_twice _ _ (naturals_to_semiring nat Z)).
   clear A. revert a. apply naturals.induction.
   + rewrite rings.preserves_0, rings.negate_0. trivial.
   + intros m E.
@@ -46,6 +48,13 @@ destruct (int_abs_sig Z nat n) as [[a A]|[a A]].
     * apply naturals.negate_to_ring_nonpos.
     * trivial.
 Qed.
+
+Section integers.
+Context `{Funext} `{Univalence}.
+Context `{Integers Z} `{!TrivialApart Z}.
+
+(* Add Ring Z : (rings.stdlib_ring_theory Z). *)
+(* Add Ring nat : (rings.stdlib_semiring_theory nat). *)
 
 Lemma induction_nonneg
   (P: Z -> Type):
