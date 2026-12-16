@@ -11,10 +11,11 @@ Local Open Scope mc_mult_scope.
 
 (** Coequalizers of group homomorphisms *)
 
-Definition GroupCoeq {A B : Group} (f g : A $-> B) : Group.
+Definition GroupCoeq@{i u | i < u} {A B : Group@{i}} (f g : A $-> B)
+  : Group@{i}.
 Proof.
-  napply (@AmalgamatedFreeProduct (FreeProduct A A) A B).
-  - exact (FreeProduct_rec (Id _) (Id _)).
+  napply (@AmalgamatedFreeProduct (FreeProduct@{i i i i i} A A) A B).
+  - exact (FreeProduct_rec (Id A) (Id A)).
   - exact (FreeProduct_rec f g).
 Defined.
 
@@ -38,7 +39,9 @@ Definition groupcoeq_rec {A B C : Group} (f g : A $-> B)
   : GroupCoeq f g $-> C.
 Proof.
   rapply (AmalgamatedFreeProduct_rec C (h $o f) h).
-  snapply freeproduct_ind_homotopy.
+  refine (@freeproduct_ind_homotopy A A C
+    ((h $o f) $o FreeProduct_rec (Id A) (Id A))
+    (h $o FreeProduct_rec f g) _ _).
   (** The goals generated are very simple, but we give explicit proofs with wild cat terms to stop Coq from unfolding terms when checking the proof. Note that the category of groups is definitionally associative. *)
   - refine (cat_assoc _ _ _ $@ _ $@ cat_assoc_opp _ _ _).
     exact ((_ $@L freeproduct_rec_beta_inl _ _) $@ cat_idr _

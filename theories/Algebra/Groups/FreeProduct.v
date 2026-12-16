@@ -604,9 +604,9 @@ Section RecInd.
   Qed.
 
   Definition AmalgamatedFreeProduct_rec (X : Group)
-    (h : H $-> X) (k : K $-> X)
-    (p : h $o f $== k $o g)
-    : AmalgamatedFreeProduct f g $-> X.
+    (h : GroupHomomorphism H X) (k : GroupHomomorphism K X)
+    (p : h o f == k o g)
+    : GroupHomomorphism (AmalgamatedFreeProduct f g) X.
   Proof.
     snapply Build_GroupHomomorphism.
     1: srapply (AmalgamatedFreeProduct_rec' X h k p).
@@ -751,22 +751,26 @@ Definition equiv_freeproduct_ind_homotopy {Funext : Funext} {G H K : Group}
     <~> f $== f'
   := equiv_amalgamatedfreeproduct_ind_homotopy _ _.
 
-Definition FreeProduct_rec {G H K : Group} (f : G $-> K) (g : H $-> K)
-  : FreeProduct G H $-> K.
+Definition FreeProduct_rec {G H K : Group}
+  (f : GroupHomomorphism G K) (g : GroupHomomorphism H K)
+  : GroupHomomorphism (FreeProduct G H) K.
 Proof.
   srapply (AmalgamatedFreeProduct_rec _ f g).
   intros [].
   exact (grp_homo_unit f @ (grp_homo_unit g)^).
 Defined.
 
-Definition freeproduct_rec_beta_inl {G H K : Group}
+(** The heterogeneous recursor does not determine the category for [$o], so we specify [Group] explicitly in the categorical beta rules. *)
+Definition freeproduct_rec_beta_inl@{u i | i < u} {G H K : Group@{i}}
   (f : G $-> K) (g : H $-> K)
-  : FreeProduct_rec f g $o freeproduct_inl $== f
+  : cat_comp (A:=Group@{i}) (FreeProduct_rec@{i i i i i i i} f g)
+      freeproduct_inl $== f
   := fun x => right_identity (f x).
 
-Definition freeproduct_rec_beta_inr {G H K : Group}
+Definition freeproduct_rec_beta_inr@{u i | i < u} {G H K : Group@{i}}
   (f : G $-> K) (g : H $-> K)
-  : FreeProduct_rec f g $o freeproduct_inr $== g
+  : cat_comp (A:=Group@{i}) (FreeProduct_rec@{i i i i i i i} f g)
+      freeproduct_inr $== g
   := fun x => right_identity (g x).
 
 Definition equiv_freeproduct_rec `{funext : Funext} (G H K : Group)
