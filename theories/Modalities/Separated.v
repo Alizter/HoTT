@@ -47,8 +47,8 @@ Proof.
   exact (functor_susp (f i)).
 Defined.
 
-Instance isaccrsu_sep (O : Subuniverse) `{IsAccRSU O}
-  : IsAccRSU (Sep O).
+Instance isaccrsu_sep (O : Subuniverse) `{IsAccRSU@{a i} O}
+  : IsAccRSU@{a i} (Sep O).
 Proof.
   exists (susp_localgen (acc_lgen O)).
   intros A; split; intros A_inO.
@@ -74,8 +74,8 @@ Proof.
   exact (Susp (S i)).
 Defined.
 
-Instance isaccmodality_sep (O : Subuniverse) `{IsAccModality O}
-  : IsAccModality (Sep O).
+Instance isaccmodality_sep (O : Subuniverse) `{IsAccModality@{a i} O}
+  : IsAccModality@{a i} (Sep O).
 Proof.
   exists (susp_nullgen (acc_ngen O)).
   intros A; split; intros A_inO.
