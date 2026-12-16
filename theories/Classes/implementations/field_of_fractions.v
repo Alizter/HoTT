@@ -380,8 +380,8 @@ refine (F_rec (fun x => ' (Frac.dec_rec _ x)) _).
 intros. apply path. apply Frac.dec_recip_respect;trivial.
 Defined.
 
-Definition classes_eq_related@{} : forall q r, ' q = ' r -> equiv q r
-  := related_quotient_paths@{UR UR UR Ularge} equiv.
+Definition classes_eq_related@{h} : forall q r, ' q = ' r -> equiv q r
+  := related_quotient_paths@{UR UR UR h} equiv.
 
 Lemma class_neq@{} : forall q r, ~ (equiv q r) -> ' q <> ' r.
 Proof.
@@ -431,7 +431,7 @@ split;try apply _.
   apply mult_comm.
 Qed.
 
-Lemma dec_class@{} : forall q r, Decidable (class q = class r).
+Lemma dec_class : forall q r, Decidable (class q = class r).
 Proof.
 intros q r.
 destruct (dec (equiv q r)) as [E|E].
