@@ -281,6 +281,11 @@ Defined.
 
 (** ** Functoriality of abstract colimits *)
 
+(** A cocone's apex can be viewed in another universe, even though the cocone record is invariant. *)
+Local Definition reindex_cocone {G : Graph} {D : Diagram G} {X : Type@{x}}
+  (C : Cocone@{u d i j} D X) : Cocone@{v d i j} D X
+  := Build_Cocone@{v d i j} (legs C) (legs_comm C).
+
 Section FunctorialityColimit.
 
   Context `{Funext} {G : Graph}.
@@ -307,7 +312,9 @@ Section FunctorialityColimit.
   (** A diagram map [m : D1 => D2] induces a map between any two colimits of [D1] and [D2]. *)
   Definition functor_colimit {D1 D2 : Diagram G} (m : DiagramMap D1 D2)
     {Q1 Q2} (HQ1 : IsColimit D1 Q1) (HQ2 : IsColimit D2 Q2)
-    : Q1 -> Q2 := cocone_postcompose_inv HQ1 (cocone_precompose m HQ2).
+    : Q1 -> Q2
+    := cocone_postcompose_inv HQ1
+         (reindex_cocone@{y y _ _ _ t} (cocone_precompose m HQ2)).
 
   (** And this map commutes with diagram map. *)
   Definition functor_colimit_commute {D1 D2 : Diagram G}
@@ -356,6 +363,28 @@ Section FunctorialityColimit.
 
   (** ** Colimits of equivalent diagrams *)
 
+  (** To compare the composite with the identity, we test both universal properties at [Q1]. The cocones live in different universes, so we reindex the second retraction to the test universe of [HQ1]. *)
+  Local Definition functor_colimit_inverse {D1 D2 : Diagram G}
+    (m : DiagramMap D1 D2) (n : DiagramMap D2 D1)
+    (p : diagram_comp n m = diagram_idmap D1)
+    {Q1 Q2} (HQ1 : IsColimit@{x _ _ _ f _ t} D1 Q1)
+    (HQ2 : IsColimit@{y _ _ _ g _ s} D2 Q2)
+    : functor_colimit n HQ2 HQ1 o functor_colimit m HQ1 HQ2 == idmap.
+  Proof.
+    apply ap10.
+    rapply (@equiv_inj _ _ _ (iscolimit_unicocone HQ1 Q1)).
+    rhs exact (cocone_postcompose_identity (reindex_cocone HQ1)).
+    lhs napply cocone_postcompose_comp.
+    unfold functor_colimit, cocone_postcompose_inv.
+    rewrite eisretr.
+    lhs napply (cocone_precompose_postcompose m _ (reindex_cocone HQ2)).
+    lhs napply (ap (cocone_precompose m) (ap reindex_cocone
+      (@eisretr _ _ _ (iscolimit_unicocone HQ2 Q1) _))).
+    lhs napply (cocone_precompose_comp n m Q1 (reindex_cocone HQ1)).
+    rewrite p.
+    apply cocone_precompose_identity.
+  Defined.
+
   (** Now we have that two equivalent diagrams have equivalent colimits. *)
 
   Context {D1 D2 : Diagram G} (m : D1 ~d~ D2) {Q1 Q2}
@@ -363,35 +392,13 @@ Section FunctorialityColimit.
 
   Definition functor_colimit_eissect
     : functor_colimit m HQ1 HQ2
-      o functor_colimit (diagram_equiv_inv m) HQ2 HQ1 == idmap.
-  Proof.
-    apply ap10.
-    srapply (equiv_inj (cocone_postcompose HQ2) _).
-    1: apply HQ2.
-    etransitivity.
-    2:symmetry; apply cocone_postcompose_identity.
-    etransitivity.
-    1: apply cocone_postcompose_comp.
-    rewrite eisretr, cocone_precompose_postcompose, eisretr.
-    rewrite cocone_precompose_comp, diagram_inv_is_section.
-    apply cocone_precompose_identity.
-  Defined.
+      o functor_colimit (diagram_equiv_inv m) HQ2 HQ1 == idmap
+    := functor_colimit_inverse _ _ (diagram_inv_is_section m) HQ2 HQ1.
 
   Definition functor_colimit_eisretr
     : functor_colimit (diagram_equiv_inv m) HQ2 HQ1
-      o functor_colimit m HQ1 HQ2 == idmap.
-  Proof.
-    apply ap10.
-    srapply (equiv_inj (cocone_postcompose HQ1) _).
-    1: apply HQ1.
-    etransitivity.
-    2:symmetry; apply cocone_postcompose_identity.
-    etransitivity.
-    1: apply cocone_postcompose_comp.
-    rewrite eisretr, cocone_precompose_postcompose, eisretr.
-    rewrite cocone_precompose_comp, diagram_inv_is_retraction.
-    apply cocone_precompose_identity.
-  Defined.
+      o functor_colimit m HQ1 HQ2 == idmap
+    := functor_colimit_inverse _ _ (diagram_inv_is_retraction m) HQ1 HQ2.
 
   #[export] Instance isequiv_functor_colimit
     : IsEquiv (functor_colimit m HQ1 HQ2)
@@ -406,11 +413,12 @@ End FunctorialityColimit.
 (** ** Unicity of colimits *)
 
 (** A particular case of the functoriality result is that all colimits of a diagram are equivalent (and hence equal in presence of univalence). *)
-Theorem colimit_unicity `{Funext} {G : Graph} {D : Diagram G} {Q1 Q2 : Type}
-  (HQ1 : IsColimit D Q1) (HQ2 : IsColimit D Q2)
+Theorem colimit_unicity `{Funext} {G : Graph} {D : Diagram G} {Q1 Q2}
+  (HQ1 : IsColimit@{x _ _ _ f c t} D Q1)
+  (HQ2 : IsColimit@{y _ _ _ g b s} D Q2)
   : Q1 <~> Q2.
 Proof.
-  srapply equiv_functor_colimit.
+  refine (equiv_functor_colimit _ HQ1 HQ2).
   srapply (Build_diagram_equiv (diagram_idmap D)).
 Defined.
 
