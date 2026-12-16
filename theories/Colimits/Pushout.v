@@ -703,7 +703,7 @@ Section Descent.
 
   (** Dependent descent data over [Pe] induces a dependent type family over [fam_podescent Pe]. *)
   Definition fam_podepdescent {Pe : poDescent f g} (Qe : poDepDescent Pe)
-    : forall (x : Pushout f g), (fam_podescent Pe x) -> Type.
+    : forall (x : Pushout f g), fam_podescent Pe x -> Type@{v}.
   Proof.
     snapply Pushout_ind.
     - exact (podd_faml Qe).
@@ -712,8 +712,8 @@ Section Descent.
       napply (moveR_transport_p _ (pglue a)).
       funext pf.
       rhs napply transport_arrow_toconst.
-      rhs nrefine (ap (podd_famr _ _) _).
-      + exact (path_universe (podd_e _ _ _)).
+      rhs nrefine (ap (fun z => (podd_famr Qe (g a) z : Type@{v})) _).
+      + exact (path_universe_uncurried@{v v w} (podd_e Qe a pf)).
       + lhs napply (ap (fun x => (transport _ x _)) (inv_V (pglue _))).
         exact (transport_fam_podescent_pglue _ _ _).
   Defined.
