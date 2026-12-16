@@ -73,7 +73,7 @@ Lemma equiv_functor_pathsplit (n : nat) {A B C D}
 : PathSplit n f <~> PathSplit n g.
 Proof.
   destruct n as [|n].
-  1:exact equiv_idmap.
+  1: exact (equiv_idmap@{Set} Unit).
   destruct n as [|n].
   - simpl.
     refine (_ *E equiv_contr_contr).
@@ -84,7 +84,7 @@ Proof.
     simpl; apply equiv_moveR_equiv_M.
   - refine (_ oE equiv_pathsplit_isequiv n f).
     refine ((equiv_pathsplit_isequiv n g)^-1 oE _).
-    apply equiv_iff_hprop; intros e.
+    refine (Build_Equiv _ _ _ (isequiv_iff_hprop _ _)); intros e.
     + exact (isequiv_commsq f g h k (fun a => (p a)^)).
     + exact (isequiv_commsq' f g h k p).
 Defined.
