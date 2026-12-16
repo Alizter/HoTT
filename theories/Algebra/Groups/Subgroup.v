@@ -243,10 +243,12 @@ Instance isembedding_subgroup_incl {G : Group} (H : Subgroup G)
   : IsEmbedding (subgroup_incl H)
   := fun _ => istrunc_equiv_istrunc _ (hfiber_fibration _ _).
 
-(** Restriction of a group homomorphism to a subgroup. *)
-Definition grp_homo_restr {G H : Group} (f : G $-> H) (K : Subgroup G)
-  : subgroup_group K $-> H
-  := f $o subgroup_incl _.
+(** Restriction of a group homomorphism to a subgroup. Since the source and target may live in different universes, use [grp_homo_compose (grp_homo_restr f K) g] rather than [grp_homo_restr f K $o g], even at equal levels. *)
+Definition grp_homo_restr {G H : Group} (f : GroupHomomorphism G H)
+  (K : Subgroup G) : GroupHomomorphism (subgroup_group K) H
+  := @Build_GroupHomomorphism (subgroup_group K) H (fun x => f x.1)
+       (* The leading [idpath] keeps this definitionally equal to [f $o subgroup_incl K] at equal levels. *)
+       (fun x y => idpath @ grp_homo_op f x.1 y.1).
 
 (** Corestriction of a group homomorphism to a subgroup. *)
 Definition subgroup_corec {G H : Group} {K : Subgroup H}
@@ -1150,7 +1152,7 @@ Defined.
 (** ** Image of a group homomorphism *)
 
 (** The image of a group homomorphism between groups is a subgroup. *)
-Definition grp_image {G H : Group} (f : G $-> H) : Subgroup H.
+Definition grp_image {G H : Group} (f : GroupHomomorphism G H) : Subgroup H.
 Proof.
   srapply (Build_Subgroup' (fun y => hexists (fun x => f x = y))); cbn beta.
   - apply tr.
@@ -1174,7 +1176,8 @@ Definition grp_homo_image_in {G H : Group} (f : G $-> H)
 (** ** Image of a group embedding *)
 
 (** When the homomorphism is an embedding, we don't need to truncate. *)
-Definition grp_image_embedding {G H : Group} (f : G $-> H) `{IsEmbedding f}
+Definition grp_image_embedding {G H : Group}
+  (f : GroupHomomorphism G H) `{IsEmbedding f}
   : Subgroup H.
 Proof.
   snapply (Build_Subgroup _ (hfiber f)).
@@ -1228,7 +1231,7 @@ Defined.
 (** Homotopic group homomorphisms have isomorphic images. *)
 
 Definition grp_image_factorization {G H K : Group} (u : G $-> H) (v : H $-> K)
-  : (v $o u) $== (grp_homo_restr v _) $o grp_homo_image_in u
+  : (v $o u) $== grp_homo_compose (grp_homo_restr v _) (grp_homo_image_in u)
   := fun x => idpath.
 
 Definition grp_image_homotopic_grp_homo
@@ -1266,7 +1269,7 @@ Defined.
 (** ** Image of a subgroup under a group homomorphism *)
 
 (** The image of a subgroup under group homomorphism. *) 
-Definition subgroup_image {G H : Group} (f : G $-> H)
+Definition subgroup_image {G H : Group} (f : GroupHomomorphism G H)
   : Subgroup G -> Subgroup H
   := fun K => grp_image (grp_homo_restr f K).
 
