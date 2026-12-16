@@ -209,7 +209,7 @@ End UniverseStructure.
 Definition resize_alg_inj
   @{u v w t ut uw vw tw uvt utw
   | u <= ut, u <= uw, v <= vw, v <= uvt, w <= uw, w <= vw, w <= tw,
-    t <= ut, t <= tw, ut <= uvt, ut <= utw, uw <= utw, tw <= utw}
+    w <= utw, t <= ut, t <= tw, ut <= uvt, ut <= utw}
   {D : Type@{w}} (Dai : IsAlgebraicInjectiveType@{ut v w uvt utw vw} D)
   : IsAlgebraicInjectiveType@{u t w ut uw tw} D.
 Proof.
