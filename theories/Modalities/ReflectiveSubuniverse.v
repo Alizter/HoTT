@@ -1467,10 +1467,10 @@ Section ConnectedTypes.
   Defined.
 
   Definition ooextendable_const_isconnected_inO
-             (A : Type@{i}) `{IsConnected@{i} O A}
-             (C : Type@{j}) `{In O C}
+             (A : Type) `{IsConnected O A}
+             (C : Type) `{In O C}
   : ooExtendableAlong (const_tt A) (fun _ => C)
-    := fun n => extendable_const_isconnected_inO n A C.
+    := fun n => extendable_const_isconnected_inO@{_ _ m m _ m} n A C.
 
   Definition isequiv_const_isconnected_inO `{Funext}
              {A : Type} `{IsConnected O A} (C : Type) `{In O C}
