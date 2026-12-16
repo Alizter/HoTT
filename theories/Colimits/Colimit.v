@@ -27,11 +27,16 @@ Arguments Build_IsColimit {G D Q} C H : rename.
 Arguments iscolimit_cocone {G D Q} C : rename.
 Arguments iscolimit_unicocone {G D Q} H : rename.
 
+(** A cocone can be viewed in any universe containing its apex, in particular the test universe of a universal cocone. *)
+Local Definition change_cocone_universe {G : Graph} {D : Diagram G}
+  {X : Type@{x}} (C : Cocone@{u d i j} D X) : Cocone@{v d i j} D X
+  := Build_Cocone@{v d i j} (legs C) (legs_comm C).
+
 (** [cocone_postcompose_inv] is defined for convenience: it is only the inverse of [cocone_postcompose]. It allows to recover the map [h] from a cocone [C']. *)
 
 Definition cocone_postcompose_inv `{D: Diagram G} {Q X}
-  (H : IsColimit D Q) (C' : Cocone D X) : Q -> X
-  := @equiv_inv _ _ _ (iscolimit_unicocone H X) C'.
+  (H : IsColimit@{_ _ _ _ _ _ t} D Q) (C' : Cocone D X) : Q -> X
+  := @equiv_inv _ _ _ (iscolimit_unicocone H X) (change_cocone_universe C').
 
 (** ** Existence of colimits *)
 
@@ -304,23 +309,26 @@ Section FunctorialityColimit.
     apply cocone_postcompose_equiv_universality, HQ.
   Defined.
 
-  (** A diagram map [m : D1 => D2] induces a map between any two colimits of [D1] and [D2]. *)
+  (** A diagram map [m : D1 => D2] induces a map between any two colimits of [D1] and [D2]. We name the test universe of [HQ1] to keep Rocq from minimizing it to the universe of [Q2]. *)
   Definition functor_colimit {D1 D2 : Diagram G} (m : DiagramMap D1 D2)
-    {Q1 Q2} (HQ1 : IsColimit D1 Q1) (HQ2 : IsColimit D2 Q2)
+    {Q1 Q2} (HQ1 : IsColimit@{_ _ _ _ _ _ t} D1 Q1) (HQ2 : IsColimit D2 Q2)
     : Q1 -> Q2 := cocone_postcompose_inv HQ1 (cocone_precompose m HQ2).
 
   (** And this map commutes with diagram map. *)
   Definition functor_colimit_commute {D1 D2 : Diagram G}
     (m : DiagramMap D1 D2) {Q1 Q2}
-    (HQ1 : IsColimit D1 Q1) (HQ2: IsColimit D2 Q2)
+    (HQ1 : IsColimit@{_ _ _ _ _ _ t} D1 Q1) (HQ2: IsColimit D2 Q2)
     : cocone_precompose m HQ2
       = cocone_postcompose HQ1 (functor_colimit m HQ1 HQ2)
-    := (eisretr (cocone_postcompose HQ1) _)^.
+    := (ap@{c c} change_cocone_universe
+         (@eisretr _ _ _ (iscolimit_unicocone HQ1 Q2)
+           (change_cocone_universe (cocone_precompose m HQ2))))^.
 
   (** Additional coherence with postcompose and precompose. *)
   Definition cocone_precompose_postcompose_comp {D1 D2 : Diagram G}
-    (m : DiagramMap D1 D2) {Q1 Q2 : Type} (HQ1 : IsColimit D1 Q1)
-    (HQ2 : IsColimit D2 Q2) {T : Type} (t : Q2 -> T)
+    (m : DiagramMap D1 D2) {Q1 Q2 : Type}
+    (HQ1 : IsColimit@{_ _ _ _ _ _ t1} D1 Q1) (HQ2 : IsColimit D2 Q2)
+    {T : Type} (t : Q2 -> T)
     : cocone_postcompose HQ1 (t o functor_colimit m HQ1 HQ2)
       = cocone_precompose m (cocone_postcompose HQ2 t).
     Proof.
@@ -333,8 +341,8 @@ Section FunctorialityColimit.
   (** In order to show that colimits are functorial, we show that this is true after precomposing with the cocone. *)
   Definition postcompose_functor_colimit_compose {D1 D2 D3 : Diagram G}
     (m : DiagramMap D1 D2) (n : DiagramMap D2 D3)
-    {Q1 Q2 Q3} (HQ1 : IsColimit D1 Q1) (HQ2 : IsColimit D2 Q2)
-    (HQ3 : IsColimit D3 Q3)
+    {Q1 Q2 Q3} (HQ1 : IsColimit@{_ _ _ _ _ _ t1} D1 Q1)
+    (HQ2 : IsColimit@{_ _ _ _ _ _ t2} D2 Q2) (HQ3 : IsColimit D3 Q3)
     : cocone_postcompose HQ1 (functor_colimit n HQ2 HQ3 o functor_colimit m HQ1 HQ2)
       = cocone_postcompose HQ1 (functor_colimit (diagram_comp n m) HQ1 HQ3).
   Proof.
@@ -346,13 +354,14 @@ Section FunctorialityColimit.
 
   Definition functor_colimit_compose {D1 D2 D3 : Diagram G}
     (m : DiagramMap D1 D2) (n : DiagramMap D2 D3)
-    {Q1 Q2 Q3} (HQ1 : IsColimit D1 Q1) (HQ2 : IsColimit D2 Q2)
-    (HQ3 : IsColimit D3 Q3)
+    {Q1 Q2 Q3} (HQ1 : IsColimit@{_ _ _ _ _ _ t1} D1 Q1)
+    (HQ2 : IsColimit@{_ _ _ _ _ _ t2} D2 Q2) (HQ3 : IsColimit D3 Q3)
     : functor_colimit n HQ2 HQ3 o functor_colimit m HQ1 HQ2
       = functor_colimit (diagram_comp n m) HQ1 HQ3
     := @equiv_inj _ _
       (cocone_postcompose HQ1) (iscolimit_unicocone HQ1 Q3) _ _
-      (postcompose_functor_colimit_compose m n HQ1 HQ2 HQ3).
+      (ap@{c c} change_cocone_universe
+        (postcompose_functor_colimit_compose m n HQ1 HQ2 HQ3)).
 
   (** ** Colimits of equivalent diagrams *)
 
