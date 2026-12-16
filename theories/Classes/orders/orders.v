@@ -443,11 +443,12 @@ Section dec_strict_setoid_order.
   - intros x y Exy z.
     destruct (trichotomy (<) x z) as [? | [Exz | Exz]];apply tr; try auto.
     right. rewrite <-Exz. assumption.
-  - intros x y. transitivity (x <> y);[split;apply trivial_apart|].
-    split.
-    + destruct (trichotomy (<) x y) as [?|[?|?]]; auto.
-      intros E;contradiction E.
-    + intros [?|?];[apply lt_ne|apply lt_ne_flip];trivial.
+  - intros x y. split.
+    + intros E. apply trivial_apart in E.
+      destruct (trichotomy (<) x y) as [?|[?|?]]; auto.
+      contradiction E.
+    + intros E. apply trivial_apart.
+      destruct E; [apply lt_ne | apply lt_ne_flip]; assumption.
   Qed.
 End dec_strict_setoid_order.
 
