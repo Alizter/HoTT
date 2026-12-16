@@ -1,6 +1,6 @@
 From HoTT Require Import Basics Types.
 Require Import HFiber Limits.Pullback.
-Require Import Colimits.Pushout Colimits.Colimit Colimits.Colimit_Sigma Colimits.Sequential.
+Require Import Colimits.Coeq Colimits.Pushout Colimits.Colimit Colimits.Colimit_Sigma Colimits.Sequential.
 Require Import Homotopy.Join.Core Metatheory.PropTrunc.
 Require Import Truncations.Core Universes.Smallness.
 
@@ -50,4 +50,38 @@ Proof.
   intro n; induction n as [ | n IHn].
   - exact s0.
   - exact (issmall_sigma_join _ _ ls s0 IHn).
+Defined.
+
+(** If the gluing type is small and the type of points is locally small, the coequalizer is locally small. *)
+Definition islocallysmall_coeq@{i j k u | i <= j, i < k, j <= k, j < u}
+  `{Univalence} {A B : Type@{j}} (f g : A -> B)
+  (sA : IsSmall@{i j} A) (lsB : IsLocallySmall@{i j k} 1 B)
+  : IsLocallySmall@{i j k} 1 (Coeq f g).
+Proof.
+  srapply Coeq_ind_hprop; intro x.
+  srapply Coeq_ind_hprop; intro y.
+  (* Restrict to the image containing both endpoints and all the gluing data. *)
+  pose (e := equiv_smalltype A).
+  pose (h := sum_rec@{i i j} B (sum_rec B (f o e) (g o e)) (Bool_rec B x y)).
+  pose (P := fun b => Trunc (-1) (hfiber h b)).
+  assert (pf : forall a, P (f a)).
+  { intro a; exact (tr (inl (inl (e^-1 a)); ap f (eisretr e a))). }
+  assert (pg : forall a, P (g a)).
+  { intro a; exact (tr (inl (inr (e^-1 a)); ap g (eisretr e a))). }
+  (* Membership descends since it holds at both ends of every gluing path. *)
+  pose (D := Build_cDescent B A f g P
+    (fun a => equiv_iff_hprop (fun _ => pg a) (fun _ => pf a))).
+  assert (hp : forall w, IsHProp (fam_cdescent D w)).
+  { srapply Coeq_ind_hprop; intro b; exact (istrunc_truncation _ _). }
+  (* Flattening now presents the subtype as a coequalizer of small types. *)
+  assert (s : IsSmall@{i j} (sig (fam_cdescent D))).
+  { snrefine (issmall_equiv_issmall (equiv_cd_flatten D)^-1 _).
+    apply issmall_coeq.
+    - apply sigma_closed_issmall; [ exact sA | ].
+      intro a; exact (issmall_contr _ (contr_inhabited_hprop _ (pf a))).
+    - exact (issmall_himage h lsB). }
+  pose (x' := flatten_cd D (a:=x) (tr (inr true; 1))).
+  pose (y' := flatten_cd D (a:=y) (tr (inr false; 1))).
+  exact (issmall_equiv_issmall (equiv_path_sigma_hprop (HP:=hp) x' y')^-1
+    (islocallysmall_issmall 1 _ s x' y')).
 Defined.
