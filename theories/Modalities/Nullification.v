@@ -80,8 +80,9 @@ Definition lift_accmodality@{a i j} (O : Subuniverse@{i}) `{IsAccModality@{a i} 
   : Modality@{j}
   := Nul@{a j} (acc_ngen O).
 
-Instance O_eq_lift_accmodality (O : Subuniverse@{i}) `{IsAccModality@{a i} O}
-  : O <=> lift_accmodality O.
-Proof.
-  split; intros A; apply inO_iff_isnull.
-Defined.
+Instance O_eq_lift_accmodality@{a i j k}
+  (O : Subuniverse@{i}) `{IsAccModality@{a i} O}
+  : O_eq@{i j k} O (lift_accmodality@{a i j} O)
+  := @O_eq_lift_accrsu O
+       (Build_IsAccRSU O (null_to_local_generators (acc_ngen O))
+          (fun X => inO_iff_isnull O X)).
