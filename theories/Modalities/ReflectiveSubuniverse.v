@@ -2080,7 +2080,7 @@ Class O_eq@{i1 i2 j} (O1 : Subuniverse@{i1}) (O2 : Subuniverse@{i2}) :=
 
 Infix "<=>" := O_eq : subuniverse_scope.
 
-Definition issig_O_eq O1 O2 : _ <~> O_eq O1 O2 := ltac:(issig).
+Definition issig_O_eq O1 O2 : _ <~> O_eq@{i1 i2 j} O1 O2 := ltac:(issig).
 
 Instance reflexive_O_eq : Reflexive O_eq | 10.
 Proof.
