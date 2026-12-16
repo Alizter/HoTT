@@ -14,8 +14,9 @@ Section hom_functor.
   Context `{Funext}.
   Variable C : PreCategory.
 
+  Universe s.
   Local Abbreviation obj_of c'c :=
-    (Build_HSet
+    (Build_TruncType@{s} 0
        (morphism
           C
           (fst (c'c : object (C^op * C)))
@@ -54,8 +55,8 @@ Section covariant_contravariant.
 
   (** ** Covariant hom functor [hom_C(A, ─) : C → set] *)
   Definition covariant_hom_functor (A : object C^op)
-    := Eval simpl in Functor.Prod.Core.induced_snd (hom_functor C) A.
+    := Eval simpl in Functor.Prod.Core.induced_snd (hom_functor@{_ _ s _} C) A.
   (** ** Contravariant hom functor [hom_C(─, A) : Cᵒᵖ → set] *)
   Definition contravariant_hom_functor (A : C)
-    := Eval simpl in Functor.Prod.Core.induced_fst (hom_functor C) A.
+    := Eval simpl in Functor.Prod.Core.induced_fst (hom_functor@{_ _ s _} C) A.
 End covariant_contravariant.
