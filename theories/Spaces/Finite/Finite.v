@@ -136,9 +136,10 @@ Defined.
 Instance finite_succ X `{Finite X} : Finite (X + Unit).
 Proof.
   refine (Build_Finite _ (fcard X).+1 _).
-  pose proof (merely_equiv_fin X).
+  assert (e := merely_equiv_fin X).
   strip_truncations; apply tr.
-  refine (_ +E 1); assumption.
+  (** Use [Fin] in [Type0] so that the witness universes of the two [Finite] instances are independent. *)
+  exact (equiv_functor_sum_r@{_ Set Set _ _} e).
 Defined.
 
 Definition fcard_succ X `{Finite X}
@@ -232,20 +233,19 @@ Defined.
 
 (** ** Constructions on finite sets *)
 
-(** Finite sets are closed under sums, products, function spaces, and equivalence spaces.  There are multiple choices we could make regarding how to prove these facts.  Since we know what the cardinalities ought to be in all cases (since we know how to add, multiply, exponentiate, and take factorials of natural numbers), we could specify those off the bat, and then reduce to the case of canonical finite sets.  However, it's more amusing to instead prove finiteness of these constructions by "finite-set induction", and then *deduce* that their cardinalities are given by the corresponding operations on natural numbers (because they satisfy the same recurrences). *)
+(** Finite sets are closed under sums, products, function spaces, and equivalence spaces.  There are multiple choices we could make regarding how to prove these facts.  Since we know what the cardinalities ought to be in all cases (since we know how to add, multiply, exponentiate, and take factorials of natural numbers), we could specify those off the bat, and then reduce to the case of canonical finite sets.  We do this for sums.  For the other constructions, it's more amusing to instead prove finiteness by "finite-set induction", and then *deduce* that their cardinalities are given by the corresponding operations on natural numbers (because they satisfy the same recurrences). *)
 
 (** *** Binary sums *)
 
 Instance finite_sum X Y `{Finite X} `{Finite Y}
 : Finite (X + Y).
 Proof.
-  assert (e := merely_equiv_fin Y).
-  strip_truncations.
-  refine (finite_equiv _ (functor_sum idmap e^-1) _).
-  generalize (fcard Y); intros n.
-  induction n as [|n IH].
-  - exact (finite_equiv _ (sum_empty_r X)^-1 _).
-  - exact (finite_equiv _ (equiv_sum_assoc X _ Unit) _).
+  refine (Build_Finite _ (fcard Y + fcard X) _).
+  assert (e := merely_equiv_fin X).
+  assert (f := merely_equiv_fin Y).
+  strip_truncations; apply tr.
+  refine (_ oE equiv_functor_sum'@{_ Set _ Set _ Set} e f).
+  apply equiv_sum_fin.
 Defined.
 
 (** Note that the cardinality function [fcard] actually computes.  The same will be true of all the other proofs in this section, though we don't always verify it. *)
@@ -255,19 +255,8 @@ Proof.
 Abort.
 
 Definition fcard_sum X Y `{Finite X} `{Finite Y}
-: fcard (X + Y) = (fcard X + fcard Y).
-Proof.
-  refine (_ @ nat_add_comm _ _).
-  assert (e := merely_equiv_fin Y).
-  strip_truncations.
-  refine (fcard_equiv' (1 +E e) @ _).
-  refine (_ @ ap (fun y => (y + fcard X)) (fcard_equiv e^-1)).
-  generalize (fcard Y); intros n.
-  induction n as [|n IH].
-  - exact (fcard_equiv (sum_empty_r X)^-1).
-  - refine (fcard_equiv (equiv_sum_assoc _ _ _)^-1 @ _).
-    exact (ap S IH).
-Defined.
+: fcard (X + Y) = (fcard X + fcard Y)
+  := nat_add_comm _ _.
 
 (** *** Binary products *)
 
