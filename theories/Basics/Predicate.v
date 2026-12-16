@@ -59,10 +59,11 @@ Definition pred_subset_moveL_equiv {A B : Type} {P : B -> Type} {Q : A -> Type}
   : (P o f^-1) ⊆ Q -> P ⊆ (Q o f)
   := pointwise_moveL_equiv _ f P Q.
 
+(** Give the arrow relation explicitly so that inferring it does not identify the universes of [P] and [Q]. *)
 Definition pred_subset_moveR_equiv {A B : Type} {P : B -> Type} {Q : A -> Type}
   (f : A <~> B)
   : P ⊆ (Q o f^-1) -> (P o f) ⊆ Q
-  := pointwise_moveR_equiv _ f P Q.
+  := pointwise_moveR_equiv (fun X Y : Type@{_} => X -> Y) f P Q.
 
 Section OperationsAndIdentities.
 
