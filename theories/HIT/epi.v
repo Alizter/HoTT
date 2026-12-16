@@ -53,9 +53,15 @@ Proof.
 Defined.
 
 Section cones.
-  Lemma isepi'_contr_cone `{Funext} {A B : HSet} (f : A -> B) : isepi' f -> Contr (setcone f).
+  Lemma isepi'_contr_cone `{Funext} {A B : HSet} (f : A -> B)
+    : isepi'@{_ _ t t t t} f -> Contr (setcone@{_ _ c} f).
   Proof.
     intros hepi.
+    (** It suffices to contract the cone in the universe of the test sets. *)
+    snapply (contr_equiv' (setcone@{_ _ t} f)).
+    { unfold setcone. apply Trunc_functor_equiv.
+      refine (equiv_pushout (equiv_idmap A) (equiv_idmap B)
+                (equiv_idmap Unit) _ _); intro; reflexivity. }
     apply (Build_Contr _ (setcone_point _)).
     pose (alpha1 := @pglue A B Unit f (const_tt _)).
     pose (tot:= { h : B -> setcone f & tr o push o inl o f = h o f }).
