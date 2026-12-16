@@ -307,14 +307,15 @@ Definition pClassifyingSpace_rec {G : Group} (P : pType) `{IsTrunc 1 P}
   := Build_pMap (ClassifyingSpace_rec P (point P) bloop' bloop_pp') idpath.
 
 (** And this is one of the standard facts about adjoint functors: [(R h') o eta = h], where [h : G -> R P], [h' : L G -> P] is the adjunct, and eta ([bloop]) is the unit. *)
-Definition pClassifyingSpace_rec_beta_bloop {G : Group} (P : pType)
-  `{IsTrunc 1 P} (bloop' : G -> loops P)
+Definition pClassifyingSpace_rec_beta_bloop@{i j k u | i <= k, j <= k, k < u}
+  {G : Group@{i}} (P : pType@{j}) `{IsTrunc 1 P} (bloop' : G -> loops P)
   (bloop_pp' : forall x y : G, bloop' (x * y) = bloop' x @ bloop' y)
-  : fmap loops (pClassifyingSpace_rec P bloop' bloop_pp') o bloop == bloop'.
+  : fmap@{u u k k} loops (pClassifyingSpace_rec P bloop' bloop_pp')
+      o bloop@{i} == bloop'.
 Proof.
   intro x; simpl.
   refine (concat_1p _ @ concat_p1 _ @ _).
-  apply ClassifyingSpace_rec_beta_bloop.
+  apply ClassifyingSpace_rec_beta_bloop@{i j}.
 Defined.
 
 (** Here we prove that [BG] is a delooping of [G], i.e. that [loops BG <~> G]. *)
