@@ -1,5 +1,6 @@
 From HoTT Require Import Basics Types.
 Require Import WildCat.Core WildCat.Square WildCat.Equiv Truncations.Core.
+Require Import Colimits.Quotient.
 Require Import Groups.Group Groups.QuotientGroup AbelianGroup AbHom.
 
 Local Open Scope mc_add_scope.
@@ -25,25 +26,29 @@ Proof.
 Defined.
 
 Definition ab_coeq_rec {A B : AbGroup} {f g : A $-> B}
-  {C : AbGroup} (i : B $-> C) (p : i $o f $== i $o g)
-  : ab_coeq f g $-> C.
+  {C : AbGroup} (i : GroupHomomorphism B C) (p : i o f == i o g)
+  : GroupHomomorphism (ab_coeq f g) C.
 Proof.
-  snapply (grp_quotient_rec _ _ i).
-  cbn.
-  intros b H.
-  strip_truncations.
-  destruct H as [a q].
-  destruct q; simpl.
-  lhs napply grp_homo_op.
-  lhs napply (ap (+ _)).
-  1: apply grp_homo_inv.
-  apply grp_moveL_M1^-1.
-  exact (p a)^.
+  snapply Build_GroupHomomorphism.
+  - srapply Quotient_rec.
+    1: exact i.
+    cbn; intros x y H.
+    strip_truncations.
+    destruct H as [a q].
+    apply grp_moveR_M1.
+    rhs_V napply (ap (+ i y) (grp_homo_inv i x)).
+    rhs_V napply grp_homo_op.
+    rhs_V napply (ap i q).
+    rhs napply grp_homo_op.
+    rhs napply (ap (+ _) (grp_homo_inv i _)).
+    exact (grp_moveR_M1^-1 (p a)).
+  - srapply Quotient_ind2_hprop.
+    intros x y; apply grp_homo_op.
 Defined.
 
 Definition ab_coeq_rec_beta_in {A B : AbGroup} {f g : A $-> B}
-  {C : AbGroup} (i : B $-> C) (p : i $o f $== i $o g)
-  : ab_coeq_rec i p $o ab_coeq_in $== i
+  {C : AbGroup} (i : GroupHomomorphism B C) (p : i o f == i o g)
+  : ab_coeq_rec i p o ab_coeq_in == i
   := fun _ => idpath.
 
 Definition ab_coeq_ind_hprop {A B f g} (P : @ab_coeq A B f g -> Type)
@@ -70,10 +75,8 @@ Definition functor_ab_coeq {A B : AbGroup} {f g : A $-> B} {A' B' : AbGroup} {f'
 Proof.
   snapply ab_coeq_rec.
   1: exact (ab_coeq_in $o b).
-  refine (cat_assoc _ _ _ $@ _ $@ cat_assoc_opp _ _ _).
-  refine ((_ $@L p^$) $@ _ $@ (_ $@L q)).
-  refine (cat_assoc_opp _ _ _ $@ (_ $@R a) $@ cat_assoc _ _ _).
-  exact ab_coeq_glue.
+  intro x.
+  exact (ap ab_coeq_in (p x)^ @ ab_coeq_glue (a x) @ ap ab_coeq_in (q x)).
 Defined.
 
 Definition functor2_ab_coeq {A B : AbGroup} {f g : A $-> B} {A' B' : AbGroup} {f' g' : A' $-> B'}
