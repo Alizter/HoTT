@@ -234,7 +234,7 @@ Proof.
 Defined.
 
 (** A type is collapsible if it admits a weakly constant endomap. *)
-Class Collapsible (A : Type) :=
+Cumulative Class Collapsible (A : Type) :=
   { collapse : A -> A ;
     wconst_collapse :: WeaklyConstant collapse
   }.
