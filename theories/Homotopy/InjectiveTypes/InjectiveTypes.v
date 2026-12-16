@@ -327,9 +327,9 @@ Section UniverseStructure.
 
   (** A retract of an injective type is injective. *)
   Definition inj_retract
-    @{w' uw' vw' uvw' T
-    | u <= uw', v <= vw', w' <= uw', w' <= vw', 
-    uv <= uvw', uw' <= uvw', vw' <= uvw', uvw < T, uvw' < T}
+    @{w' uw' vw' uvw'
+    | u <= uw', v <= vw', w' <= uw', w' <= vw',
+      uv <= uvw', uw' <= uvw', vw' <= uvw'}
     `{Funext} {D' : Type@{w'}} {D : Type@{w}} (r : D -> D') {s : D' -> D}
     (retr : r o s == idmap) (Di : IsInjectiveType@{u v w uv uw vw uvw} D)
     : IsInjectiveType@{u v w' uv uw' vw' uvw'} D'.
@@ -337,7 +337,7 @@ Section UniverseStructure.
     intros X Y j isem f.
     specialize (Di X Y j isem (s o f)).
     revert Di.
-    rapply Trunc_rec@{T T}.
+    rapply Trunc_rec@{uvw' uvw}.
     intros [g e].
     apply tr.
     snrefine (r o g; _).
