@@ -133,13 +133,13 @@ Defined.
 
 Definition lem_from_aut_type_unit_empty `{Univalence}
            (f : Type <~> Type) (eu : f Unit = Empty)
-  : ExcludedMiddle_type.
+  : ExcludedMiddle_type@{p}.
 Proof.
   apply DNE_to_LEM, DNE_from_allneg; intros P ?.
   exists (f P); split.
   - intros p.
     assert (Contr P) by (apply contr_inhabited_hprop; assumption).
-    assert (q : Unit = P)
+    assert (q : Unit = P :> Type@{p})
       by (apply path_universe_uncurried, equiv_contr_contr).
     destruct q.
     rewrite eu.
