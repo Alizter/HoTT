@@ -692,7 +692,8 @@ Proof.
       * exact (transport (fun w => w ∈ phi) p^ Hz).
 Qed.
 
-Lemma replacement : forall (r : V -> V) (x : V),
+(** Only the index type of the presentation of [x] needs to fit in the target hierarchy. *)
+Lemma replacement : forall (r : V@{h i} -> V@{k j}) (x : V),
   hexists (fun w => forall y, y ∈ w <-> hexists (fun z => z ∈ x * (r z = y))).
 Proof.
   intro r. refine (V_ind_hprop _ _ _).
