@@ -271,9 +271,11 @@ Section full_partial_order.
 
   Lemma lt_iff_le_ne `{!TrivialApart A} x y : x < y <-> x ≤ y /\ x <> y.
   Proof.
-   transitivity (x <= y /\ apart x y).
-   - apply lt_iff_le_apart.
-   - split;intros [E1 E2];split;trivial;apply trivial_apart;trivial.
+  split.
+  - intro E. destruct (fst (lt_iff_le_apart x y) E) as [le ap].
+    exact (le, fst (trivial_apart x y) ap).
+  - intros [le ne].
+    exact (snd (lt_iff_le_apart x y) (le, snd (trivial_apart x y) ne)).
   Qed.
 
   Lemma le_equiv_lt `{!TrivialApart A} `{forall x y : A, Decidable (x = y)} x y
@@ -307,7 +309,9 @@ Section full_partial_order.
   destruct (dec (x ≤ y));
   [destruct (dec (x = y))|].
   - right. apply eq_not_lt. assumption.
-  - left. apply lt_iff_le_ne. auto.
+  - left. apply lt_iff_le_apart. split.
+    + assumption.
+    + apply trivial_apart. assumption.
   - right. apply not_le_not_lt. assumption.
   Defined.
 End full_partial_order.
