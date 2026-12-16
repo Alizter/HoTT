@@ -628,9 +628,8 @@ Context `{Closeness A}.
   := fun e x y => close e (interval_proj a b x) (interval_proj a b y).
 Arguments Interval_close _ _ _ _ _ /.
 
-(* NB: for some reason this forces UALE <= UA *)
-Local Instance Interval_premetric@{i} `{!PreMetric@{UA i} A} a b
-  : PreMetric@{UA i} (Interval a b).
+Local Instance Interval_premetric@{i c} `{!PreMetric@{UA i} A} a b
+  : PreMetric@{c i} (Interval a b).
 Proof.
 split.
 - unfold close;simpl. apply _.
