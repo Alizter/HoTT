@@ -34,11 +34,11 @@ Definition Trm_rec_beta@{i j | } {A : Type@{i}}
   : Trm_rec@{i j} f o trm == f
   := fun _ => idpath.
 
-(** Because of the universe constraints, we can't make this into a functor on [Type@{i}].  We have a universe constraint [i' <= j] and [Trm@{i j} A] lands in [max(i,j+1)], which is strictly larger. *)
-Definition functor_Trm@{i j i' j' | i' <= j, j' < j} `{Funext}
+(** By precomposition we only need to eliminate into [P], not into the whole target truncation.  In particular, for fixed [j < i], [Trm@{i j}] is an endofunctor on [Type@{i}]. *)
+Definition functor_Trm@{i j i' j' | j' <= j}
   {A : Type@{i}} {A' : Type@{i'}} (f : A -> A')
   : Trm@{i j} A -> Trm@{i' j'} A'
-  := Trm_rec (trm o f).
+  := fun x P h g => x P h (g o f).
 
 (** We also record the dependent induction principle.  But it only computes propositionally. *)
 Definition Trm_ind@{i j k | i <= k, j < k} {A : Type@{i}} `{Funext}
