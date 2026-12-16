@@ -1,5 +1,5 @@
 Require Import
-  HoTT.Types.Bool
+  HoTT.Types.Bool HoTT.Types.Prod
   HoTT.Classes.theory.ua_homomorphism.
 
 Import algebra_notations ne_list.notations.
@@ -136,13 +136,62 @@ Section ump_prod_algebra.
   Defined.
 End ump_prod_algebra.
 
+(** To index algebras of different sizes by [Bool], we first raise their carriers to a common universe. The carriers are unchanged, but [Operation] must be rebuilt recursively at the new level. *)
+
+Section lift_algebra.
+  Universes a c s t.
+  Constraint a <= c.
+  Context {σ : Signature@{s t}} (A : Algebra@{a s t} σ).
+
+  Fixpoint lift_operation (w : SymbolType σ)
+    : Operation@{a s t a} A w → Operation@{c s t c} A w
+    := match w with
+       | [:_:] => idmap
+       | _ ::: g => λ f x, lift_operation g (f x)
+       end.
+
+  Definition lift_algebra : Algebra@{c s t} σ
+    := BuildAlgebra A (λ u, lift_operation (σ u) u.#A).
+
+  #[export] Instance trunc_lift_algebra {n : trunc_index}
+    `{!IsTruncAlgebra n A} : IsTruncAlgebra n lift_algebra.
+  Proof.
+    intro s. exact (trunc_carriers_algebra (A:=A) s).
+  Qed.
+
+  Definition hom_lift_algebra : Homomorphism A lift_algebra.
+  Proof.
+    nrefine (@BuildHomomorphism _ A lift_algebra (λ s x, x) _).
+    intro u. cbn. generalize u.#A. induction (σ u).
+    - reflexivity.
+    - intros f x. apply IHs.
+  Defined.
+
+  Definition hom_lower_algebra : Homomorphism lift_algebra A.
+  Proof.
+    nrefine (@BuildHomomorphism _ lift_algebra A (λ s x, x) _).
+    intro u. cbn. generalize u.#A. induction (σ u).
+    - reflexivity.
+    - intros f x. apply IHs.
+  Defined.
+
+  Definition equiv_hom_lift_algebra `{Funext} `{!IsHSetAlgebra A}
+    (C : Algebra σ) : Homomorphism C A <~> Homomorphism C lift_algebra.
+  Proof.
+    apply (equiv_adjointify (hom_compose hom_lift_algebra)
+                            (hom_compose hom_lower_algebra)).
+    - intro f. by apply path_hset_homomorphism.
+    - intro f. by apply path_hset_homomorphism.
+  Defined.
+End lift_algebra.
+
 (** Binary product algebra. *)
 
 Section bin_prod_algebra.
   Context `{Funext} {σ : Signature} (A B : Algebra σ).
 
   Definition bin_prod_algebras (b:Bool) : Algebra σ
-    := if b then B else A.
+    := if b then lift_algebra B else lift_algebra A.
 
   #[export] Instance trunc_bin_prod_algebras {n : trunc_index}
     `{!IsTruncAlgebra n A} `{!IsTruncAlgebra n B}
@@ -151,14 +200,16 @@ Section bin_prod_algebra.
     intros []; exact _.
   Qed.
 
-  Definition BinProdAlgebra : Algebra σ :=
-    ProdAlgebra Bool bin_prod_algebras.
+  Definition BinProdAlgebra : Algebra σ
+    := ProdAlgebra@{Set c _ _ c} Bool bin_prod_algebras.
 
   Definition fst_prod_algebra : Homomorphism BinProdAlgebra A
-    := hom_proj_prod_algebra Bool bin_prod_algebras false.
+    := hom_compose (hom_lower_algebra A)
+         (hom_proj_prod_algebra Bool bin_prod_algebras false).
 
   Definition snd_prod_algebra : Homomorphism BinProdAlgebra B
-    := hom_proj_prod_algebra Bool bin_prod_algebras true.
+    := hom_compose (hom_lower_algebra B)
+         (hom_proj_prod_algebra Bool bin_prod_algebras true).
 End bin_prod_algebra.
 
 Module prod_algebra_notations.
@@ -181,8 +232,9 @@ Section ump_bin_prod_algebra.
    : Homomorphism C A * Homomorphism C B <~> Homomorphism C (A × B).
   Proof.
     set (k := λ (b:Bool), Homomorphism C (bin_prod_algebras A B b)).
-    exact (equiv_compose
-            (ump_prod_algebra Bool (bin_prod_algebras A B) C)
-            (equiv_bool_forall_prod k)^-1).
+    refine (equiv_compose' (ump_prod_algebra Bool (bin_prod_algebras A B) C) _).
+    refine (equiv_compose' (equiv_bool_forall_prod k)^-1 _).
+    exact (equiv_functor_prod' (equiv_hom_lift_algebra A C)
+                              (equiv_hom_lift_algebra B C)).
   Defined.
 End ump_bin_prod_algebra.
