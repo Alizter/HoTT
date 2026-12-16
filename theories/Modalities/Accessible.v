@@ -184,8 +184,8 @@ Instance acc_rsu_modality (O : Modality) `{IsAccModality O}
      We do know, however, that if [f] is an [O]-connected map, then any [O]-modal type is null for its fibers (since they are [O]-connected types).  There is no *a priori* why all the maps we localize at should end up being connected for the modality; they will always be inverted, but not every inverted map is connected (unless the modality is lex).  But if [f : A -> B] is [O]-inverted, then the [O]-connected map [to O A] is (up to equivalence) the composite of [f] with the [O]-connected map [to O B].  Thus, if [X] is null for the fibers of [to O A] and [to O B], it will be [f]-local and hence [O]-modal, while all [O]-modal types will be null for these fibers since they are connected. *)
 
 (** We don't make this an [Instance] since it is rarely used, and would cause loops when combined with the previous one. *)
-Definition acc_modality_rsu (O : Modality) `{IsAccRSU O}
-  : IsAccModality O.
+Definition acc_modality_rsu (O : Modality@{i}) `{IsAccRSU@{a i} O}
+  : IsAccModality@{i i} O.
 Proof.
   unshelve econstructor.
   { refine (Build_NullGenerators
@@ -210,7 +210,9 @@ Proof.
                                                   o to O (lgen_domain (acc_lgen O) i)) _ _).
         1:apply to_O_natural.
         apply ooextendable_compose.
-        * apply ooextendable_equiv, O_inverts_generators.
+        * apply ooextendable_equiv, O_inverts_from_extendable.
+          intros Z Z_inO.
+          exact (fst (inO_iff_islocal O Z) Z_inO i 2).
         * apply ooextendable_isnull_fibers; intros x.
           exact (Xnull (inl (i;x))). }
 Defined.
