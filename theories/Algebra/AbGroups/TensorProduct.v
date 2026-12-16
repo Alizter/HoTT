@@ -773,7 +773,8 @@ Proof.
       snapply grp_homo_op.
     + intros x x'.
       rapply Abel_ind_hprop.
-      snapply (FreeGroup_ind_homotopy _ (f' := sgop_hom _ _)).
+      snapply (FreeGroup_ind_homotopy (f := FreeGroup_rec _)
+        (f' := sgop_hom _ _) _).
       intros y.
       lhs napply FreeGroup_rec_beta.
       lhs napply grp_homo_op.

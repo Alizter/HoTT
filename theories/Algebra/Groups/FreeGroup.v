@@ -303,7 +303,8 @@ Section Reduction.
   Defined.
 
   (** Given a group [G] we can construct a group homomorphism [FreeGroup A $-> G] if we have a map [A -> G]. *)
-  Definition FreeGroup_rec {G : Group} (s : A -> G) : FreeGroup $-> G.
+  Definition FreeGroup_rec {G : Group} (s : A -> G)
+    : GroupHomomorphism FreeGroup G.
   Proof.
     snapply Build_GroupHomomorphism.
     { rapply Trunc_rec.
@@ -359,9 +360,10 @@ Section Reduction.
         by apply Hop.
   Defined.
   
-  Definition FreeGroup_ind_homotopy {G : Group} {f f' : FreeGroup $-> G}
+  Definition FreeGroup_ind_homotopy {G : Group}
+    {f f' : GroupHomomorphism FreeGroup G}
     (H : forall x, f (freegroup_in x) = f' (freegroup_in x))
-    : f $== f'.
+    : f == f'.
   Proof.
     rapply FreeGroup_ind_hprop.
     - exact (concat (grp_homo_unit f) (grp_homo_unit f')^).
