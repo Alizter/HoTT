@@ -622,6 +622,17 @@ Proof.
   exact (Build_Fun01 (trijoinrecdata_fun g)).
 Defined.
 
+(** State the composition law separately so that the three types can lie in different universes. *)
+Definition trijoinrecdata_fun_compose {A B C P Q R : Type}
+  (g : P -> Q) (h : Q -> R) (f : TriJoinRecData A B C P)
+  : TriJoinRecPath (trijoinrecdata_fun (h o g) f)
+      (trijoinrecdata_fun h (trijoinrecdata_fun g f)).
+Proof.
+  bundle_trijoinrecpath; intros; cbn.
+  1, 2, 3: apply ap_compose.
+  by triangle_ind f a b c.
+Defined.
+
 (** [trijoinrecdata_0gpd A B C] is a 1-functor from [Type] to [ZeroGpd]. *)
 Instance is1functor_trijoinrecdata_0gpd (A B C : Type) : Is1Functor (trijoinrecdata_0gpd A B C).
 Proof.
@@ -639,10 +650,8 @@ Proof.
     1, 2, 3: apply ap_idmap.
     by triangle_ind f a b c.
   (* It respects composition. *)
-  - intros P Q R g1 g2 f; cbn.
-    bundle_trijoinrecpath; intros; cbn.
-    1, 2, 3: apply ap_compose.
-    by triangle_ind f a b c.
+  - intros P Q R g1 g2 f.
+    exact (trijoinrecdata_fun_compose g1 g2 f).
 Defined.
 
 Definition trijoinrecdata_0gpd_fun (A B C : Type) : Fun11 Type ZeroGpd
@@ -693,25 +702,31 @@ Proof.
   exact _.
 Defined.
 
-(** And that [trijoin_rec A B C] is natural.   The [$==] in the statement is just [==], but we use WildCat notation so that we can invert and compose these with WildCat notation. *)
-Definition trijoin_rec_nat (A B C : Type) {P Q : Type} (g : P -> Q)
-  (f : TriJoinRecData A B C P)
-  : trijoin_rec (trijoinrecdata_fun g f) $== g o trijoin_rec f.
-Proof.
-  exact (isnat (trijoin_rec_natequiv A B C) g f).
-Defined.
-
-(** It is also useful to record this. *)
+(** Prove the following laws directly so that the targets can lie in smaller universes than the triple join. We keep [$==] for use with WildCat notation, but apply the homotopies pointwise to avoid identifying universes. *)
 Definition issect_trijoin_rec_inv {A B C P : Type} (f : TriJoin A B C -> P)
   : trijoin_rec (trijoin_rec_inv f) $== f
-  := cate_issect (trijoin_rec_inv_natequiv A B C P) f.
+  := fun x => isinj_trijoin_rec_inv (g:=f)
+       (trijoin_rec_beta (trijoin_rec_inv f)) x.
 
 (** This comes up a lot as well, and if you inline the proof, you get an ugly goal. *)
 Definition moveR_trijoin_rec {A B C P : Type} {f : TriJoinRecData A B C P} {g : TriJoin A B C -> P}
   (p : f $== trijoin_rec_inv g)
   : trijoin_rec f == g.
 Proof.
-  exact (moveR_equiv_V_0gpd (trijoin_rec_inv_natequiv A B C P) p).
+  apply isinj_trijoin_rec_inv.
+  exact (trijoin_rec_beta f $@ p).
+Defined.
+
+(** Naturality of [trijoin_rec]. *)
+Definition trijoin_rec_nat (A B C : Type) {P Q : Type} (g : P -> Q)
+  (f : TriJoinRecData A B C P)
+  : trijoin_rec (trijoinrecdata_fun g f) $== g o trijoin_rec f.
+Proof.
+  intro x.
+  refine (moveR_trijoin_rec (g:=g o trijoin_rec f) _ x).
+  exact ((trijoinrecdata_fun_compose (trijoin_rec f) g
+            (trijoinrecdata_trijoin A B C)
+          $@ fmap (trijoinrecdata_fun g) (trijoin_rec_beta f))^$).
 Defined.
 
 (** * Functoriality of the triple join *)
