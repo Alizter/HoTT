@@ -22,13 +22,15 @@ Definition Smash@{u v w | u <= w, v <= w} (X : pType@{u}) (Y : pType@{v}) : pTyp
 
 Section Smash.
 
-  Context {X Y : pType}.
+  Universes u v w.
+  Constraint u <= w, v <= w.
+  Context {X : pType@{u}} {Y : pType@{v}}.
 
-  Definition sm (x : X) (y : Y) : Smash X Y := pushl (x, y).
+  Definition sm (x : X) (y : Y) : Smash@{u v w} X Y := pushl (x, y).
 
-  Definition auxl : Smash X Y := pushr false.
+  Definition auxl : Smash@{u v w} X Y := pushr false.
 
-  Definition auxr : Smash X Y := pushr true.
+  Definition auxr : Smash@{u v w} X Y := pushr true.
 
   Definition gluel (x : X) : sm x pt = auxl
     := pglue (f:=sum_to_prod X Y) (g:=sum_to_bool X Y) (inl x).
