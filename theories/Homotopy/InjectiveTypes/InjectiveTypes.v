@@ -358,7 +358,7 @@ Definition merely_retract_inj_embedding@{v w vw svw | v <= vw, w <= vw, vw < svw
 (** The power of an injective type is injective. *)
 Definition inj_arrow
   @{u v w t uv ut vt tw uvt utw vtw utvw
-  | u <= uv, v <= uv, u <= ut, t <= ut, v <= vt, t <= vt, t <= tw, w <= tw, uv <= uvt, ut <= uvt,
+  | u <= uv, v <= uv, u <= ut, t <= ut, v <= vt, t <= vt, t <= tw, w <= tw, uv <= utvw, ut <= uvt,
     vt <= uvt, ut <= utw, tw <= utw, vt <= vtw, tw <= vtw, uvt <= utvw, utw <= utvw, vtw <= utvw}
   `{Funext} {A : Type@{t}} (D : Type@{w})
   (Di : IsInjectiveType@{ut vt w uvt utw vtw utvw} D)
@@ -367,7 +367,7 @@ Proof.
   intros X Y j isem f.
   assert (embId : IsEmbedding (fun a : A => a)) by rapply istruncmap_mapinO_tr.
   pose proof (mD := Di (X * A) (Y * A) (functor_prod j equiv_idmap)
-    (istruncmap_functor_prod@{u v t t ut vt uvt uvt uv t} _ _ _) (uncurry f)).
+    (istruncmap_functor_prod@{u v t t ut vt uvt utvw uv t} _ _ _) (uncurry f)).
   revert mD.
   rapply Trunc_rec@{utvw utvw}.
   intros [g e].
