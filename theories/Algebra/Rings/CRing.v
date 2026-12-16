@@ -280,5 +280,5 @@ Definition cring_quotient (R : CRing) (I : Ideal R) : CRing
   := Build_CRing (QuotientRing R I) _.
 
 Definition cring_quotient_map {R : CRing} (I : Ideal R)
-  : R $-> cring_quotient R I
+  : RingHomomorphism R (cring_quotient R I)
   := rng_quotient_map I.

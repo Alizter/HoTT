@@ -91,7 +91,9 @@ Definition rng_quotient_map {R : Ring} (I : Ideal R)
   : RingHomomorphism R (R / I).
 Proof.
   snapply Build_RingHomomorphism'.
-  1: exact grp_quotient_map.
+  { snapply Build_GroupHomomorphism.
+    1: exact (class_of _).
+    intros ??; reflexivity. }
   repeat split.
 Defined.
 
@@ -124,12 +126,20 @@ Definition QuotientRing_ind2_hprop {R : Ring} {I : Ideal R} (P : R / I -> R / I 
   := Quotient_ind2_hprop _ P c.
 
 Definition QuotientRing_rec {R : Ring} {I : Ideal R} (S : Ring)
-  (f : R $-> S) (H : forall x, I x -> f x = 0) 
-  : R / I $-> S.
+  (f : RingHomomorphism R S) (H : forall x, I x -> f x = 0)
+  : RingHomomorphism (R / I) S.
 Proof.
   snapply Build_RingHomomorphism'.
-  - snapply (grp_quotient_rec _ _ f).
-    exact H.
+  - snapply Build_GroupHomomorphism.
+    + srapply Quotient_rec.
+      1: exact f.
+      intros x y h.
+      apply rng_moveR_M0.
+      rhs_V napply (ap (+ f y) (grp_homo_inv f x)).
+      rhs_V napply (grp_homo_op f).
+      exact (H _ h)^.
+    + srapply QuotientRing_ind2_hprop.
+      exact (grp_homo_op f).
   - split.
     + srapply QuotientRing_ind2_hprop.
       napply rng_homo_mult.
