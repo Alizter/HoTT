@@ -57,7 +57,7 @@ Corollary finite_equiv_equiv X Y
 : (X <~> Y) -> (Finite X <~> Finite Y).
 Proof.
   intros ?; apply equiv_iff_hprop; apply finite_equiv';
-    [ assumption | symmetry; assumption ].
+    [ assumption | apply equiv_inverse; assumption ].
 Defined.
 
 Definition fcard_equiv {X Y} (e : X -> Y) `{IsEquiv X Y e}
