@@ -115,7 +115,9 @@ Section locator.
     Definition locator_locator' : locator x -> locator' x.
     Proof.
       intros l.
-      refine (Build_locator' x (fun q r nu => Build_DHProp (Build_HProp (is_inl (l q r nu))) _) _ _).
+      refine (Build_locator' x (fun q r nu =>
+        Build_DHProp@{d} (Build_HProp (is_inl (l q r nu)))
+          (decidable_is_inl (l q r nu))) _ _).
       - intros q r nu. simpl. apply un_inl.
       - intros q r nu. simpl. destruct (l q r nu) as [ltqx|].
         + simpl; intros f; destruct (f tt).
@@ -137,7 +139,8 @@ Section locator.
 
     Coercion locator_locator' : locator >-> locator'.
 
-    Definition locator_locator'_locator (l : locator x) : locator'_locator (locator_locator' l) = l.
+    Definition locator_locator'_locator (l : locator x)
+      : locator'_locator (locator_locator'@{d} l) = l.
     Proof.
       apply path_forall; intros q.
       apply path_forall; intros r.
@@ -148,7 +151,7 @@ Section locator.
 
     Local Definition locsig : _ <~> locator' x := ltac:(issig).
 
-    Lemma locator'_locator_locator' (l' : locator' x)
+    Lemma locator'_locator_locator' (l' : locator'@{d} x)
       : locator_locator' (locator'_locator l') = l'.
     Proof.
       enough (p : locsig ^-1 (locator_locator' (locator'_locator l')) = locsig ^-1 l').
@@ -222,7 +225,8 @@ Section locator.
 
     Local Definition ltN1 (q : Q) : q - 1 < q := ltQnegQ q 1.
 
-    Local Definition P_lower (q : Q) : Type := locates_right l (ltN1 q).
+    Local Definition P_lower (q : Q) : Type
+      := locates_right (locator_locator'@{Set} l) (ltN1 q).
 
     Definition P_lower_prop {k} : IsHProp (P_lower k).
     Proof.
@@ -260,7 +264,8 @@ Section locator.
 
     Local Definition lt1N (r : Q) : r < r + 1 := ltQposQ r 1.
 
-    Local Definition P_upper (r : Q) : DHProp := locates_left l (lt1N r).
+    Local Definition P_upper (r : Q) : DHProp
+      := locates_left (locator_locator'@{Set} l) (lt1N r).
 
     Definition P_upper_prop {k} : IsHProp (P_upper k).
     Proof.
@@ -459,8 +464,8 @@ Section locator.
       match qeps' with
       | (q' , eps') =>
         (prod
-           (locates_left l (ltQnegQ q' eps'))
-           (locates_right m (ltQposQ q' eps')))
+           (locates_left (locator_locator'@{Set} l) (ltQnegQ q' eps'))
+           (locates_right (locator_locator'@{Set} m) (ltQposQ q' eps')))
       end.
 
     Local Definition P_isHProp qeps' : IsHProp (P qeps').
