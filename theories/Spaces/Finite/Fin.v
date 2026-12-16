@@ -124,6 +124,14 @@ Defined.
 Definition path_nat_fin_last {n} : fin_to_nat (@fin_last n) = n
   := 1.
 
+(** We add in this order so that both [Fin] and addition compute on the right summand. *)
+Definition equiv_sum_fin@{} (m n : nat) : Fin m + Fin n <~> Fin (n + m).
+Proof.
+  simple_induction n n IH.
+  - apply sum_empty_r.
+  - exact ((IH +E 1) oE (equiv_sum_assoc _ _ _)^-1).
+Defined.
+
 (** ** Transposition equivalences *)
 
 (** To prove some basic facts about canonical finite sets, we need some standard automorphisms of them.  Here we define some transpositions and prove that they in fact do the desired things. *)
