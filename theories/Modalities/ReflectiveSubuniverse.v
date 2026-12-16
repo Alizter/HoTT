@@ -2007,12 +2007,12 @@ Declare Scope subuniverse_scope.
 Notation "O1 <= O2" := (O_leq O1 O2) : subuniverse_scope.
 Open Scope subuniverse_scope.
 
-Instance reflexive_O_leq : Reflexive O_leq | 10.
+Instance reflexive_O_leq : Reflexive O_leq@{i i j} | 10.
 Proof.
   intros O A ?; assumption.
 Defined.
 
-Instance transitive_O_leq : Transitive O_leq | 10.
+Instance transitive_O_leq : Transitive O_leq@{i i j} | 10.
 Proof.
   intros O1 O2 O3 O12 O23 A ?.
   rapply (@inO_leq O2 O3).
@@ -2082,17 +2082,17 @@ Infix "<=>" := O_eq : subuniverse_scope.
 
 Definition issig_O_eq O1 O2 : _ <~> O_eq O1 O2 := ltac:(issig).
 
-Instance reflexive_O_eq : Reflexive O_eq | 10.
+Instance reflexive_O_eq : Reflexive O_eq@{i i j} | 10.
 Proof.
   intros; split; reflexivity.
 Defined.
 
-Instance transitive_O_eq : Transitive O_eq | 10.
+Instance transitive_O_eq : Transitive O_eq@{i i j} | 10.
 Proof.
   intros O1 O2 O3; split; exact (transitivity (y := O2) _ _).
 Defined.
 
-Instance symmetric_O_eq : Symmetric O_eq | 10.
+Instance symmetric_O_eq : Symmetric O_eq@{i i j} | 10.
 Proof.
   intros O1 O2 [? ?]; split; assumption.
 Defined.
