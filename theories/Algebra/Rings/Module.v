@@ -629,39 +629,46 @@ Defined.
 Definition rm_prod {R : Ring} : RightModule R -> RightModule R -> RightModule R
   := lm_prod (R:=rng_op R).
 
-Definition lm_prod_fst {R : Ring} {M N : LeftModule R} : lm_prod M N $-> M.
+Definition lm_prod_fst {R : Ring} {M N : LeftModule R}
+  : LeftModuleHomomorphism (lm_prod M N) M.
 Proof.
   snapply Build_LeftModuleHomomorphism.
   - exact grp_prod_pr1.
   - reflexivity.
 Defined.
 
-Definition rm_prod_fst {R : Ring} {M N : RightModule R} : rm_prod M N $-> M
+Definition rm_prod_fst {R : Ring} {M N : RightModule R}
+  : RightModuleHomomorphism (rm_prod M N) M
   := lm_prod_fst (R:=rng_op R).
 
-Definition lm_prod_snd {R : Ring} {M N : LeftModule R} : lm_prod M N $-> N.
+Definition lm_prod_snd {R : Ring} {M N : LeftModule R}
+  : LeftModuleHomomorphism (lm_prod M N) N.
 Proof.
   snapply Build_LeftModuleHomomorphism.
   - exact grp_prod_pr2.
   - reflexivity.
 Defined.
 
-Definition rm_prod_snd {R : Ring} {M N : RightModule R} : rm_prod M N $-> N
+Definition rm_prod_snd {R : Ring} {M N : RightModule R}
+  : RightModuleHomomorphism (rm_prod M N) N
   := lm_prod_snd (R:=rng_op R).
 
 Definition lm_prod_corec {R : Ring} {M N : LeftModule R} (L : LeftModule R)
-  (f : L $-> M) (g : L $-> N)
-  : L $-> lm_prod M N.
+  (f : LeftModuleHomomorphism L M) (g : LeftModuleHomomorphism L N)
+  : LeftModuleHomomorphism L (lm_prod M N).
 Proof.
   snapply Build_LeftModuleHomomorphism.
-  - exact (grp_prod_corec f g).
+  - snapply Build_GroupHomomorphism.
+    + exact (fun x : L => (f x, g x)).
+    + intros x y.
+      exact (path_prod' (grp_homo_op f x y) (grp_homo_op g x y)).
   - intros r l.
-    apply path_prod; apply lm_homo_lact.
+    exact (path_prod' (lm_homo_lact _ _ f r l) (lm_homo_lact _ _ g r l)).
 Defined.
 
 Definition rm_prod_corec {R : Ring} {M N : RightModule R} (R' : RightModule R)
-  (f : R' $-> M) (g : R' $-> N)
-  : R' $-> rm_prod M N
+  (f : RightModuleHomomorphism R' M) (g : RightModuleHomomorphism R' N)
+  : RightModuleHomomorphism R' (rm_prod M N)
   := lm_prod_corec (R:=rng_op R) R' f g.
 
 Instance hasbinaryproducts_leftmodule {R : Ring}
