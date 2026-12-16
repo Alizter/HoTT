@@ -372,11 +372,13 @@ Defined.
 
 (** ** Symmetry of the smash product *)
 
-Definition pswap (X Y : pType) : Smash X Y $-> Smash Y X
-  := Build_pMap (Smash_rec (flip sm) auxr auxl gluer gluel) 1.
+Definition pswap (X : pType@{x}) (Y : pType@{y})
+  : Smash@{x y s} X Y ->* Smash@{y x t} Y X
+  := Build_pMap (@Smash_rec@{s s t} X Y _ (flip sm@{y x t})
+                   auxr auxl gluer gluel) 1.
 
 Definition pswap_pswap {X Y : pType}
-  : pswap X Y $o pswap Y X $== pmap_idmap.
+  : pswap X Y o* pswap Y X ==* pmap_idmap.
 Proof.
   snapply Build_pHomotopy.
   - snapply Smash_ind_FFlr.
@@ -394,15 +396,16 @@ Proof.
   - reflexivity.
 Defined.
 
-Definition pequiv_pswap {X Y : pType} : Smash X Y $<~> Smash Y X.
+Definition pequiv_pswap@{h u | u < h} {X Y : pType@{u}}
+  : CatEquiv@{h u u u u} (Smash X Y) (Smash Y X).
 Proof.
   snapply cate_adjointify.
   1,2: exact (pswap _ _).
   1,2: exact pswap_pswap.
 Defined.
 
-Definition pswap_natural {A B X Y : pType} (f : A $-> X) (g : B $-> Y)
-  : pswap X Y $o functor_smash f g $== functor_smash g f $o pswap A B.
+Definition pswap_natural {A B X Y : pType@{u}} (f : A $-> X) (g : B $-> Y)
+  : pswap X Y o* functor_smash f g ==* functor_smash g f o* pswap A B.
 Proof.
   pointed_reduce.
   snapply Build_pHomotopy.
