@@ -405,17 +405,15 @@ Proof.
   apply IHx.
 Defined.
 
-(** Now by induction on truncation indices we show that IW-types are n.+1 truncated if the index maps are also n.+1 truncated. *)
-Instance istrunc_iwtype `{Funext}
+(** The indices and labels of the IW-type describing paths both contain the original IW-type. Stating the induction step separately lets the induction hypothesis use larger universes. *)
+Local Definition istrunc_iwtype_step `{Funext} (n : trunc_index)
+  (IHn : forall (I A : Type) (B : A -> Type) (i : A -> I)
+    (j : forall x, B x -> I), IsTruncMap n.+1 i ->
+    forall l, IsTrunc n.+1 (IW I A B i j l))
   (I : Type) (A : Type) (B : A -> Type) (i : A -> I)
-  (j : forall x, B x -> I) (n : trunc_index) {h : IsTruncMap n.+1 i} (l : I)
-  : IsTrunc n.+1 (IW I A B i j l).
+  (j : forall x, B x -> I) {h : IsTruncMap n.+2 i} (l : I)
+  : IsTrunc n.+2 (IW I A B i j l).
 Proof.
-  (** We need a general induction hypothesis *)
-  revert n I A B i j h l.
-  induction n as [|n IHn].
-  1: exact ishprop_iwtype.
-  intros I A B i j h l.
   apply istrunc_S.
   intros x y.
   refine (istrunc_equiv_istrunc _
@@ -425,6 +423,27 @@ Proof.
   (** The crucial step is to characterize the fiber of [i'] which was done previously. *)
   exact (istrunc_equiv_istrunc _
     (equiv_path_hfiber_index I A B i j k a b)).
+Defined.
+
+(** Taking the first step separately lets the original indices, labels and arities live in independent universes. *)
+Instance istrunc_iwtype@{u a b k m | u <= m, a <= m, u <= k, a <= k, b <= k}
+  `{Funext} (I : Type@{u}) (A : Type@{a}) (B : A -> Type@{b}) (i : A -> I)
+  (j : forall x, B x -> I) (n : trunc_index)
+  {h : IsTruncMap@{a u m} n.+1 i} (l : I)
+  : IsTrunc@{k} n.+1 (IW I A B i j l).
+Proof.
+  destruct n as [|n].
+  1: exact (ishprop_iwtype I A B i j l).
+  (* Transfer fiber truncation to [k] before taking paths, so we need no common upper bound for [m] and [b]. *)
+  assert (h0 : IsTruncMap@{a u k} n.+2 i).
+  { intro y.
+    refine (@istrunc_equiv_istrunc _ _ _ _ (h y)).
+    exact (equiv_adjointify idmap idmap (fun _ => idpath) (fun _ => idpath)). }
+  refine (istrunc_iwtype_step n _ I A B i j (h:=h0) l).
+  clear I A B i j h h0 l.
+  simple_induction n n IHn.
+  - exact ishprop_iwtype.
+  - exact (istrunc_iwtype_step n IHn).
 Defined.
 
 (** ** Decidable equality for IW-types *)
