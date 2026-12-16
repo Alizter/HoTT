@@ -162,12 +162,12 @@ intros e u v. split.
   rewrite E1;split;apply rounded_plus,E2.
 Qed.
 
-Definition close_prod_rounded@{j} := @close_prod_rounded'@{j j j}.
+Definition close_prod_rounded := @close_prod_rounded'.
 Arguments close_prod_rounded {_ _} _ _ _.
 #[export] Existing Instance close_prod_rounded.
 
-#[export] Instance prod_premetric@{j} `{!PreMetric@{UA j} A} `{!PreMetric@{UB j} B}
-  : PreMetric@{i j} (A /\ B).
+#[export] Instance prod_premetric `{!PreMetric A} `{!PreMetric B}
+  : PreMetric (A /\ B).
 Proof.
 split;try apply _.
 Qed.
