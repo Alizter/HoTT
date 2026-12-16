@@ -396,11 +396,13 @@ Section PushoutAssoc.
           (f1 : A1 -> B) (g1 : A1 -> C) (f2 : A2 -> C) (g2 : A2 -> D).
 
   Definition pushout_assoc_left := Pushout (pushr' f1 g1 o f2) g2.
-  Let pushll : B -> pushout_assoc_left
+  (** Use a single universe instance for the three injections on each side. *)
+  Let assoc_l := pushout_assoc_left.
+  Let pushll : B -> assoc_l
     := pushl' (pushr' f1 g1 o f2) g2 o pushl' f1 g1.
-  Let pushlm : C -> pushout_assoc_left
+  Let pushlm : C -> assoc_l
     := pushl' (pushr' f1 g1 o f2) g2 o pushr' f1 g1.
-  Let pushlr : D -> pushout_assoc_left
+  Let pushlr : D -> assoc_l
     := pushr' (pushr' f1 g1 o f2) g2.
   Let pgluell : forall a1, pushll (f1 a1) = pushlm (g1 a1)
     := fun a1 => ap (pushl' (pushr' f1 g1 o f2) g2) (pglue' f1 g1 a1).
@@ -460,11 +462,12 @@ Section PushoutAssoc.
   End Pushout_Assoc_Left_Rec.
 
   Definition pushout_assoc_right := Pushout f1 (pushl' f2 g2 o g1).
-  Let pushrl : B -> pushout_assoc_right
+  Let assoc_r := pushout_assoc_right.
+  Let pushrl : B -> assoc_r
     := pushl' f1 (pushl' f2 g2 o g1).
-  Let pushrm : C -> pushout_assoc_right
+  Let pushrm : C -> assoc_r
     := pushr' f1 (pushl' f2 g2 o g1) o pushl' f2 g2.
-  Let pushrr : D -> pushout_assoc_right
+  Let pushrr : D -> assoc_r
     := pushr' f1 (pushl' f2 g2 o g1) o pushr' f2 g2.
   Let pgluerl : forall a1, pushrl (f1 a1) = pushrm (g1 a1)
     := fun a1 => pglue' f1 (pushl' f2 g2 o g1) a1.
