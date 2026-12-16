@@ -26,8 +26,10 @@ Arguments islimit_unicone {G D Q} H : rename.
 (** [cone_precompose_inv] is defined for convenience: it is only the inverse of [cone_precompose]. It allows to recover the map [h] from a cone [C']. *)
 
 Definition cone_precompose_inv `{D: Diagram G} {Q X}
-  (H : IsLimit D Q) (C' : Cone X D) : X -> Q
-  := @equiv_inv _ _ _ (islimit_unicone H X) C'.
+  (H : IsLimit D Q) (C' : Cone@{x _ _ _} X D) : X -> Q
+  (* Rebuild the cone since [X] may live below the universe tested by [H]. *)
+  := @equiv_inv _ _ _ (islimit_unicone H X)
+       (@Build_Cone@{t _ _ _} X G D (legs C') (legs_comm C')).
 
 
 (** * Existence of limits *)
@@ -93,17 +95,22 @@ Section FunctorialityLimit.
   (** A diagram map [m] : [D1] => [D2] induces a map between any two limits of [D1] and [D2]. *)
 
   Definition functor_limit {D1 D2 : Diagram G} (m : DiagramMap D1 D2)
-    {Q1 Q2} (HQ1 : IsLimit D1 Q1) (HQ2 : IsLimit D2 Q2)
+    {Q1 Q2} (HQ1 : IsLimit D1 Q1) (HQ2 : IsLimit@{_ _ _ _ _ _ t} D2 Q2)
     : Q1 -> Q2 := cone_precompose_inv HQ2 (cone_postcompose m HQ1).
 
   (** And this map commutes with diagram map. *)
 
   Definition functor_limit_commute {D1 D2 : Diagram G}
     (m : DiagramMap D1 D2) {Q1 Q2}
-    (HQ1 : IsLimit D1 Q1) (HQ2 : IsLimit D2 Q2)
+    (HQ1 : IsLimit@{x _ _ _ _ _ _} D1 Q1)
+    (HQ2 : IsLimit@{_ _ _ _ _ c t} D2 Q2)
     : cone_postcompose m HQ1
       = cone_precompose HQ2 (functor_limit m HQ1 HQ2)
-    := (eisretr (cone_precompose HQ2) _)^.
+    := let C := cone_postcompose m HQ1 in
+       ap@{c c} (fun C' : Cone@{t _ _ _} Q1 D2 =>
+                   @Build_Cone@{x _ _ _} Q1 G D2 (legs C') (legs_comm C'))
+         (eisretr (cone_precompose HQ2)
+           (@Build_Cone@{t _ _ _} Q1 G D2 (legs C) (legs_comm C)))^.
 
   (** ** Limits of equivalent diagrams *)
 
