@@ -29,11 +29,18 @@ Proof.
 rewrite (to_ring_unique f), (to_ring_unique g);reflexivity.
 Qed.
 
-Lemma to_ring_involutive Z `{Integers Z} Z2 `{Integers Z2} x :
-  integers_to_ring Z2 Z (integers_to_ring Z Z2 x) = x.
+Lemma to_ring_involutive Z `{Integers@{_ _ _ _ _ _ a t} Z}
+  Z2 `{Integers@{_ _ _ _ _ _ b s} Z2} x
+  : integers_to_ring Z2 Z (integers_to_ring Z Z2 x) = x.
 Proof.
-change (Compose (integers_to_ring Z2 Z) (integers_to_ring Z Z2) x = id x).
-apply to_ring_unique_alt;exact _.
+  change (Compose (integers_to_ring Z2 Z) (integers_to_ring Z Z2) x = id x).
+  apply to_ring_unique_alt.
+  - (* The reverse map preserves operations at the carrier levels, even when [s] is larger than [t]. *)
+    assert (p : IsSemiRingPreserving@{b a} (integers_to_ring Z2 Z)).
+    { destruct (integers_to_ring_mor (A:=Z2) (B:=Z)) as [[? ?] [? ?]].
+      split; split; assumption. }
+    exact (compose_sr_morphism@{a t t} _ _ integers_to_ring_mor p).
+  - exact id_sr_morphism@{a}.
 Qed.
 
 Lemma morphisms_involutive `{Integers Z} `{IsCRing R} (f: R -> Z) (g: Z -> R)
