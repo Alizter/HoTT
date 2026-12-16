@@ -478,7 +478,7 @@ Instance hasequivs_rightmodule {R : Ring} : HasEquivs (RightModule R)
 (** ** Kernel of module homomorphism *)
 
 Instance isleftsubmodule_grp_kernel {R : Ring}
-  {M N : LeftModule R} (f : M $-> N)
+  {M N : LeftModule R} (f : LeftModuleHomomorphism M N)
   : IsLeftSubmodule (grp_kernel f).
 Proof.
   srapply Build_IsLeftSubmodule.
@@ -490,22 +490,24 @@ Proof.
 Defined.
 
 Instance isrightsubmodule_grp_kernel {R : Ring}
-  {M N : RightModule R} (f : M $-> N)
+  {M N : RightModule R} (f : RightModuleHomomorphism M N)
   : IsRightSubmodule (grp_kernel f)
   := isleftsubmodule_grp_kernel (R:=rng_op R) f.
 
-Definition lm_kernel {R : Ring} {M N : LeftModule R} (f : M $-> N)
+Definition lm_kernel {R : Ring} {M N : LeftModule R}
+  (f : LeftModuleHomomorphism M N)
   : LeftSubmodule M
   := Build_LeftSubmodule _ _ (grp_kernel f) _.
 
-Definition rm_kernel {R : Ring} {M N : RightModule R} (f : M $-> N)
+Definition rm_kernel {R : Ring} {M N : RightModule R}
+  (f : RightModuleHomomorphism M N)
   : RightSubmodule M
   := lm_kernel (R:=rng_op R) f.
 
 (** ** Image of module homomorphism *)
 
 Instance isleftsubmodule_grp_image {R : Ring}
-  {M N : LeftModule R} (f : M $-> N)
+  {M N : LeftModule R} (f : LeftModuleHomomorphism M N)
   : IsLeftSubmodule (grp_image f).
 Proof.
   srapply Build_IsLeftSubmodule.
@@ -517,15 +519,17 @@ Proof.
 Defined.
 
 Instance isrightsubmodule_grp_image {R : Ring}
-  {M N : RightModule R} (f : M $-> N)
+  {M N : RightModule R} (f : RightModuleHomomorphism M N)
   : IsRightSubmodule (grp_image f)
   := isleftsubmodule_grp_image (R:=rng_op R) f.
 
-Definition lm_image {R : Ring} {M N : LeftModule R} (f : M $-> N)
+Definition lm_image {R : Ring} {M N : LeftModule R}
+  (f : LeftModuleHomomorphism M N)
   : LeftSubmodule N
   := Build_LeftSubmodule _ _ (grp_image f) _.
 
-Definition rm_image {R : Ring} {M N : RightModule R} (f : M $-> N)
+Definition rm_image {R : Ring} {M N : RightModule R}
+  (f : RightModuleHomomorphism M N)
   : RightSubmodule N
   := lm_image (R:=rng_op R) f.
 
