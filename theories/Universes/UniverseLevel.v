@@ -94,7 +94,7 @@ Instance isequiv_lift'@{i j} (T : Type@{i})
        (fun _ => idpath)
        (fun _ => idpath).
 
-Instance isequiv_lift'2@{e0 e1 i i' j j'} (A : Type@{i}) (B : A -> Type@{j})
+Instance isequiv_lift'2@{e0 e1 i i' j j'} (A : Type@{i}) (B : A -> Type@{i'})
   : IsEquiv@{e0 e1} (@lift'2@{i i' j j'} A B)
   := @Build_IsEquiv
        _ _
