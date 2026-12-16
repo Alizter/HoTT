@@ -70,7 +70,7 @@ Definition opyon {A : Type} `{IsGraph A} (a : A) : A -> Type
 
 (** We prove this explicitly instead of using the bifunctor instance above so that we can apply [fmap] in each argument independently without mapping an identity in the other. *)
 Instance is0functor_opyon {A : Type} `{Is01Cat A} (a : A)
-  : Is0Functor (opyon a).
+  : Is0Functor (B:=Type) (opyon a).
 Proof.
   apply Build_Is0Functor.
   unfold opyon; intros b c f g; cbn in *.
@@ -409,7 +409,7 @@ Definition yon {A : Type} `{IsGraph A} (a : A) : A^op -> Type
   := opyon (A:=A^op) a.
 
 Instance is0functor_yon {A : Type} `{H : Is01Cat A} (a : A)
-  : Is0Functor (yon a)
+  : Is0Functor (B:=Type) (yon a)
   := is0functor_opyon (A:=A^op) a.
 
 Instance is1functor_yon {A : Type} `{H : Is1Cat A} `{!HasMorExt A} (a : A)
