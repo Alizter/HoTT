@@ -246,7 +246,7 @@ Module Surreals.
                      (dcut _ _ _ xL xR xcut fxL fxR fxcut)
                      (dcut _ _ _ yL yR ycut fyL fyR fycut)).
 
-    (** A certificate that a displayed value was built by [dcut]. *)
+    (** As usual for HITs implemented with [Private Inductive], we define [No_ind] inside this module using a fixpoint, thereby obtaining a judgmental computation rule for the point-constructor [No_cut]. The certificates record how each displayed value was built by [dcut], so that the same proof of strict inequality can be used in the cut and in [No_ind_lt]. *)
     Private Inductive Good : forall x, A x -> Type :=
     | good_cut : forall (L R : Type@{i}) (s : InSort S L R)
                     (xL : L -> GenNo) (xR : R -> GenNo)
@@ -270,7 +270,6 @@ Module Surreals.
     Arguments no_value {x} _.
     Arguments no_cert {x} _.
 
-    (** Keep the raw inversion motives local: neither the shape of a game nor the branch of a strict inequality may be exposed. *)
     Local Lemma good_related : forall x a, Good x a -> forall y b, Good y b ->
       GoodRelated x a y b.
     Proof.
@@ -322,10 +321,12 @@ Module Surreals.
                      (good_cut M N t yL yR d i' j k il jr)) w)).
     Qed.
 
+    (** Technically, we induct over the inductive predicate witnessing Numberhood of games. *)
     Local Fixpoint No_ind_internal (x : Game) (xno : is_surreal x)
           {struct xno}
     : CertifiedNo (Build_No x xno).
     Proof.
+      (* We use [revert] and [intros] as a way to ensure that the definition depends on all of the variables in the context. *)
       revert ishprop_le ishprop_lt dpath.
       destruct xno as [L R s xL xR Lno Rno c].
       intros ishprop_le ishprop_lt dpath.
@@ -388,7 +389,6 @@ Module Surreals.
 
 End Surreals.
 
-(** Keep the certificates used to implement [No_ind] out of the global namespace. *)
 Export Surreals
   (Game(..), game_le(..), game_lt(..), is_surreal(..), GenNo(..), game_of, isno_game_of,
    lt, le, No_cut, path_No, le_lr, lt_l, lt_r, ishprop_No_le, ishprop_No_lt,
