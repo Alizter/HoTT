@@ -48,11 +48,22 @@ Proof.
 Defined.
 
 
-Instance lex_nullification `{Univalence}
-      (S : NullGenerators) `{forall i, IsHProp (S i)}
-: Lex (Nul S).
+(** [lex_topological] and [isconnected_acc_ngen] expect generators in the ambient universe.  Present the same family there by changing the universe of the extensions. *)
+Local Definition accmodality_nul_large@{a i | a <= i} (S : NullGenerators@{a})
+  : IsAccModality@{i i} (Nul@{a i} S).
 Proof.
-  rapply lex_topological.
+  refine (Build_IsAccModality _
+            (Build_NullGenerators (ngen_indices S) (ngen_type S)) _).
+  intros X; split; intros H s;
+    exact (lift_ooextendablealong@{_ _ a _ _ a i i i i i}
+             (const_tt (S s)) (unit_name X) (H s)).
+Defined.
+
+Instance lex_nullification `{Univalence}
+      (S : NullGenerators@{a}) `{forall i, IsHProp (S i)}
+  : Lex (Nul@{a i} S).
+Proof.
+  rapply (@lex_topological _ _ (accmodality_nul_large S)).
 Defined.
 
 
@@ -63,18 +74,18 @@ Defined.
 (** This is kind of annoying to prove, not just because the proof is fiddly, but because we have to pass back and forth between different generating families for the "same" modality.  It's a bit easier to prove it about nullifications than about arbitrary accessible lex modalities. *)
 
 Definition topological_lex_trunc_acc `{Funext}
-             (B : NullGenerators) {Olex : Lex (Nul B)}
+             (B : NullGenerators@{a}) {Olex : Lex (Nul@{a i} B)}
              (n : trunc_index) (gtr : forall a, IsTrunc n (ngen_type B a))
-    : { D : NullGenerators &
+    : { D : NullGenerators@{a} &
             (forall c, IsHProp (ngen_type D c)) *
-            (Nul D <=> Nul B) }.
+            (Nul@{a i} D <=> Nul@{a i} B) }.
 Proof.
     destruct n.
     { exists (Build_NullGenerators Empty (fun _ => Unit)).
       split; [ exact _ | split; intros X _; [ | intros [] ] ].
       intros i.
       apply ooextendable_equiv, isequiv_contr_contr. }
-    pose (O := Nul B).
+    pose (O := Nul@{a i} B).
     pose (OeqB := reflexive_O_eq O : O <=> (Nul B)).
     change (Nul B) with O in Olex.
     clearbody O OeqB.
@@ -94,11 +105,13 @@ Proof.
       destruct n; exact _. }
     assert (OeqD : O <=> (Nul D)).
     { split; intros X.
-      - intros X_inO c.
+      - intros X_inO.
+        apply (snd (@inO_iff_isnull _ (accmodality_nul_large D) X)).
+        intros c.
         assert (Bc : forall a:A, IsConnected O (B a)).
         { intros a.
           rapply (@isconnected_O_leq O (Nul B)).
-          exact (isconnected_acc_ngen (Nul B) a). }
+          exact (@isconnected_acc_ngen _ (accmodality_nul_large B) a). }
         apply (ooextendable_const_isconnected_inO O);
           [ destruct c as [a | [a [b1 b2]]] | exact X_inO ].
         + apply isconnected_from_elim_to_O.
@@ -119,13 +132,14 @@ Proof.
           intros x; unfold composeD; cbn.
           apply equiv_path_arrow. }
         refine ((isconnected_elim (Nul D) (A := D (inl a)) _ _).1).
-        { tapply isconnected_acc_ngen. }
+        { exact (@isconnected_acc_ngen _ (accmodality_nul_large D) (inl a)). }
         intros b; cbn in b. strip_truncations.
         assert (bc : IsConnMap (Nul D) (unit_name b)).
         { intros x; unfold hfiber.
           apply (isconnected_equiv (Nul D) (b = x)
                                    (equiv_contr_sigma _)^-1).
-          exact (isconnected_acc_ngen (Nul D) (inr (a;(b,x)))). }
+          exact (@isconnected_acc_ngen _ (accmodality_nul_large D)
+                   (inr (a;(b,x)))). }
         pose (p := conn_map_elim (Nul D) (unit_name b)
                                  (fun u => f b = f u) (fun _ => 1)).
         apply (Build_Contr _ (f b ; p)); intros [x q].
