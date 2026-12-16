@@ -427,7 +427,7 @@ Defined.
 (** And a version for the accessible case. *)
 Definition O_lex_leq_inO_TypeO
            (O' O : ReflectiveSubuniverse) `{O << O'}
-           `{IsAccRSU O'} `{In (lift_accrsu O') (Type_ O)}
+           `{IsAccRSU@{a i} O'} `{In (lift_accrsu O') (Type_ O)}
   : O <<< O'.
 Proof.
   apply O_lex_leq_extendable_TypeO.

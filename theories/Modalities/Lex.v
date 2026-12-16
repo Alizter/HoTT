@@ -227,7 +227,8 @@ Section ImpliesLex.
   Defined.
 
   (** RSS 3.11 (iii), the universe is modal, implies lex-ness *)
-  Definition lex_from_inO_typeO `{IsAccRSU O} `{In (lift_accrsu O) (Type_ O)}
+  Definition lex_from_inO_typeO `{IsAccRSU@{a _} O}
+    `{In (lift_accrsu O) (Type_ O)}
     : Lex O.
   Proof.
     exact (O_lex_leq_inO_TypeO O O).
@@ -395,7 +396,7 @@ Qed.
 (** ** Lexness via generators *)
 
 (** Here the characterization of when an accessible presentation yields a lex modality from Anel-Biederman-Finster-Joyal ("Higher Sheaves and Left-Exact Localizations of ∞-Topoi", arXiv:2101.02791): it's enough for path spaces of the generators to be connected. *)
-Definition lex_gen `{Univalence} (O : Modality) `{IsAccModality O}
+Definition lex_gen `{Univalence} (O : Modality) `{IsAccModality@{a i} O}
            (lexgen : forall (i : ngen_indices (acc_ngen O)) (x y : ngen_type (acc_ngen O) i),
                IsConnected O (x = y))
   : Lex O.

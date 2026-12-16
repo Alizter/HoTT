@@ -124,10 +124,11 @@ Arguments acc_ngen O {_}.
 Arguments inO_iff_isnull O {_} X.
 
 Section AccessibleModalities.
-  Context (O : Modality) {acco : IsAccModality O}.
+  Context (O : Modality).
 
   (** Unsurprisingly, the generators are connected. *)
-  #[export] Instance isconnected_acc_ngen i : IsConnected O (acc_ngen O i).
+  #[export] Instance isconnected_acc_ngen {acco : IsAccModality@{a _} O} i
+    : IsConnected O (acc_ngen O i).
   Proof.
     apply isconnected_from_elim_to_O.
     pose (H := fst (fst (inO_iff_isnull O (O (acc_ngen O i))) _ i 1%nat)
@@ -139,7 +140,7 @@ Section AccessibleModalities.
   (** If all the generators are inhabited, some things become a bit simpler. *)
   Section InhabitedGenerators.
 
-    Context (inhab : forall i, acc_ngen O i).
+    Context {acco : IsAccModality O} (inhab : forall i, acc_ngen O i).
 
     (** For testing modal-ness of types, it suffices for all maps out of a generator to be constant.  Probably one could do without [Funext].  *)
     Definition inO_const_fromgen `{Funext} A
@@ -175,8 +176,8 @@ End AccessibleModalities.
 (** We will now show that a modality is accessible in this sense if and only if its underlying reflective subuniverse is accessible in the sense previously defined.  We (almost?) never need to actually use this, though; in practice accessible modalities usually seem to be given to us with the appropriate sort of generators. *)
 
 (** One direction of this implication is trivial. *)
-Instance acc_rsu_modality (O : Modality) `{IsAccModality O}
-  : IsAccRSU O
+Instance acc_rsu_modality (O : Modality) `{IsAccModality@{a i} O}
+  : IsAccRSU@{a i} O
   := Build_IsAccRSU O (null_to_local_generators (acc_ngen O)) (fun X => inO_iff_isnull O X).
 
 (** For the less trivial converse, the idea is as follows.  By [ooextendable_isnull_fibers], we can detect locality with respect to a map by nullity with respect to its fibers.  Therefore, our first thought might be to just consider all the fibers of all the maps that we are localizing at.  However, this doesn't quite work because [ooextendable_isnull_fibers] is not an if-and-only-if, so not every modal type would necessarily be null for that type family.
