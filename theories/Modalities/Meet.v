@@ -11,7 +11,8 @@ Require Import Descent Lex Separated.
 The latter gives in particular a synthetic approach to higher sheafification (stack completion).  As described at https://ncatlab.org/nlab/show/plus+construction+on+presheaves, for any site C the topos of presheaves on its Grothendieck topology is cohesive and even totally connected, so that its shape and sharp modalities are both lex.  Their canonical meet is the topos of sheaves for the given topology, and the composite functor [shape o sharp] is the usual "plus construction" on (higher) presheaves.  Thus, we recover synthetically the result that an n-truncated type can be stackified by (n+2) applications of the plus construction.  We also refer to [L o O] as a "plus construction" in the general case of reflective subuniverses.  *)
 
 Section RSUMeet.
-  Context (L O : ReflectiveSubuniverse).
+  Universe i.
+  Context (L : ReflectiveSubuniverse@{i}) (O : ReflectiveSubuniverse).
 
   (** The canonical meet of two subuniverses is their intersection. *)
 
@@ -68,12 +69,12 @@ Section RSUMeet.
     : ooExtendableAlong (to_plus X) (fun _  => Y).
   Proof.
     apply (ooextendable_compose _ (to O X) (to L (O X)));
-      rapply extendable_to_O.
+      rapply extendable_to_O'.
   Defined.
 
   Definition plus_rec {P Q : Type} `{In Meet Q} (f : P -> Q)
     : Plus P -> Q
-    := (fst (ooextendable_plus 1%nat) f).1.
+    := (fst (ooextendable_plus@{_ _ i} 1%nat) f).1.
 
   Definition plus_rec_beta {P Q : Type} `{In Meet Q} (f : P -> Q) (x : P)
     : plus_rec f (to_plus P x) = f x
@@ -82,7 +83,7 @@ Section RSUMeet.
   Definition plus_indpaths {P Q : Type} `{In Meet Q} (g h : Plus P -> Q)
              (p : g o to_plus P == h o to_plus P)
     : g == h
-    := (fst (snd (ooextendable_plus 2%nat) g h) p).1.
+    := (fst (snd (ooextendable_plus@{_ _ i} 2%nat) g h) p).1.
 
   Definition plus_indpaths_beta {P Q : Type} `{In Meet Q} (g h : Plus P -> Q)
              (p : g o (to_plus P) == h o (to_plus P)) (x : P)
