@@ -2121,9 +2121,10 @@ Defined.
 (** It should also be true that if [O1] and [O2] are reflective subuniverses, then [O1 <=> O2] is equivalent to [O1 = O2 :> ReflectiveSubuniverse].  Probably [contr_typeof_O_unit] should be useful in proving that. *)
 
 (** Reflections into one subuniverse are also reflections into an equal one.  Unfortunately these almost certainly can't be [Instance]s for fear of infinite loops, since [<=>] is reflexive. *)
-Definition prereflects_O_leq
-           (O1 O2 : Subuniverse) `{O1 <= O2}
-           (A : Type) `{PreReflects O1 A}
+Definition prereflects_O_leq@{i1 i2}
+           (O1 : Subuniverse@{i1}) (O2 : Subuniverse@{i2})
+           `{O_leq@{i1 i2 i1} O1 O2}
+           (A : Type@{i1}) `{PreReflects O1 A}
   : PreReflects O2 A.
 Proof.
   unshelve econstructor.
