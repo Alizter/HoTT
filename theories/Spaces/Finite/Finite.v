@@ -76,9 +76,9 @@ Definition fcard_equiv' {X Y} (e : X <~> Y)
 
 (** ** Simple examples of finite sets *)
 
-(** Canonical finite sets are finite *)
+(** Canonical finite sets are finite. Taking the identity in [Set] keeps the two universe levels of [Equiv] in [merely_equiv_fin] independent. *)
 Instance finite_fin n : Finite (Fin n)
-  := Build_Finite _ n (tr (equiv_idmap _)).
+  := Build_Finite _ n (tr (equiv_idmap@{Set} _)).
 
 (** This includes the empty set. *)
 Instance finite_empty : Finite Empty
@@ -92,17 +92,19 @@ Proof.
 Defined.
 
 (** Thus, any contractible type is finite. *)
-Instance finite_contr X `{Contr X} : Finite X
-  := finite_equiv Unit equiv_contr_unit^-1 _.
+Instance finite_contr@{a k r} (X : Type@{a}) `{Contr X}
+  : Finite@{a r k} X
+  := finite_equiv Unit equiv_contr_unit^-1 finite_unit@{r r r}.
 
 (** Any decidable hprop is finite, since it must be equivalent to [Empty] or [Unit]. *)
-Definition finite_decidable_hprop X `{IsHProp X} `{Decidable X}
-: Finite X.
+Definition finite_decidable_hprop@{k a r} (X : Type@{a})
+  `{IsHProp X} `{Decidable X}
+  : Finite@{a r k} X.
 Proof.
   destruct (dec X) as [x|nx].
   - apply finite_contr.
     by apply contr_inhabited_hprop.
-  - refine (finite_equiv Empty nx^-1 _).
+  - exact (finite_equiv Empty nx^-1 finite_empty@{r r r}).
 Defined.
 
 #[export]
@@ -186,7 +188,7 @@ Defined.
 
 (** Most concrete applications of this don't actually require univalence, but the general version does.  For this reason the general statement is less useful (and less used in the sequel) than it might be. *)
 Definition finite_ind_hprop `{Univalence}
-           (P : forall X, Finite X -> Type)
+           (P : forall X, Finite@{a r k} X -> Type)
            `{forall X (fX:Finite X), IsHProp (P X _)}
            (f0 : P Empty _)
            (fs : forall X (fX:Finite X), P X _ -> P (X + Unit)%type _)
@@ -195,7 +197,8 @@ Definition finite_ind_hprop `{Univalence}
 Proof.
   assert (e := merely_equiv_fin X).
   strip_truncations.
-  assert (p := transportD Finite P (path_universe e^-1) _).
+  assert (p := transportD Finite P
+    (path_universe_uncurried (equiv_inverse@{a a} e)) _).
   refine (transport (P X) (path_ishprop _ _) (p _)).
   generalize (fcard X); intros n.
   induction n as [|n IH].
@@ -707,7 +710,7 @@ Defined.
 
 (** A function from [nat] to a finite set must repeat itself eventually. *)
 Section Enumeration.
-  Context `{Funext} {X} `{Finite@{_ Set _} X} (e : nat -> X).
+  Context `{Funext} {X} `{Finite X} (e : nat -> X).
 
   Let er (n : nat) : Fin n -> X
     := fun k => e (nat_fin n k).
