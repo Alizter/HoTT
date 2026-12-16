@@ -94,7 +94,7 @@ Defined.
 
 (** Tensoring on the right is a group homomorphism. *)
 Definition grp_homo_tensor_r {A B : AbGroup} (b : B)
-  : A $-> ab_tensor_prod A B.
+  : GroupHomomorphism A (ab_tensor_prod A B).
 Proof.
   snapply Build_GroupHomomorphism.
   - exact (fun a => tensor a b).
@@ -167,25 +167,25 @@ Defined.
 
 Opaque ab_tensor_prod_rec_helper.
 
-Definition ab_tensor_prod_rec {A B C : AbGroup}
+Definition ab_tensor_prod_rec@{a b q t u | a <= q, b <= q, t <= q, q < u}
+  {A : AbGroup@{a}} {B : AbGroup@{b}} {C : AbGroup@{t}}
   (f : A -> B -> C)
   (l : forall a b b', f a (b + b') = f a b + f a b')
   (r : forall a a' b, f (a + a') b = f a b + f a' b) 
-  : ab_tensor_prod A B $-> C.
+  : GroupHomomorphism (ab_tensor_prod@{a b q u} A B) C.
 Proof.
-  unfold ab_tensor_prod.
-  snapply grp_quotient_rec.
-  - snapply FreeAbGroup_rec.
-    exact (uncurry f).
-  - unfold normalsubgroup_subgroup.
-    apply ab_tensor_prod_rec_helper; assumption.
+  (* The quotient recursor takes its target in the universe of the free abelian group. *)
+  pose (g := quotient_abgroup_rec subgroup_biadditive_pairs (C : AbGroup@{q})
+    (FreeAbGroup_rec@{q q u q} (uncurry f))
+    (ab_tensor_prod_rec_helper@{a b q u} f l r)).
+  exact (Build_GroupHomomorphism g (grp_homo_op g)).
 Defined.
 
 (** A special case that arises. *)
 Definition ab_tensor_prod_rec' {A B C : AbGroup}
-  (f : A -> (B $-> C))
+  (f : A -> GroupHomomorphism B C)
   (l : forall a a' b, f (a + a') b = f a b + f a' b)
-  : ab_tensor_prod A B $-> C.
+  : GroupHomomorphism (ab_tensor_prod A B) C.
 Proof.
   refine (ab_tensor_prod_rec f _ l).
   intro a; apply grp_homo_op.
@@ -225,14 +225,15 @@ Defined.
 
 (** As a commonly occurring special case of the above induction principle, we have the case when the predicate in question is showing that two group homomorphisms out of the tensor product are homotopic. In order to do this, it suffices to show it only for simple tensors. The homotopy is closed under addition, so we don't need to hypothesise anything else. *)
 Definition ab_tensor_prod_ind_homotopy {A B G : AbGroup}
-  {f f' : ab_tensor_prod A B $-> G}
+  {f f' : GroupHomomorphism (ab_tensor_prod A B) G}
   (H : forall a b, f (tensor a b) = f' (tensor a b))
-  : f $== f'.
+  : f == f'.
 Proof.
   napply ab_tensor_prod_ind_hprop.
   - exact _.
   - exact H.
-  - intros x y; apply grp_homo_op_agree.
+  - intros x y p q.
+    exact (grp_homo_op f x y @ ap011 sg_op p q @ (grp_homo_op f' x y)^).
 Defined.
 
 (** As an even more specialised case, we occasionally have the second homomorphism being a sum of abelian group homomorphisms. In those cases, it is easier to use this specialised lemma. *)
@@ -347,7 +348,7 @@ Definition issig_Biadditive {A B C : Type} `{SgOp A, SgOp B, SgOp C}
   := ltac:(issig).
 
 Definition biadditive_ab_tensor_prod {A B C : AbGroup}
-  : (ab_tensor_prod A B $-> C) -> Biadditive A B C.
+  : GroupHomomorphism (ab_tensor_prod A B) C -> Biadditive A B C.
 Proof.
   intros f.
   exists (fun x y => f (tensor x y)).
@@ -364,9 +365,9 @@ Defined.
 
 (** The universal property of the tensor product is that biadditive maps between abelian groups are in one-to-one correspondence with maps out of the tensor product. In this sense, the tensor product is the most perfect object describing biadditive maps between two abelian groups. *)
 Definition equiv_ab_tensor_prod_rec `{Funext} (A B C : AbGroup)
-  : Biadditive A B C <~> (ab_tensor_prod A B $-> C).
+  : Biadditive A B C <~> GroupHomomorphism (ab_tensor_prod@{a b q u} A B) C.
 Proof.
-  snapply equiv_adjointify.
+  snapply equiv_adjointify@{q q}.
   - intros [f [l r]].
     exact (ab_tensor_prod_rec f r (fun a a' b => l b a a')).
   - snapply biadditive_ab_tensor_prod.
@@ -377,7 +378,8 @@ Proof.
     reflexivity.
   - intros [f [l r]].
     snapply (equiv_ap_inv' issig_Biadditive).
-    rapply path_sigma_hprop; simpl.
+    napply path_sigma_hprop.
+    1: intro g; rapply istrunc_isbiadditive@{a b t q q q}.
     reflexivity.
 Defined.
 
@@ -596,7 +598,7 @@ Proof.
         napply (grp_homo_op (ab_mul z)).
     + hnf.
       change (forall x : ?A, (grp_homo_map ?f) ((grp_homo_map ?g) x) = x)
-        with (f $o g $== Id _).
+        with (grp_homo_compose f g == grp_homo_id).
       snapply ab_tensor_prod_ind_homotopy.
       intros a z.
       change (tensor (B:=abgroup_Z) (grp_pow a z) 1%int = tensor a z).
