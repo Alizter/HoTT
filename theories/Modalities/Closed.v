@@ -42,7 +42,7 @@ Section ClosedModalTypes.
 End ClosedModalTypes.
 
 (** Exercise 7.13(ii): Closed modalities *)
-Definition Cl (U : HProp) : Modality.
+Definition Cl (U : HProp@{a}) : Modality@{i}.
 Proof.
   snapply Build_Modality.
   - intros X; exact (U -> Contr X).
@@ -69,9 +69,9 @@ Proof.
     apply contr_paths_contr.
 Defined.
 
-(** The closed modality is accessible. *)
-Instance accmodality_closed (U : HProp)
-  : IsAccModality (Cl U).
+(** The closed modality is accessible. The generators can live in any universe between that of [U] and that of the modality. *)
+Instance accmodality_closed (U : HProp@{a})
+  : IsAccModality@{b i} (Cl U).
 Proof.
   unshelve econstructor.
   - econstructor.
@@ -88,16 +88,17 @@ Proof.
 Defined.
 
 (** In fact, it is topological, and therefore (assuming univalence) lex.  As for topological modalities generally, we don't need to declare these as global instances, but we prove them here as local instances for exposition. *)
-Local Instance topological_closed (U : HProp)
-  : Topological (Cl U)
+(** Expand [Topological] to keep the generator universe explicit, since [lex_topological] uses generators in the ambient universe. *)
+Local Instance topological_closed (U : HProp@{a})
+  : forall j, IsHProp (acc_ngen@{b i} (Cl U) j)
   := _.
 
 Instance lex_closed `{Univalence} (U : HProp)
-  : Lex (Cl U).
+  : Lex (Cl@{a i} U).
 Proof.
   rapply lex_topological.
 Defined.
 
 (** Thus, it also has the following alternative version. *)
-Definition Cl' (U : HProp) : Modality
+Definition Cl' (U : HProp@{a}) : Modality@{i}
   := Nul (Build_NullGenerators U (fun _ => Empty)).
