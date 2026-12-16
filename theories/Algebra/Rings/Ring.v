@@ -478,7 +478,7 @@ Defined.
 (** ** Image ring *)
 
 (** The image of a ring homomorphism *)
-Definition rng_image {R S : Ring} (f : R $-> S) : Subring S.
+Definition rng_image {R S : Ring} (f : RingHomomorphism R S) : Subring S.
 Proof.
   snapply (Build_Subring'' (grp_image f)).
   - simpl.
@@ -494,7 +494,7 @@ Proof.
 Defined.
 
 Lemma rng_homo_image_incl {R S} (f : RingHomomorphism R S)
-  : (rng_image f : Ring) $-> S.
+  : RingHomomorphism (rng_image f) S.
 Proof.
   snapply Build_RingHomomorphism.
   1: exact pr1.
@@ -503,7 +503,7 @@ Defined.
 
 (** Image of a surjective ring homomorphism *)
 Lemma rng_image_issurj {R S} (f : RingHomomorphism R S) {issurj : IsSurjection f}
-  : (rng_image f : Ring) ≅ S.
+  : RingIsomorphism (rng_image f) S.
 Proof.
   snapply Build_RingIsomorphism.
   1: exact (rng_homo_image_incl f).
@@ -536,16 +536,21 @@ Proof.
   - exact mult_assoc.
 Defined.
 
-(** The opposite ring is a functor. *)
-Instance is0functor_rng_op : Is0Functor rng_op.
+Definition rng_homo_op {R S : Ring} (f : RingHomomorphism R S)
+  : RingHomomorphism (rng_op R) (rng_op S).
 Proof.
-  snapply Build_Is0Functor.
-  intros R S f.
   snapply Build_RingHomomorphism'.
   - exact f.
   - split.
     + exact (fun x y => rng_homo_mult f y x).
     + exact (rng_homo_one f).
+Defined.
+
+(** The opposite ring is a functor. *)
+Instance is0functor_rng_op : Is0Functor rng_op.
+Proof.
+  snapply Build_Is0Functor.
+  exact (@rng_homo_op).
 Defined.
 
 Instance is1functor_rng_op : Is1Functor rng_op.

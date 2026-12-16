@@ -443,7 +443,7 @@ Defined.
 (** The kernel of the underlying group homomorphism of a ring homomorphism is a right ideal. *)
 Instance isrightideal_grp_kernel {R S : Ring} (f : RingHomomorphism R S)
   : IsRightIdeal (grp_kernel f)
-  := isleftideal_grp_kernel (fmap rng_op f).
+  := isleftideal_grp_kernel (rng_homo_op f).
 
 (** The kernel of the underlying group homomorphism of a ring homomorphism is an ideal. *)
 Instance isideal_grp_kernel {R S : Ring} (f : RingHomomorphism R S)
