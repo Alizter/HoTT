@@ -300,8 +300,13 @@ Proof.
     refine (_ @ nat_add_comm _ _).
     refine (ap011 nat_add _ _).
     + exact IH.
-    + apply fcard_equiv', prod_unit_l.
-  Defined.
+    + (* Compare the two finite ordinals directly: [fcard_equiv'] would require the same universe for both [Fin] witnesses. *)
+      assert (f := merely_equiv_fin Y).
+      assert (g := merely_equiv_fin (Unit * Y)).
+      strip_truncations.
+      apply nat_eq_fin_equiv.
+      exact (f oE prod_unit_l Y oE g^-1).
+Defined.
 
 (** *** Function types *)
 
