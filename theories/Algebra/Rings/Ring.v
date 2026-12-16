@@ -820,7 +820,7 @@ Proof.
 Defined.
 
 (** Ring homomorphisms preserve invertible elements. *)
-Instance isinvertible_rng_homo {R S} (f : R $-> S)
+Instance isinvertible_rng_homo {R S} (f : RingHomomorphism R S)
   : forall x, IsInvertible R x -> IsInvertible S (f x).
 Proof.
   intros x H.
