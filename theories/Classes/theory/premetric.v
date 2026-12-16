@@ -275,10 +275,10 @@ Class Uniform `{Closeness A} `{Closeness B} (f : A -> B) (mu : Q+ -> Q+)
   := uniform : forall e x y, close (mu e) x y -> close e (f x) (f y).
 Arguments uniform {A _ B _} f mu {_} _ _ _ _.
 
-Class Continuous@{UA UB}
+Class Continuous@{UA UB w}
   {A:Type@{UA} } `{Closeness A}
-  {B:Type@{UB} } `{Closeness B} (f : A -> B)
-  := continuous : forall u e, merely@{Ularge} (sig@{UQ Ularge}
+  {B:Type@{UB} } `{Closeness B} (f : A -> B) : Type@{w}
+  := continuous : forall u e, merely@{w} (sig@{UQ w}
     (fun d => forall v, close d u v ->
     close e (f u) (f v))).
 Arguments continuous {A _ B _} f {_} _ _.
@@ -338,17 +338,17 @@ rewrite <-(pos_unconjugate L e),<-Qpos_mult_assoc.
 apply (lipschitz f L),xi.
 Qed.
 
-Local Instance uniform_continuous@{} mu `{!Uniform@{UA UB} f mu} : Continuous f | 5.
+Local Instance uniform_continuous mu `{!Uniform@{UA UB} f mu} : Continuous f | 5.
 Proof.
 hnf.
 intros u e;apply tr;exists (mu e).
 apply (uniform f mu).
 Qed.
 
-Definition lipschitz_continuous@{} (L:Q+) `{!Lipschitz f L} : Continuous f
+Definition lipschitz_continuous (L:Q+) `{!Lipschitz f L} : Continuous f
   := _.
 
-Definition nonexpanding_continuous@{} `{!NonExpanding f} : Continuous f
+Definition nonexpanding_continuous `{!NonExpanding f} : Continuous f
   := _.
 
 End closeness.
@@ -400,7 +400,7 @@ intros e u v xi. unfold Compose.
 apply (uniform g _),(uniform f _),xi.
 Qed.
 
-#[export] Instance continuous_compose@{} {Eg : Continuous g} {Ef : Continuous f}
+#[export] Instance continuous_compose {Eg : Continuous g} {Ef : Continuous f}
   : Continuous (Compose g f).
 Proof.
 intros u e.
@@ -585,7 +585,7 @@ split;simpl.
   + apply meet_lb_r.
 Qed.
 
-Definition map2_continuous@{i} := @map2_continuous'@{i i i i}.
+Definition map2_continuous@{i w} := @map2_continuous'@{i i w w w i i}.
 Arguments map2_continuous {_ _ _ _} u e.
 Existing Instance map2_continuous.
 
