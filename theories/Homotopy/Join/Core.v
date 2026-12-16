@@ -738,12 +738,13 @@ Section JoinSym.
     : JoinRecData A B (Join B A)
     := Build_JoinRecData joinr joinl (fun a b => (jglue b a)^).
 
-  Definition join_sym (A B : Type)
-    : Join A B -> Join B A
-    := join_rec (join_sym_recdata A B).
+  Definition join_sym (A : Type@{i}) (B : Type@{j})
+    : Join@{i j s} A B -> Join@{j i t} B A
+    := let f := join_sym_recdata A B in
+       Join_rec (jl f) (jr f) (jg f).
 
-  Definition join_sym_beta_jglue {A B} (a : A) (b : B)
-    : ap (join_sym A B) (jglue a b) = (jglue b a)^
+  Definition join_sym_beta_jglue {A : Type@{i}} {B : Type@{j}} (a : A) (b : B)
+    : ap (join_sym@{i j s t} A B) (jglue a b) = (jglue b a)^
     := Join_rec_beta_jglue _ _ _ _ _.
 
   (** The obvious definition is homotopic to the definition via the Yoneda lemma. *)
@@ -775,9 +776,9 @@ Section JoinSym.
     - reflexivity.
     - intros a b; cbn beta.
       apply equiv_p1_1q.
-      refine (ap _ (join_rec_beta_jg _ a b) @ _); cbn.
+      refine (ap _ (join_sym_beta_jglue a b) @ _).
       refine (ap_V _ (jglue b a) @ _).
-      refine (ap inverse (join_rec_beta_jg _ b a) @ _).
+      refine (ap inverse (join_sym_beta_jglue b a) @ _).
       apply inv_V.
   Defined.
 
