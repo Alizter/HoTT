@@ -1,6 +1,7 @@
 From HoTT Require Import TruncType abstract_algebra.
 From HoTT Require Import Universes.Smallness.
 From HoTT Require Import Spaces.Nat.Core Spaces.Card.
+From HoTT.Sets Require Import Hartogs.
 
 Local Open Scope type.
 Local Open Scope hprop_scope.
@@ -13,7 +14,17 @@ Local Open Scope hprop_scope.
 Definition GCH :=
   forall X Y : HSet, infinite X -> InjectsInto X Y -> InjectsInto Y (X -> HProp) -> InjectsInto Y X + InjectsInto (X -> HProp) Y.
 
-
+(** Propositional resizing lets us change the predicate universes of the two power sets in [GCH] independently. *)
+Lemma GCH_resize {PR : PropResizing} {UA : Univalence} : GCH -> GCH.
+Proof.
+  intros gch X Y HX HXY HY.
+  destruct (gch X Y HX HXY) as [H|H].
+  - refine (InjectsInto_trans _ _ _ HY _).
+    apply tr. exists power_inj. apply injective_power_inj.
+  - left. exact H.
+  - right. refine (InjectsInto_trans _ _ _ _ H).
+    apply tr. exists power_inj. apply injective_power_inj.
+Qed.
 
 (** * GCH is a proposition *)
 
@@ -122,9 +133,13 @@ End LEM.
 Theorem GCH_LEM {PR : PropResizing} {UA : Univalence} :
   GCH -> (forall P : HProp, P \/ ~ P).
 Proof.
-  intros gch P. eapply (CH_LEM (Build_HSet nat)); try exact _. intros H1 H2 H3.
+  intros gch P.
+  (* Keep the singletons in [CH_LEM] small even when [GCH] quantifies over two sets in the same universe. *)
+  eapply (CH_LEM (Build_TruncType@{Set} 0 nat)); try exact _.
+  intros H1 H2 H3.
   pose (sings := { p : nat -> HProp | sing (Build_HSet nat) p \/ (P + ~ P) }).
-  destruct (gch (Build_HSet nat) (Build_HSet sings)) as [H|H].
+  destruct (GCH_resize gch (Build_TruncType@{x} 0 nat)
+    (Build_HSet sings)) as [H|H].
   - cbn. exists idmap. apply isinj_idmap.
   - apply tr. exact H1.
   - apply tr. exact H2.
