@@ -2019,7 +2019,8 @@ Proof.
   rapply (@inO_leq O1 O2).
 Defined.
 
-Definition mapinO_O_leq (O1 O2 : Subuniverse) `{O1 <= O2}
+Definition mapinO_O_leq (O1 : Subuniverse) (O2 : Subuniverse)
+           `{O_leq@{i1 i2 j} O1 O2}
            {A B : Type} (f : A -> B) `{MapIn O1 A B f}
   : MapIn O2 f.
 Proof.
