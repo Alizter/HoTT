@@ -59,7 +59,7 @@ Definition SigHomomorphism {σ} (A B : Algebra σ) : Type :=
   { def_hom : forall s, A s -> B s | IsHomomorphism def_hom }.
 
 Lemma issig_homomorphism {σ} (A B : Algebra σ)
-  : SigHomomorphism A B <~> (A $-> B).
+  : SigHomomorphism A B <~> Homomorphism A B.
 Proof.
   issig.
 Defined.
@@ -71,7 +71,7 @@ Proof.
 Qed.
 
 Lemma path_homomorphism `{Funext} {σ} {A B : Algebra σ}
-  (f g : A $-> B) (p : def_homomorphism f = def_homomorphism g)
+  (f g : Homomorphism A B) (p : def_homomorphism f = def_homomorphism g)
   : f = g.
 Proof.
   apply (ap (issig_homomorphism A B)^-1)^-1.
