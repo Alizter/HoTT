@@ -876,9 +876,21 @@ rewrite <-(naturals.to_semiring_unique (cast N Z)).
 apply Z_path;red;simpl. rewrite plus_0_r,plus_comm;trivial.
 Qed.
 
-(* We use decidability of equality on N
-   to make sure we always go left when the inputs are equal.
-   Otherwise we would have to truncate IntAbs. *)
+(* The results in [theory.naturals] used below require initiality only for semirings in [UN]. Restrict the targets of [U] without identifying [UN] and [UNalt]. *)
+Let small_naturals : Naturals@{UN UN UN UN UN UN UN UN} N
+  (U:=fun R : Type@{UN} => U R).
+Proof.
+  split.
+  - exact _.
+  - exact _.
+  - intros. rapply (naturals_to_semiring_mor (A:=N) (U:=U)).
+  - intros. rapply (naturals_initial (U:=U)).
+Defined.
+
+(* Decide equality on [N] so that [Z_abs_def] always goes left on equal inputs. Otherwise we would have to truncate [IntAbs]. *)
+Let decN : DecidablePaths N := slow_naturals_dec (H1:=small_naturals).
+Local Existing Instance decN.
+
 Definition Z_abs_def@{} : forall x : PairT.T N,
   (exists n : N, naturals_to_semiring N Z n = ' x)
   |_| (exists n : N, naturals_to_semiring N Z n = - ' x).
@@ -939,7 +951,8 @@ destruct (nat_distance_sig pa pb) as [[z1 E1] | [z1 E1]];simpl.
       assert (Erw : nb + z2 + (pa + z1) = (pa + nb) + (z2 + z1))
       by ring_with_nat.
       rewrite <-(plus_0_r (pa+nb)),Erw in E.
-      apply (left_cancellation plus _),symmetry,naturals.zero_sum in E.
+      apply (left_cancellation plus _), symmetry in E.
+      apply (naturals.zero_sum (H1:=small_naturals)) in E.
       apply E.
 - rewrite Sum.transport_sum,Sigma.transport_sigma. simpl.
   destruct (nat_distance_sig na nb) as [[z2 E3] | [z2 E3]];
@@ -955,7 +968,8 @@ destruct (nat_distance_sig pa pb) as [[z1 E1] | [z1 E1]];simpl.
     assert (Hrw : pb + z1 + (na + z2) = (na + pb) + (z1 + z2))
     by ring_with_nat.
     rewrite <-(plus_0_r (na+pb)),Hrw in E.
-    apply (left_cancellation _ _),naturals.zero_sum in E.
+    apply (left_cancellation _ _) in E.
+    apply (naturals.zero_sum (H1:=small_naturals)) in E.
     apply E.
   + apply ap,Sigma.path_sigma_hprop. simpl.
     rewrite PathGroupoids.transport_const.
@@ -971,9 +985,9 @@ exact Z_abs_respects'.
 Qed.
 
 #[export] Instance Z_abs@{} : IntAbs@{UN UN UN UN UN
+  UN UN UN UNalt UN
   UN UN UN UN UN
-  UN UN UN UN UN
-  UN UN} Z N
+  UNalt UN} Z N
   := Z_abs'.
 
 Abbreviation n_to_z := (naturals_to_semiring N Z).
@@ -985,7 +999,7 @@ rewrite <-rings.preserves_mult.
 rewrite <-!(naturals.to_semiring_unique (cast N Z)).
 intros E.
 change 0 with (' 0) in E. apply (injective _) in E.
-apply zero_product in E.
+apply (zeroproduct_nat (H1:=small_naturals)) in E.
 destruct E as [E|E];rewrite E;[left|right];apply preserves_0.
 Qed.
 
@@ -1030,7 +1044,8 @@ Qed.
 #[export] Instance Z_integral_domain@{} : IsIntegralDomain Z.
 Proof.
 split; [exact _| |exact _].
-intros E. apply (naturals.nat_nontrivial (N:=N)), (injective (cast N Z)), E.
+intros E. apply (naturals.nat_nontrivial (H1:=small_naturals)).
+apply (injective (cast N Z)), E.
 Qed.
 
 End contents.
