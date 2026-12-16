@@ -69,8 +69,9 @@ Definition opyon {A : Type} `{IsGraph A} (a : A) : A -> Type
   := fun b => (a $-> b).
 
 (** We prove this explicitly instead of using the bifunctor instance above so that we can apply [fmap] in each argument independently without mapping an identity in the other. *)
+(* Name the target universe [s] so that it need not be the universe of the hom types. *)
 Instance is0functor_opyon {A : Type} `{Is01Cat A} (a : A)
-  : Is0Functor (opyon a).
+  : Is0Functor (opyon@{_ s _} a).
 Proof.
   apply Build_Is0Functor.
   unfold opyon; intros b c f g; cbn in *.
@@ -78,7 +79,7 @@ Proof.
 Defined.
 
 Instance is1functor_opyon {A : Type} `{Is1Cat A} `{!HasMorExt A} (a : A)
-  : Is1Functor (opyon a).
+  : Is1Functor (opyon@{_ s _} a).
 Proof.
   rapply Build_Is1Functor.
   + intros x y f g p h.
@@ -190,15 +191,13 @@ Definition opyon_cancel {A : Type} `{Is01Cat A} (a b : A)
   : (opyon a $=> opyon b) -> (b $-> a)
   := un_opyoneda a (opyon b).
 
-Definition opyon1 {A : Type} `{Is01Cat A} (a : A) : Fun01 A Type.
-Proof.
-  exact (Build_Fun01 (opyon a)).
-Defined.
+Definition opyon1 {A : Type} `{Is01Cat A} (a : A)
+  : Fun01 A Type@{s}
+  := Build_Fun01 (opyon@{_ s _} a).
 
-Definition opyon11 {A : Type} `{Is1Cat A} `{!HasMorExt A} (a : A) : Fun11 A Type.
-Proof.
-  exact (Build_Fun11 _ _ (opyon a)).
-Defined.
+Definition opyon11 {A : Type} `{Is1Cat A} `{!HasMorExt A} (a : A)
+  : Fun11 A Type@{s}
+  := Build_Fun11 _ _ (opyon@{_ s _} a).
 
 (** An equivalence between representable functors induces an equivalence between the representing objects. *)
 Definition opyon_equiv {A : Type} `{HasEquivs A} `{!Is1Cat_Strong A}
@@ -405,15 +404,15 @@ Defined.
 
 (** We can deduce this from the covariant version with some boilerplate. *)
 
-Definition yon {A : Type} `{IsGraph A} (a : A) : A^op -> Type
-  := opyon (A:=A^op) a.
+Definition yon {A : Type} `{IsGraph A} (a : A) : A^op -> Type@{s}
+  := opyon@{_ s _} (A:=A^op) a.
 
 Instance is0functor_yon {A : Type} `{H : Is01Cat A} (a : A)
-  : Is0Functor (yon a)
+  : Is0Functor (yon@{_ s _} a)
   := is0functor_opyon (A:=A^op) a.
 
 Instance is1functor_yon {A : Type} `{H : Is1Cat A} `{!HasMorExt A} (a : A)
-  : Is1Functor (yon a)
+  : Is1Functor (yon@{_ s _} a)
   := is1functor_opyon (A:=A^op) a.
 
 Definition yoneda {A : Type} `{Is01Cat A} (a : A)
