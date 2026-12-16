@@ -310,13 +310,14 @@ Arguments abel G : simpl never.
 Definition abel_unit {G : Group} : G $-> abel G
   := @Build_GroupHomomorphism G (abel G) abel_in _.
 
-Definition grp_homo_abel_rec {G : Group} {A : AbGroup} (f : G $-> A)
-  : abel G $-> A.
+Definition grp_homo_abel_rec {G : Group} {A : AbGroup}
+  (f : GroupHomomorphism G A) : GroupHomomorphism (abel G) A.
 Proof.
   snapply Build_GroupHomomorphism.
   { srapply (Abel_rec _ _ f).
     intros x y z.
-    napply grp_homo_op_agree; trivial.
+    refine (grp_homo_op f _ _ @ _ @ (grp_homo_op f _ _)^).
+    apply (ap (f x *.)).
     refine (grp_homo_op _ _ _ @ _ @ (grp_homo_op _ _ _)^).
     apply commutativity. }
   intros y.
