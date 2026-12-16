@@ -256,8 +256,10 @@ Defined.
 
 (** ** Functoriality of the smash product *)
 
-Definition functor_smash {A B X Y : pType} (f : A $-> X) (g : B $-> Y)
-  : Smash A B $-> Smash X Y.
+Definition functor_smash@{a b x y s t | a <= s, b <= s, x <= t, y <= t}
+  {A : pType@{a}} {B : pType@{b}} {X : pType@{x}} {Y : pType@{y}}
+  (f : A ->* X) (g : B ->* Y)
+  : Smash@{a b s} A B ->* Smash@{x y t} X Y.
 Proof.
   srapply Build_pMap.
   - snapply (Smash_rec (fun a b => sm (f a) (g b)) auxl auxr).
@@ -291,7 +293,7 @@ Defined.
 
 Definition functor_smash_compose {X Y A B C D : pType}
   (f : X $-> A) (g : Y $-> B) (h : A $-> C) (k : B $-> D)
-  : functor_smash (h $o f) (k $o g) $== functor_smash h k $o functor_smash f g.
+  : functor_smash (h $o f) (k $o g) $== functor_smash h k o* functor_smash f g.
 Proof.
   pointed_reduce.
   snapply Build_pHomotopy.
@@ -402,7 +404,7 @@ Proof.
 Defined.
 
 Definition pswap_natural {A B X Y : pType} (f : A $-> X) (g : B $-> Y)
-  : pswap X Y $o functor_smash f g $== functor_smash g f $o pswap A B.
+  : pswap X Y $o functor_smash f g $== functor_smash g f o* pswap A B.
 Proof.
   pointed_reduce.
   snapply Build_pHomotopy.
