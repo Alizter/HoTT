@@ -177,7 +177,7 @@ Section QuotientGroup.
   Definition QuotientGroup : Group
     := Build_Group (LeftCoset G N) _ _ _ _.
 
-  Definition grp_quotient_map : G $-> QuotientGroup.
+  Definition grp_quotient_map : GroupHomomorphism G QuotientGroup.
   Proof.
     snapply Build_GroupHomomorphism.
     1: exact (class_of _).
@@ -273,7 +273,7 @@ Definition functor_grp_quotient {G H : Group}
   {N : NormalSubgroup G} {M : NormalSubgroup H}
   (f : G $-> H) (h : forall x, N x -> M (f x))
   : G / N $-> H / M
-  := grp_quotient_rec G N (grp_quotient_map $o f)
+  := grp_quotient_rec G N (grp_homo_compose grp_quotient_map f)
        (fun n Nn => grp_quotient_map_trivial M (f n) (h n Nn)).
 
 (** The universal mapping property for groups *)

@@ -42,10 +42,12 @@ Proof.
 Defined.
 
 Definition ab_pushout_inl {A B C : AbGroup} {f : A $-> B} {g : A $-> C}
-  : B $-> ab_pushout f g := grp_quotient_map $o grp_prod_inl.
+  : B $-> ab_pushout f g
+  := grp_homo_compose grp_quotient_map grp_prod_inl.
 
 Definition ab_pushout_inr {A B C : AbGroup} {f : A $-> B} {g : A $-> C}
-  : C $-> ab_pushout f g := grp_quotient_map $o grp_prod_inr.
+  : C $-> ab_pushout f g
+  := grp_homo_compose grp_quotient_map grp_prod_inr.
 
 Proposition ab_pushout_commsq {A B C : AbGroup} {f : A $-> B} {g : A $-> C}
   : (@ab_pushout_inl A B C f g) $o f == ab_pushout_inr $o g.
