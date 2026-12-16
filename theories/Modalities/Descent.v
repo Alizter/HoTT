@@ -140,8 +140,14 @@ Defined.
 
 (** We can also state it in terms of belonging to a subuniverse if we lift [O'] accessibly (an analogue of Theorem 3.11(iii) of RSS). *)
 #[export] Instance inO_TypeO_lex_leq `{Univalence} `{IsAccRSU O'}
-  : In (lift_accrsu O') (Type_ O)
-  := fun i => ooextendable_TypeO_lex_leq (acc_lgen O' i).
+  : In (lift_accrsu O') (Type_ O).
+Proof.
+  intros i.
+  napply (ooextendable_TypeO_lex_leq (acc_lgen O' i)).
+  napply O_inverts_from_extendable.
+  intros Z HZ.
+  exact (fst (inO_iff_islocal O' Z) HZ i 2%nat).
+Defined.
 
 (** If [f] is an [O']-equivalence, then [ap f] is an [O]-equivalence. *)
 #[export] Instance OO_inverts_ap@{}
@@ -427,7 +433,7 @@ Defined.
 (** And a version for the accessible case. *)
 Definition O_lex_leq_inO_TypeO
            (O' O : ReflectiveSubuniverse) `{O << O'}
-           `{IsAccRSU O'} `{In (lift_accrsu O') (Type_ O)}
+           `{IsAccRSU@{a i} O'} `{In (lift_accrsu O') (Type_ O)}
   : O <<< O'.
 Proof.
   apply O_lex_leq_extendable_TypeO.
