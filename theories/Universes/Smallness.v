@@ -122,10 +122,10 @@ Defined.
 
 (** The n-locally small types are closed under equivalence. *)
 Definition islocallysmall_equiv_islocallysmall
-  @{i j1 j2 k | i < k, j1 <= k, j2 <= k}
+  @{i1 j1 k1 i2 j2 k2 | i1 <= i2, i1 < k1, j1 <= k1, i2 < k2, j2 <= k2}
   (n : nat) {A : Type@{j1}} {B : Type@{j2}}
-  (e : A <~> B) (lsA : IsLocallySmall@{i j1 k} n A)
-  : IsLocallySmall@{i j2 k} n B.
+  (e : A <~> B) (lsA : IsLocallySmall@{i1 j1 k1} n A)
+  : IsLocallySmall@{i2 j2 k2} n B.
 Proof.
   revert A B e lsA.
   simple_induction n n IHn.
@@ -140,7 +140,8 @@ Defined.
 Instance islocallysmall_issmall@{i j k | i < k, j <= k} (n : nat)
   (X : Type@{j}) (sX : IsSmall@{i j} X)
   : IsLocallySmall@{i j k} n X
-  := islocallysmall_equiv_islocallysmall n (equiv_smalltype X) _.
+  := islocallysmall_equiv_islocallysmall n (equiv_smalltype X)
+       (islocallysmall_in@{i i k} n (smalltype X)).
 
 (** If a type is n-locally small, then it is (n+1)-locally small. *)
 Instance islocallysmall_succ@{i j k | i < k, j <= k} (n : nat)
