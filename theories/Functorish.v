@@ -14,7 +14,7 @@ Global Arguments fmap F {FF} {A B} f _ : rename.
 Global Arguments fmap_idmap F {FF A} : rename.
 
 Context (F : Type -> Type).
-Context {FF : Functorish F}.
+Context {FF : Functorish@{_ _ s t d} F}.
 
 Proposition isequiv_fmap {A B} (f : A -> B) `{IsEquiv _ _ f}
   : IsEquiv (fmap F f).
