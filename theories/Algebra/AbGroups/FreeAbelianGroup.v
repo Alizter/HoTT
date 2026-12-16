@@ -1,5 +1,6 @@
-Require Import Basics.Overture Basics.Tactics Basics.Equivalences.
+Require Import Basics.Overture Basics.Tactics Basics.Equivalences Basics.PathGroupoids.
 Require Import Types.Sigma Types.Forall Types.Paths.
+Require Import Colimits.Coeq Truncations.Core.
 Require Import WildCat.Core WildCat.EquivGpd WildCat.Universe.
 Require Import Algebra.AbGroups.AbelianGroup Algebra.AbGroups.Abelianization.
 Require Import Algebra.Groups.FreeGroup.
@@ -34,12 +35,36 @@ Arguments FreeAbGroup S : simpl never.
 Definition freeabgroup_in {S : Type} : S -> FreeAbGroup S
   := abel_unit o freegroup_in.
 
+(** Use the underlying eliminators since [FreeGroup_rec] and [grp_homo_abel_rec] require the target to fit in the universe of the free group. *)
 Definition FreeAbGroup_rec {S : Type} {A : AbGroup} (f : S -> A)
-  : FreeAbGroup S $-> A
-  := grp_homo_abel_rec (FreeGroup_rec f).
+  : GroupHomomorphism (FreeAbGroup@{q} S) A.
+Proof.
+  transparent assert (g : (GroupHomomorphism (FreeGroup@{q} S) A)).
+  { snapply Build_GroupHomomorphism.
+    { rapply Trunc_rec.
+      srapply Coeq_rec.
+      1: apply words_rec, f.
+      intros [[b a] c].
+      apply words_rec_coh. }
+    intros x y; strip_truncations.
+    revert x; srapply Coeq_ind_hprop; intro x.
+    revert y; srapply Coeq_ind_hprop; intro y.
+    apply words_rec_pp. }
+  snapply Build_GroupHomomorphism.
+  { srapply (Abel_rec _ _ g).
+    intros x y z.
+    lhs napply grp_homo_op.
+    rhs napply grp_homo_op.
+    napply (ap011 _ 1).
+    refine (grp_homo_op g _ _ @ _ @ (grp_homo_op g _ _)^).
+    apply commutativity. }
+  intro y; srapply Abel_ind_hprop; intro x.
+  revert y; srapply Abel_ind_hprop; intro y.
+  apply grp_homo_op.
+Defined.
 
 Definition FreeAbGroup_rec_beta_in {S : Type} {A : AbGroup} (f : S -> A)
-  : FreeAbGroup_rec f o freeabgroup_in == f
+  : FreeAbGroup_rec f o freeabgroup_in@{q _} == f
   := fun _ => idpath.
 
 Definition FreeAbGroup_ind_homotopy {X : Type} {A : AbGroup}
