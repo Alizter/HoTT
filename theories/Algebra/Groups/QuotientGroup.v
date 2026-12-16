@@ -184,9 +184,9 @@ Section QuotientGroup.
     intros ??; reflexivity.
   Defined.
 
-  Definition grp_quotient_rec {A : Group} (f : G $-> A)
-             (h : forall n : G, N n -> f n = mon_unit)
-    : QuotientGroup $-> A.
+  Definition grp_quotient_rec {A : Group} (f : GroupHomomorphism G A)
+    (h : forall n : G, N n -> f n = mon_unit)
+    : GroupHomomorphism QuotientGroup A.
   Proof.
     snapply Build_GroupHomomorphism.
     - srapply Quotient_rec.
@@ -229,9 +229,9 @@ Local Open Scope group_scope.
 (** Computation rule for [grp_quotient_rec]. *)
 Corollary grp_quotient_rec_beta `{F : Funext} {G : Group}
           (N : NormalSubgroup G) (H : Group)
-          {A : Group} (f : G $-> A)
+          {A : Group} (f : GroupHomomorphism G A)
           (h : forall n:G, N n -> f n = mon_unit)
-  : (grp_quotient_rec G N f h) $o grp_quotient_map = f.
+  : grp_homo_compose (grp_quotient_rec G N f h) grp_quotient_map = f.
 Proof.
   (* The underlying functions are definitionally equal. *)
   apply equiv_path_map_grouphomomorphism; reflexivity.
@@ -240,9 +240,9 @@ Defined.
 (** Computation rule for [grp_quotient_rec]. *)
 Definition grp_quotient_rec_beta' {G : Group}
           (N : NormalSubgroup G) (H : Group)
-          {A : Group} (f : G $-> A)
+          {A : Group} (f : GroupHomomorphism G A)
           (h : forall n:G, N n -> f n = mon_unit)
-  : (grp_quotient_rec G N f h) $o grp_quotient_map == f
+  : grp_homo_compose (grp_quotient_rec G N f h) grp_quotient_map == f
     := fun _ => idpath.
 
 (** The proof of normality is irrelevant up to equivalence. It is unfortunate that it doesn't hold definitionally. *)
@@ -271,21 +271,21 @@ Defined.
 (** Functoriality of quotient groups.  On representatives, this is definitionally [f]. *)
 Definition functor_grp_quotient {G H : Group}
   {N : NormalSubgroup G} {M : NormalSubgroup H}
-  (f : G $-> H) (h : forall x, N x -> M (f x))
-  : G / N $-> H / M
-  := grp_quotient_rec G N (grp_quotient_map $o f)
+  (f : GroupHomomorphism G H) (h : forall x, N x -> M (f x))
+  : GroupHomomorphism (G / N) (H / M)
+  := grp_quotient_rec G N (grp_homo_compose grp_quotient_map f)
        (fun n Nn => grp_quotient_map_trivial M (f n) (h n Nn)).
 
 (** The universal mapping property for groups *)
 Theorem equiv_grp_quotient_ump {F : Funext} {G : Group} (N : NormalSubgroup G) (H : Group)
-  : {f : G $-> H & forall (n : G), N n -> f n = mon_unit}
-    <~> (G / N $-> H).
+  : {f : GroupHomomorphism G H & forall (n : G), N n -> f n = mon_unit}
+    <~> GroupHomomorphism (G / N) H.
 Proof.
   srapply equiv_adjointify.
   - intros [f p].
     exact (grp_quotient_rec _ _ f p).
   - intro f.
-    exists (f $o grp_quotient_map).
+    exists (grp_homo_compose f grp_quotient_map).
     intros n h.
     rhs_V napply (grp_homo_unit f).
     apply (ap f).
@@ -374,7 +374,7 @@ Instance catie_grp_quotient_map_trivial {G : Group} (N : NormalSubgroup G)
   : CatIsEquiv (@grp_quotient_map G N).
 Proof.
   snapply catie_adjointify.
-  - srapply (grp_quotient_rec _ _ (Id _)).
+  - srapply (grp_quotient_rec _ _ grp_homo_id).
     exact triv.
   - by srapply grp_quotient_ind_hprop.
   - reflexivity.
