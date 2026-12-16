@@ -329,7 +329,7 @@ Context `{Univalence}
   (f_b0 : forall a:A, P a b0)
   (f_a0b0 : f_a0 b0 = f_b0 a0).
 
-Corollary isconn_wedge_incl
+Corollary isconn_wedge_incl@{z +}
   : { f : forall a b, P a b
   & { e_a0 : forall b, f a0 b = f_a0 b
   & { e_b0 : forall a, f a b0 = f_b0 a
@@ -339,11 +339,12 @@ Proof.
     ExtensionAlong (unit_name a0)
       (fun a => ExtensionAlong (unit_name b0) (P a) (unit_name (f_b0 a)))
       (unit_name (f_a0 ; (unit_name f_a0b0)))).
+  (* Use a common upper universe for the extensions without ordering the universes of [A], [B] and [P]. *)
   - apply (extension_conn_map_elim m).
-    + exact (conn_point_incl a0).
+    + exact (@conn_point_incl@{z _} _ m A a0 H0).
     + intros a.
       apply (istrunc_extension_along_conn (n := n)).
-      * exact (conn_point_incl b0).
+      * exact (@conn_point_incl@{z _} _ n B b0 H1).
       * apply HP.
   - destruct goal_as_extension as [f_eb name_ea_eab].
     assert (ea_eab := name_ea_eab tt); clear name_ea_eab.
