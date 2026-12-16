@@ -276,7 +276,8 @@ Instance isequiv_O_rec_to_O `{Funext}
 
 (** We now prove a bunch of things about an arbitrary reflective subuniverse. *)
 Section Reflective_Subuniverse.
-  Context (O : ReflectiveSubuniverse).
+  Universe ref.
+  Context (O : ReflectiveSubuniverse@{ref}).
 
   (** Functoriality of [O_rec] homotopies *)
   Definition O_rec_homotopy {P Q : Type} `{In O Q} (f g : P -> Q) (pi : f == g)
@@ -829,10 +830,10 @@ Section Reflective_Subuniverse.
 
     (** We express the universal property without funext, using extensions. *)
     Definition ooextendable_O_prod_unit (A B C : Type) `{In O C}
-      : ooExtendableAlong (O_prod_unit A B) (fun _ => C).
+      : ooExtendableAlong@{s _ _ m} (O_prod_unit A B) (fun _ => C).
     Proof.
       apply ooextendable_functor_prod.
-      all:intros; rapply extendable_to_O.
+      all: intros; rapply extendable_to_O'.
     Defined.
 
     (** Here's the version with funext. *)
@@ -841,7 +842,7 @@ Section Reflective_Subuniverse.
       : IsEquiv (fun (f : (O A) * (O B) -> C) => f o O_prod_unit A B).
     Proof.
       rapply isequiv_ooextendable.
-      rapply ooextendable_O_prod_unit.
+      rapply ooextendable_O_prod_unit@{_ _ ref ref ref}.
     Defined.
 
     Definition equiv_O_prod_unit_precompose
@@ -854,7 +855,7 @@ Section Reflective_Subuniverse.
       : O_inverts (O_prod_unit A B).
     Proof.
       rapply O_inverts_from_extendable.
-      intros; rapply ooextendable_O_prod_unit.
+      intros; rapply ooextendable_O_prod_unit@{_ _ _ ref ref}.
     Defined.
 
     Definition O_prod_cmp (A B : Type) : O (A * B) -> O A * O B
