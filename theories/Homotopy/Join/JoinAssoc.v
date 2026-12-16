@@ -123,7 +123,7 @@ Definition trijoin_twist_homotopic (A B C : Type)
 Proof.
   symmetry.
   (** Both sides are [trijoin_rec] applied to [TriJoinRecData]: *)
-  tapply (fmap trijoin_rec).
+  tapply (fmap (equiv_fun_0gpd (trijoin_rec_natequiv A B C (TriJoin B A C)))).
   bundle_trijoinrecpath; intros; cbn.
   1: refine (ap inverse _).
   1, 2, 3: apply ap_idmap.
@@ -187,8 +187,8 @@ Proof.
   (* The LHS is now the twist natural transformation applied to [Id], followed by postcomposition; naturality states that that is the same as the natural trans applied to [trijoin_rec f]. *)
   refine ((isnat_natequiv (trijoinrecdata_fun_twist B A C) (trijoin_rec f) _)^$ $@ _).
   (* The LHS simplifies to [trijoinrecdata_fun_twist] applied to [trijoin_rec f].  The former is a composite of [trijoin_rec], [trijoinrecdata_twist] and [trijoin_rec_inv], so we can write the LHS as: *)
-  change (?L $== ?R) with (trijoin_rec (trijoinrecdata_twist B A C P (trijoin_rec_inv (trijoin_rec f))) $== R).
-  refine (fmap trijoin_rec _).
+  change (?L $== ?R) with (trijoin_rec (trijoinrecdata_twist B A C P (trijoin_rec_inv (trijoin_rec f))) == R).
+  refine (fmap (equiv_fun_0gpd (trijoin_rec_natequiv A B C P)) _).
   refine (fmap (trijoinrecdata_twist B A C P) _).
   apply trijoin_rec_beta.
 Defined.
@@ -390,7 +390,7 @@ Proof.
   rhs rapply trijoin_rec_trijoin_twist.
   rhs rapply trijoin_rec_id_sym.
   rhs rapply trijoin_rec_trijoin_twist.
-  revert x; refine (fmap trijoin_rec _).
+  revert x; refine (fmap (equiv_fun_0gpd (trijoin_rec_natequiv A B C P)) _).
   bundle_trijoinrecpath; intros; cbn.
   1, 2, 3: reflexivity.
   by triangle_ind t c b a.

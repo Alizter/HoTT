@@ -161,7 +161,7 @@ Arguments TriJoinRecData : clear implicits.
 Arguments Build_TriJoinRecData {A B C P}%_type_scope (j1 j2 j3 j12 j13 j23 j123)%_function_scope.
 
 Definition trijoin_rec {A B C P : Type} (f : TriJoinRecData A B C P)
-  : TriJoin A B C $-> P.
+  : TriJoin A B C -> P.
 Proof.
   snapply Join_rec.
   - exact (j1 f).
@@ -687,7 +687,8 @@ Local Definition trijoin_rec_natequiv_check (A B C P : Type)
   := idpath.
 
 (** It follows that [trijoin_rec A B C P] is a 0-functor. *)
-Instance is0functor_trijoin_rec (A B C P : Type) : Is0Functor (@trijoin_rec A B C P).
+Instance is0functor_trijoin_rec (A B C P : Type)
+  : Is0Functor (B := TriJoin A B C $-> P) (@trijoin_rec A B C P).
 Proof.
   change (Is0Functor (equiv_fun_0gpd (trijoin_rec_natequiv A B C P))).
   exact _.
@@ -696,14 +697,15 @@ Defined.
 (** And that [trijoin_rec A B C] is natural.   The [$==] in the statement is just [==], but we use WildCat notation so that we can invert and compose these with WildCat notation. *)
 Definition trijoin_rec_nat (A B C : Type) {P Q : Type} (g : P -> Q)
   (f : TriJoinRecData A B C P)
-  : trijoin_rec (trijoinrecdata_fun g f) $== g o trijoin_rec f.
+  : GpdHom (A := TriJoin A B C $-> Q)
+      (trijoin_rec (trijoinrecdata_fun g f)) (g o trijoin_rec f).
 Proof.
   exact (isnat (trijoin_rec_natequiv A B C) g f).
 Defined.
 
 (** It is also useful to record this. *)
 Definition issect_trijoin_rec_inv {A B C P : Type} (f : TriJoin A B C -> P)
-  : trijoin_rec (trijoin_rec_inv f) $== f
+  : GpdHom (A := TriJoin A B C $-> P) (trijoin_rec (trijoin_rec_inv f)) f
   := cate_issect (trijoin_rec_inv_natequiv A B C P) f.
 
 (** This comes up a lot as well, and if you inline the proof, you get an ugly goal. *)
@@ -802,7 +804,7 @@ Definition functor2_trijoin {A B C A' B' C'}
   : functor_trijoin f g h == functor_trijoin f' g' h'.
 Proof.
   unfold functor_trijoin.
-  tapply (fmap trijoin_rec).
+  tapply (fmap (B := TriJoin A B C $-> _) trijoin_rec).
   exact (trijoinrecdata_tricomp2 _ p q r).
 Defined.
 
