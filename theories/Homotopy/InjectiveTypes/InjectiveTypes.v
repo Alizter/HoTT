@@ -199,8 +199,10 @@ Section UniverseStructure.
     : IsAlgebraicInjectiveType@{u v w uv uw vw} D.
   Proof.
     snapply Build_IsAlgebraicInjectiveType; intros X Y j isem f.
-    - intros y. exact (center_af (fun x : Build_HProp (hfiber j y) => f x.1)).
-    - intros x. exact (contr_af _ (x; idpath (j x))).
+    - intros y.
+      exact (center_af (fun x : Build_HProp@{uv} (hfiber j y) => f x.1)).
+    - intros x.
+      exact (contr_af (P := Build_HProp@{uv} _) _ (x; idpath (j x))).
   Defined.
 
 End UniverseStructure.

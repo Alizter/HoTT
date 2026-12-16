@@ -483,7 +483,7 @@ Qed.
 
 Definition Zle_HProp@{} : Z -> Z -> HProp@{UN}.
 Proof.
-apply (@Z_rec2@{Ularge} _ (@trunctype_istrunc@{Ularge} _ _)
+apply (@Z_rec2@{Ularge} _ _
   (fun q r => Build_HProp (PairT.Tle q r))).
 intros. apply path_hprop. simpl.
 apply (PairT.le_respects _);trivial.
@@ -571,7 +571,7 @@ Qed.
 
 Definition Zlt_HProp@{} : Z -> Z -> HProp@{UN}.
 Proof.
-apply (@Z_rec2@{Ularge} _ (@trunctype_istrunc@{Ularge} _ _)
+apply (@Z_rec2@{Ularge} _ _
   (fun q r => Build_HProp (PairT.Tlt q r))).
 intros. apply path_hprop. simpl.
 apply (PairT.lt_respects _);trivial.
