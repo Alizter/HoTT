@@ -1147,7 +1147,7 @@ Defined.
 
 Definition FactorsThroughFreeGroup (S : Type) (F_S : Group)
   (i : S -> F_S) (A : Group) (g : S -> A) : Type
-  := {f : F_S $-> A & f o i == g}.
+  := {f : GroupHomomorphism F_S A & f o i == g}.
 
 (** Universal property of a free group on a set (type). *)
 Class IsFreeGroupOn (S : Type) (F_S : Group) (i : S -> F_S)
@@ -1180,7 +1180,8 @@ Proof.
 Defined.
 
 (** If two group homomorphisms agree on two elements, then they agree on their product. *)
-Definition grp_homo_op_agree {G G' H : Group} (f : G $-> H) (f' : G' $-> H)
+Definition grp_homo_op_agree {G G' H : Group}
+  (f : GroupHomomorphism G H) (f' : GroupHomomorphism G' H)
   {x y : G} {x' y' : G'} (p : f x = f' x') (q : f y = f' y')
   : f (x * y) = f' (x' * y').
 Proof.
