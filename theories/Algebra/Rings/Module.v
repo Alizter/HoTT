@@ -538,16 +538,10 @@ Instance isleftmodule_quotientabgroup {R : Ring}
 Proof.
   snapply Build_IsLeftModule.
   - intros r.
-    snapply quotient_abgroup_rec.
-    + refine (grp_quotient_map $o _). 
-      snapply Build_GroupHomomorphism.
-      * exact (lact r).
-      * intros x y.
-        apply lm_dist_l.
-    + intros n Nn; simpl.
-      apply qglue.
-      apply issubgroup_in_inv_op.
-      2: exact issubgroup_in_unit.
+    snapply Quotient_functor.
+    + exact (lact r).
+    + intros x y h; simpl.
+      rewrite <- lm_neg, <- lm_dist_l.
       by apply is_left_submodule.
   - intros r m n; revert m.
     snapply Quotient_ind_hprop; [exact _ | intros m; revert n].
