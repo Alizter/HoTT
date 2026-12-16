@@ -349,10 +349,10 @@ Section UniverseStructure.
 End UniverseStructure.
 
 (** Injective types are retracts of any type that they embed into, in an unspecified way. *)
-Definition merely_retract_inj_embedding@{v w vw svw | v <= vw, w <= vw, vw < svw}
+Definition merely_retract_inj_embedding@{v w vw | v <= vw, w <= vw}
   (D : Type@{w}) {Y : Type@{v}} (j : D -> Y) (isem : IsEmbedding j)
   (Di : IsInjectiveType@{w v w vw w vw vw} D)
-  : merely@{svw} { r : Y -> D & r o j == idmap }
+  : merely@{vw} (sig@{vw w} (fun r : Y -> D => r o j == idmap))
   := Di _ _ _ _ idmap.
 
 (** The power of an injective type is injective. *)
@@ -378,13 +378,13 @@ Proof.
 Defined.
 
 (** Any [u],[su]-injective type [X : Type@{u}], is a retract of [X -> Type@{u}] in an unspecified way. *)
-Definition merely_retract_power_universe_inj@{u su ssu | u < su, su < ssu}
+Definition merely_retract_power_universe_inj@{u su | u < su}
   `{Univalence} (D : Type@{u}) (Di : IsInjectiveType@{u su u su u su su} D)
   : merely@{su} (sig@{su su} (fun r => r o (@paths D) == idmap))
   := merely_retract_inj_embedding D (@paths D) isembedding_paths Di.
 
 (** Inverse of [inj_merely_alg_inj] modulo universes. *)
-Definition merely_alg_inj_inj@{u su ssu | u < su, su < ssu} `{Univalence}
+Definition merely_alg_inj_inj@{u su | u < su} `{Univalence}
   (D : Type@{u}) (Di : IsInjectiveType@{u su u su u su su} D)
   : merely@{su} (IsAlgebraicInjectiveType@{u u u u u u} D).
 Proof.
