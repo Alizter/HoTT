@@ -109,8 +109,19 @@ Definition trijoin_twist_recdata (A B C : Type)
       (fun a b c => moveR_Vp _ _ _ (join123 b a c)^).
 
 Definition trijoin_twist (A B C : Type)
-  : TriJoin A B C -> TriJoin B A C
-  := trijoin_rec (trijoin_twist_recdata A B C).
+  : TriJoin A B C -> TriJoin B A C.
+Proof.
+  (* Use [Join_rec] directly since the categorical arrow in [trijoin_rec] would bound the target universe by the source universe. *)
+  snapply (Join_rec join2 (functor_join idmap joinr)).
+  intro a.
+  snapply Join_ind; cbn beta.
+  - exact (fun b => (join12 b a)^).
+  - exact (join23 a).
+  - intros b c.
+    lhs napply transport_paths_Fr.
+    exact (1 @@ functor_join_beta_jglue idmap joinr b c
+           @ moveR_Vp _ _ _ (join123 b a c)^).
+Defined.
 
 (** As an aside, note that [trijoin_twist] computes nicely on [joinr]. *)
 Local Definition trijoin_twist_joinr (A B C : Type)
@@ -123,7 +134,7 @@ Definition trijoin_twist_homotopic (A B C : Type)
 Proof.
   symmetry.
   (** Both sides are [trijoin_rec] applied to [TriJoinRecData]: *)
-  tapply (fmap trijoin_rec).
+  tapply (fmap trijoin_rec (b:=trijoin_twist_recdata A B C)).
   bundle_trijoinrecpath; intros; cbn.
   1: refine (ap inverse _).
   1, 2, 3: apply ap_idmap.
@@ -200,7 +211,7 @@ Definition trijoin_twist_nat' {A B C A' B' C'} (f : A -> A') (g : B -> B') (h : 
 Proof.
   intro x.
   rhs napply trijoin_rec_trijoin_twist.
-  napply trijoin_rec_functor_trijoin.
+  napply (trijoin_rec_functor_trijoin (trijoin_twist_recdata A' B' C')).
 Defined.
 
 (** And now a version using [functor_join]. *)
