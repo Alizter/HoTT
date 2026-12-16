@@ -155,17 +155,21 @@ Proof.
 Defined.
 
 (** The n-locally small types are closed under dependent sums. *)
-Instance sigma_closed_islocallysmall@{i j k | i < k, j <= k}
-  (n : nat) {A : Type@{j}} (B : A -> Type@{j})
-  (lsA : IsLocallySmall@{i j k} n A)
-  (lsB : forall a, IsLocallySmall@{i j k} n (B a))
+Instance sigma_closed_islocallysmall
+  @{i a b j ka kb k | a <= j, b <= j, i < ka, a <= ka,
+                      i < kb, b <= kb, i < k, j <= k}
+  (n : nat) {A : Type@{a}} (B : A -> Type@{b})
+  (lsA : IsLocallySmall@{i a ka} n A)
+  (lsB : forall a, IsLocallySmall@{i b kb} n (B a))
   : IsLocallySmall@{i j k} n { a : A & B a }.
 Proof.
   revert A B lsA lsB.
   simple_induction n n IHn.
-  - exact @sigma_closed_issmall.
+  - intros A B lsA lsB.
+    exact (sigma_closed_issmall B lsA lsB).
   - intros A B lsA lsB x y.
-    apply (islocallysmall_equiv_islocallysmall n (equiv_path_sigma _ x y)).
+    apply (islocallysmall_equiv_islocallysmall n
+             (equiv_path_sigma@{a b j} _ x y)).
     apply IHn.
     * apply lsA.
     * intro p.
@@ -173,15 +177,25 @@ Proof.
 Defined.
 
 (** If a map has n-locally small codomain and fibers, then the domain is n-locally small. *)
-Definition islocallysmall_islocallysmall_codomain_fibers@{i j k | i < k, j <= k}
-  (n : nat) {X Y : Type@{j}} (f : X -> Y)
-  (sY : IsLocallySmall@{i j k} n Y)
+Definition islocallysmall_islocallysmall_codomain_fibers
+  @{i a b j ka kb k | a <= j, b <= j, i < ka, a <= ka,
+                      i < kb, b <= kb, i < k, j <= k}
+  (n : nat) {X : Type@{a}} {Y : Type@{b}} (f : X -> Y)
+  (sY : IsLocallySmall@{i b kb} n Y)
   (sF : forall y : Y, IsLocallySmall@{i j k} n (hfiber f y))
-  : IsLocallySmall@{i j k} n X.
+  : IsLocallySmall@{i a ka} n X.
 Proof.
-  napply islocallysmall_equiv_islocallysmall.
-  - exact (equiv_fibration_replacement f)^-1%equiv.
-  - apply sigma_closed_islocallysmall; assumption.
+  revert X Y f sY sF.
+  simple_induction n n IHn.
+  - intros X Y f sY sF.
+    exact (issmall_issmall_codomain_fibers f sY sF).
+  - intros X Y f sY sF x x'.
+    napply (IHn _ _ (ap f)).
+    * apply sY.
+    * intro p.
+      apply (islocallysmall_equiv_islocallysmall n
+               (hfiber_ap@{a b j} p)^-1%equiv).
+      apply sF.
 Defined.
 
 (** Under propositional resizing, every (n+1)-truncated type is (n+2)-locally small. This is Lemma 2.3 in the paper. *)
