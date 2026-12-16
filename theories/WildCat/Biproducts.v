@@ -10,7 +10,7 @@ Require Import WildCat.Opposite WildCat.Monoidal WildCat.MonoidalTwistConstructi
 
 (** An object is a biproduct of a family if it is both a product and a coproduct of that family in a compatible way.  Other equivalent definitions are given as alternate constructions below.  Since the [IsProduct] and [IsCoproduct] fields are instances, you can use any results about products and coproducts from Products.v and Coproducts.v, so we do not duplicate all of those results here.  When both apply, use the results in Products.v, as the results in Coproducts.v are wrappers. Examples are the diagonal and codiagonal maps and the uniqueness of (co/bi)products. *)
 
-Class IsBiproduct {A : Type} `{IsPointedCat A} {I : Type} `{DecidablePaths I}
+Class IsBiproduct {A : Type} `{IsPointedCat@{_ _ h r} A} {I : Type} `{DecidablePaths I}
   (x : I -> A) (cat_biprod : A)
   := Build_IsBiproduct' {
   isproduct_isbiproduct :: IsProduct x cat_biprod;
@@ -25,7 +25,7 @@ Arguments iscoproduct_isbiproduct {A _ _ _ _ _ I _ x cat_biprod isbiprod} : rena
 Arguments cat_pr_in {A _ _ _ _ _ I _ x cat_biprod isbiprod} : rename.
 Arguments cat_pr_in_ne {A _ _ _ _ _ I _ x cat_biprod isbiprod} : rename.
 
-Class Biproduct {A : Type} `{IsPointedCat A} {I : Type} `{DecidablePaths I}
+Class Biproduct {A : Type} `{IsPointedCat@{_ _ h r} A} {I : Type} `{DecidablePaths I}
   (x : I -> A) := Build_Biproduct' {
     cat_biprod : A;
     cat_isbiprod :: IsBiproduct x cat_biprod;
@@ -35,12 +35,12 @@ Arguments Build_Biproduct' {A _ _ _ _ _ I _} x cat_biprod cat_isbiprod.
 Arguments cat_biprod {A _ _ _ _ _ I _} x {biproduct} : rename.
 Arguments cat_isbiprod {A _ _ _ _ _ I _} x {biproduct} : rename.
 
-Instance prod_biprod {A : Type} `{IsPointedCat A} {I : Type} `{DecidablePaths I}
+Instance prod_biprod {A : Type} `{IsPointedCat@{_ _ h r} A} {I : Type} `{DecidablePaths I}
   (x : I -> A) {biprod : Biproduct x}
   : Product x
   := Build_Product' x _ _.
 
-Instance coprod_biprod {A : Type} `{IsPointedCat A} {I : Type} `{DecidablePaths I}
+Instance coprod_biprod {A : Type} `{IsPointedCat@{_ _ h r} A} {I : Type} `{DecidablePaths I}
   (x : I -> A) {biprod : Biproduct x}
   : Coproduct x
   := Build_Coproduct' x _ _.
@@ -264,15 +264,17 @@ Defined.
 
 (** *** Existence of biproducts *)
 
-Class HasBiproducts (A : Type) `{HasEquivs A, !IsPointedCat A}
+Class HasBiproducts (A : Type) `{HasEquivs A, !IsPointedCat@{_ _ h r} A}
   (I : Type) `{DecidablePaths I}
   := has_biproducts :: forall (x : I -> A), Biproduct x.
 
-Instance hasproducts_hasbiproducts {A I : Type} `{HasBiproducts A I}
+Instance hasproducts_hasbiproducts {A I : Type}
+  `{HasBiproducts@{_ _ _ h r _ _ _} A I}
   : HasProducts A I
   := fun x => prod_biprod x.
 
-Instance hascoproducts_hasbiproducts {A I : Type} `{HasBiproducts A I}
+Instance hascoproducts_hasbiproducts {A I : Type}
+  `{HasBiproducts@{_ _ _ h r _ _ _} A I}
   : HasCoproducts A I
   := fun x => coprod_biprod x.
 
@@ -296,33 +298,33 @@ Definition cate_biprod_empty_zero {A : Type} `{HasEquivs A, !IsPointedCat A}
 
 (** ** Binary biproducts *)
 
-Class IsBinaryBiproduct {A : Type} `{IsPointedCat A} (x y cat_binbiprod : A)
+Class IsBinaryBiproduct {A : Type} `{IsPointedCat@{_ _ h r} A} (x y cat_binbiprod : A)
   := is_binary_biproduct :: IsBiproduct (Bool_rec _ x y) cat_binbiprod.
 
-Instance isbinaryprod_isbinarybiprod {A : Type} `{IsPointedCat A}
+Instance isbinaryprod_isbinarybiprod {A : Type} `{IsPointedCat@{_ _ h r} A}
   (x y cat_binbiprod : A) `{!IsBinaryBiproduct x y cat_binbiprod}
   : IsBinaryProduct x y cat_binbiprod
   := isproduct_isbiproduct.
 
-Instance isbinarycoprod_isbinarybiprod {A : Type} `{IsPointedCat A}
+Instance isbinarycoprod_isbinarybiprod {A : Type} `{IsPointedCat@{_ _ h r} A}
   (x y cat_binbiprod : A) `{bip : !IsBinaryBiproduct x y cat_binbiprod}
   : IsBinaryCoproduct x y cat_binbiprod
   := iscoproduct_isbiproduct (isbiprod := bip).
 
-Class BinaryBiproduct {A : Type} `{IsPointedCat A} (x y : A)
+Class BinaryBiproduct {A : Type} `{IsPointedCat@{_ _ h r} A} (x y : A)
   := binary_biproduct :: Biproduct (Bool_rec _ x y).
 
-Instance isbinbiprod_binbiprod {A : Type} `{IsPointedCat A}
+Instance isbinbiprod_binbiprod {A : Type} `{IsPointedCat@{_ _ h r} A}
   (x y : A) {binbiprod : BinaryBiproduct x y}
   : IsBinaryBiproduct x y _
   := cat_isbiprod _.
 
-Instance binprod_binbiprod {A : Type} `{IsPointedCat A}
+Instance binprod_binbiprod {A : Type} `{IsPointedCat@{_ _ h r} A}
   (x y : A) {binbiprod : BinaryBiproduct x y}
   : BinaryProduct x y
   := Build_Product' _ _ _.
 
-Instance bincoprod_binbiprod {A : Type} `{IsPointedCat A}
+Instance bincoprod_binbiprod {A : Type} `{IsPointedCat@{_ _ h r} A}
   (x y : A) {binbiprod : BinaryBiproduct x y}
   : BinaryCoproduct x y
   := Build_Coproduct' _ _ (isbinarycoprod_isbinarybiprod x y _).
@@ -401,21 +403,21 @@ Section BinaryBiproductConstructors.
 
 End BinaryBiproductConstructors.
 
-Class HasBinaryBiproducts (A : Type) `{IsPointedCat A}
+Class HasBinaryBiproducts (A : Type) `{IsPointedCat@{_ _ h r} A}
   := has_binary_biproducts :: forall (x y : A), BinaryBiproduct x y.
 
 Instance hasbinarybiproducts_hasbiproductsbool {A : Type}
-  `{HasEquivs A, !IsPointedCat A, !HasBiproducts A Bool}
+  `{HasEquivs A, !IsPointedCat@{_ _ h r} A, !HasBiproducts A Bool}
   : HasBinaryBiproducts A
   := fun x y => has_biproducts (Bool_rec _ x y).
 
 Instance hasbinaryproducts_hasbinarybiproducts {A : Type}
-  `{HasBinaryBiproducts A}
+  `{HasBinaryBiproducts@{_ h r _ _ _ _ _} A}
   : HasBinaryProducts A
   := fun x y => binprod_binbiprod x y.
 
 Instance hasbinarycoproducts_hasbinarybiproducts {A : Type}
-  `{HasBinaryBiproducts A}
+  `{HasBinaryBiproducts@{_ h r _ _ _ _ _} A}
   : HasBinaryCoproducts A
   := fun x y => bincoprod_binbiprod x y.
 
@@ -463,7 +465,8 @@ Proof.
   snapply cat_coprod_rec_eta; by intros [|].
 Defined.
 
-Definition cat_binbiprod {A : Type} `{HasBinaryBiproducts A} (x y : A) : A
+Definition cat_binbiprod {A : Type} `{HasBinaryBiproducts@{_ h r _ _ _ _ _} A}
+  (x y : A) : A
   := (has_binary_biproducts x y).(cat_biprod _).
 
 (** *** Binary biproduct bifunctor *)

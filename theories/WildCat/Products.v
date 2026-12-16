@@ -13,17 +13,19 @@ Require Import WildCat.Core WildCat.Bifunctor WildCat.Equiv WildCat.EquivGpd
 (** For [A] a wild 1-category, [I] a type, and [x : I -> A] an [I]-indexed family of objects in [A], we study the categorical product of this family of objects. *)
 
 (** When [x] is an [I]-indexed family of objects in [A] and [prod] is an object with an [I]-indexed family of projections, we get for each [z] an induced map from the 0-groupoid of morphisms [z $-> prod] to the product of the 0-groupoids [z $-> x i] over [i : I]. *)
-Definition cat_prod_corec_inv {A : Type} `{Is1Cat A}
+(** We name the 2-cell and hom universes [r] and [h] separately throughout the product classes. Otherwise universe minimization identifies both with the index universe. The comparison map is defined directly since [equiv_prod_0gpd_corec] requires these universes to agree. *)
+Definition cat_prod_corec_inv {A : Type} `{Is1Cat@{_ r h} A}
   {I : Type} (x : I -> A) (prod : A) (pr : forall i, prod $-> x i) (z : A)
   : yon_0gpd prod z $-> prod_0gpd I (fun i => yon_0gpd (x i) z).
 Proof.
-  snapply equiv_prod_0gpd_corec.
-  intros i.
-  exact (fmap (fun x => yon_0gpd x z) (pr i)).
+  snapply Build_Fun01'.
+  - exact (fun f i => pr i $o f).
+  - exact (fun f g p i => pr i $@L p).
 Defined.
 
 (** An object is a product of an [I]-indexed family of objects of a category if there is an [I]-indexed family of projections such that the induced map defined above is an equivalence. *)
-Class IsProduct {A : Type} `{Is1Cat A} {I : Type} (x : I -> A) (cat_prod : A)
+Class IsProduct {A : Type} `{Is1Cat@{_ r h} A} {I : Type}
+  (x : I -> A) (cat_prod : A)
   := Build_IsProduct' {
   cat_pr : forall i : I, cat_prod $-> x i;
   cat_isequiv_cat_prod_corec_inv
@@ -35,7 +37,8 @@ Arguments cat_isequiv_cat_prod_corec_inv {A _ _ _ _ _} x cat_prod {isprod} : ren
 Arguments Build_IsProduct' {A _ _ _ _ _} x cat_prod.
 
 (** A product is an object together with the data that it is a product. *)
-Class Product {A : Type} `{Is1Cat A} {I : Type} (x : I -> A) := Build_Product' {
+Class Product {A : Type} `{Is1Cat@{_ r h} A} {I : Type}
+  (x : I -> A) := Build_Product' {
   cat_prod : A;
   cat_isprod :: IsProduct x cat_prod;
 }.
@@ -78,7 +81,8 @@ End ProductConstructors.
 
 Section Lemmata.
 
-  Context {A : Type} `{Is1Cat A} {I : Type} {x : I -> A}
+  Universes r h.
+  Context {A : Type} `{Is1Cat@{_ r h} A} {I : Type} {x : I -> A}
     (cat_prod : A) {cat_isprod : IsProduct x cat_prod}.
 
   Definition cate_cat_prod_corec_inv {z : A}
@@ -240,12 +244,12 @@ Definition cat_prod_unique {A : Type} `{HasEquivs A} {I : Type}
 
 (** *** Existence of products *)
 
-Class HasProducts (A : Type) `{Is1Cat A} (I : Type)
+Class HasProducts (A : Type) `{Is1Cat@{_ r h} A} (I : Type)
   := has_products :: forall x : I -> A, Product x.
 
 Arguments has_products {A _ _ _ _ I hasproducts} x : rename.
 
-Class HasAllProducts (A : Type) `{Is1Cat A}
+Class HasAllProducts (A : Type) `{Is1Cat@{_ r h} A}
   := has_all_products :: forall I : Type, HasProducts A I.
 
 (** *** Product functor *)
@@ -291,28 +295,30 @@ Defined.
 
 (** ** Binary products *)
 
-Class IsBinaryProduct {A : Type} `{Is1Cat A} (x y : A) (cat_binprod : A)
+Class IsBinaryProduct {A : Type} `{Is1Cat@{_ r h} A} (x y : A) (cat_binprod : A)
   := is_binary_product :: IsProduct (Bool_rec _ x y) (cat_binprod).
 
-Class BinaryProduct {A : Type} `{Is1Cat A} (x y : A)
+Class BinaryProduct {A : Type} `{Is1Cat@{_ r h} A} (x y : A)
   := binary_product :: Product (Bool_rec _ x y).
 
-Instance isbinaryproduct_binaryproduct {A : Type} `{Is1Cat A}
+Instance isbinaryproduct_binaryproduct {A : Type} `{Is1Cat@{_ r h} A}
   (x y : A) `{!BinaryProduct x y}
   : IsBinaryProduct x y (cat_prod _)
   := cat_isprod _.
 
 (** A category with binary products is a category with a binary product for each pair of objects. *)
-Class HasBinaryProducts (A : Type) `{Is1Cat A}
+Class HasBinaryProducts (A : Type) `{Is1Cat@{_ r h} A}
   := has_binary_products :: forall x y : A, BinaryProduct x y.
 
-Instance hasbinaryproducts_hasproductsbool {A : Type} `{HasProducts A Bool}
+Instance hasbinaryproducts_hasproductsbool {A : Type}
+  `{HasProducts@{_ r h _ _ _} A Bool}
   : HasBinaryProducts A
   := fun x y => has_products (Bool_rec _ x y).
 
 Section BinaryProducts.
 
-  Context {A : Type} `{Is1Cat A} {x y : A}
+  Universes r h.
+  Context {A : Type} `{Is1Cat@{_ r h} A} {x y : A}
     (cat_binprod : A) {isbinprod : IsBinaryProduct x y cat_binprod}.
 
   Definition cat_pr1 : cat_binprod $-> x := cat_pr (x:=Bool_rec _ x y) true.
@@ -407,7 +413,8 @@ Section BinaryProductConstructors.
 
 End BinaryProductConstructors.
 
-Definition cat_binprod {A: Type} `{HasBinaryProducts A} (x y : A) : A
+Definition cat_binprod {A: Type} `{HasBinaryProducts@{_ r h _ _ _} A}
+  (x y : A) : A
   := cat_prod (Bool_rec _ x y).
 
 Definition cat_binprod_eta_pr_x_xx {A : Type} `{HasBinaryProducts A}
