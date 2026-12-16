@@ -46,7 +46,10 @@ Proof.
   refine (Build_Finite Y (fcard X) _).
   assert (f := merely_equiv_fin X); strip_truncations.
   apply tr.
-  exact (equiv_compose f e^-1).
+  (** View [Fin] at the target witness's universe. *)
+  refine (_ oE (equiv_compose f e^-1)).
+  snapply Build_Equiv; [exact idmap |].
+  snapply Build_IsEquiv; [exact idmap | | |]; reflexivity.
 Defined.
 
 Definition finite_equiv' X {Y} (e : X <~> Y)
