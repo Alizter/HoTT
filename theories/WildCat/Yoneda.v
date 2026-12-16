@@ -418,12 +418,12 @@ Instance is1functor_yon {A : Type} `{H : Is1Cat A} `{!HasMorExt A} (a : A)
 
 Definition yoneda {A : Type} `{Is01Cat A} (a : A)
            (F : A^op -> Type) `{!Is0Functor F}
-  : F a -> (yon a $=> F)
+  : F a -> (yon@{_ m h} a $=> F)
   := @opyoneda (A^op) _ _ a F _.
 
 Definition un_yoneda {A : Type} `{Is01Cat A} (a : A)
            (F : A^op -> Type) `{!Is0Functor F}
-  : (yon a $=> F) -> F a
+  : (yon@{_ m h} a $=> F) -> F a
   := un_opyoneda (A:=A^op) a F.
 
 Instance is1natural_yoneda {A : Type} `{Is1Cat A} (a : A)
