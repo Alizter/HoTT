@@ -40,7 +40,8 @@ Class IsAccRSU@{a i} (O : Subuniverse@{i}) :=
 Arguments acc_lgen O {_}.
 Arguments inO_iff_islocal O {_} X.
 
-  Instance O_inverts_generators {O : ReflectiveSubuniverse} `{IsAccRSU O}
+  Instance O_inverts_generators {O : ReflectiveSubuniverse}
+             `{IsAccRSU@{a i} O}
              (i : lgen_indices (acc_lgen O))
   : O_inverts O (acc_lgen O i).
   Proof.
@@ -124,7 +125,7 @@ Arguments acc_ngen O {_}.
 Arguments inO_iff_isnull O {_} X.
 
 Section AccessibleModalities.
-  Context (O : Modality) {acco : IsAccModality O}.
+  Context (O : Modality) {acco : IsAccModality@{a i} O}.
 
   (** Unsurprisingly, the generators are connected. *)
   #[export] Instance isconnected_acc_ngen i : IsConnected O (acc_ngen O i).
