@@ -430,21 +430,36 @@ Proof.
   exact (isnat (join_rec_natequiv A B) g f).
 Defined.
 
-(** We restate the previous two results using [Join_rec] for convenience. *)
+(** We prove homotopy invariance and naturality directly so that the targets need not live in the universe of the join. *)
 Definition Join_rec_homotopic (A B : Type) {P : Type}
   (fl  : A -> P) (fr  : B -> P) (fg  : forall a b, fl  a = fr  b)
   (fl' : A -> P) (fr' : B -> P) (fg' : forall a b, fl' a = fr' b)
   (hl : forall a, fl a = fl' a)
   (hr : forall b, fr b = fr' b)
   (hg : forall a b, fg a b @ hr b = hl a @ fg' a b)
-  : Join_rec fl fr fg == Join_rec fl' fr' fg'
-  := fmap join_rec (Build_JoinRecPath _ _ _
-      {| jl:=fl; jr:=fr; jg:=fg |} {| jl:=fl'; jr:=fr'; jg:=fg' |} hl hr hg).
+  : Join_rec fl fr fg == Join_rec fl' fr' fg'.
+Proof.
+  napply (Join_ind_FlFr _ _ hl hr).
+  intros a b.
+  rewrite !Join_rec_beta_jglue.
+  apply hg.
+Defined.
 
 Definition Join_rec_nat (A B : Type) {P Q : Type} (g : P -> Q)
   (fl : A -> P) (fr : B -> P) (fg : forall a b, fl a = fr b)
-  : Join_rec (g o fl) (g o fr) (fun a b => ap g (fg a b)) == g o Join_rec fl fr fg
-  := join_rec_nat _ _ g {| jl:=fl; jr:=fr; jg:=fg |}.
+  : Join_rec (g o fl) (g o fr) (fun a b => ap g (fg a b)) == g o Join_rec fl fr fg.
+Proof.
+  snapply Join_ind_FlFFr.
+  1, 2: reflexivity.
+  intros a b.
+  apply equiv_p1_1q.
+  by rewrite !Join_rec_beta_jglue.
+Defined.
+
+(** Unlike [join_rec_nat], this ordinary homotopy for bundled recursion data allows both targets to live in arbitrary universes. *)
+Definition join_rec_nat_homotopy (A B : Type) {P Q : Type} (g : P -> Q)
+  (f : JoinRecData A B P)
+  := Join_rec_nat A B g (jl f) (jr f) (jg f).
 
 (** * Various types of equalities between paths in joins *)
 
