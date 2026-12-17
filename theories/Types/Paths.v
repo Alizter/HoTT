@@ -758,6 +758,23 @@ Proof.
   - exact (equiv_concat_l (concat_p1 q)^ r).
 Defined.
 
+(** The computation rule for a homotopy constructed using [transport_paths FlFr] can be expressed as a computation rule for its naturality square. *)
+Definition moveR_concat_Ap {A B : Type} {f g : A -> B} (h : f == g)
+  {x y : A} (p : x = y) (s : ap f p @ h y = h x @ ap g p)
+  (beta : apD h p = transport_paths_FlFr p (h x)
+    @ moveR_Vp_p_inv (ap f p) (h x) (ap g p) (h y) s)
+  : concat_Ap h p = s.
+Proof.
+  rapply (equiv_inj inverse).
+  rapply (equiv_inj (moveR_Vp _ _ _)).
+  napply (cancelL (concat_pp_p _ _ _)).
+  napply (cancelL (transport_paths_FlFr p (h x))).
+  rhs_V exact beta.
+  destruct p; cbn.
+  generalize (g x) (h x).
+  intros ? []; reflexivity.
+Defined.
+
 Definition dpath_path_FFlr {A B : Type} {f : A -> B} {g : B -> A}
   {x1 x2 : A} (p : x1 = x2) (q : g (f x1) = x1) (r : g (f x2) = x2)
   : q @ p = ap g (ap f p) @ r

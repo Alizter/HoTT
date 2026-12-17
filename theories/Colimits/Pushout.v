@@ -1,5 +1,6 @@
 From HoTT Require Import Basics.
 Require Import Types.Paths Types.Forall Types.Arrow Types.Sigma Types.Sum Types.Universe.
+Require Import Cubical.PathSquare.
 Require Export Colimits.Coeq.
 Require Import Homotopy.IdentitySystems.
 
@@ -95,6 +96,45 @@ Definition Pushout_rec_beta_pglue@{i j k l p | i <= l, j <= l, k <= l}
   : ap (Pushout_rec@{i j k l p} P pushb pushc pusha) (pglue a) = pusha a.
 Proof.
   napply Coeq_rec_beta_cglue.
+Defined.
+
+(** ** Homotopies out of a pushout *)
+
+Section PushoutIndFlFr.
+  Context {A B C Z : Type} {f : A -> B} {g : A -> C}
+    (u v : Pushout f g -> Z)
+    (l : u o pushl == v o pushl) (r : u o pushr == v o pushr)
+    (s : forall a, ap u (pglue a) @ r (g a) = l (f a) @ ap v (pglue a)).
+
+  Definition Pushout_ind_FlFr : u == v.
+  Proof.
+    napply (Pushout_ind _ l r).
+    intro a.
+    transport_paths FlFr.
+    exact (s a).
+  Defined.
+
+  Definition Pushout_ind_FlFr_beta_pglue (a : A)
+    : concat_Ap Pushout_ind_FlFr (pglue a) = s a.
+  Proof.
+    napply moveR_concat_Ap.
+    unfold Pushout_ind_FlFr.
+    napply Pushout_ind_beta_pglue.
+  Defined.
+End PushoutIndFlFr.
+
+Definition Pushout_ind2paths {A B C Z : Type} {f : A -> B} {g : A -> C}
+  {u v : Pushout f g -> Z} (h k : u == v)
+  (l : forall b, h (pushl b) = k (pushl b))
+  (r : forall c, h (pushr c) = k (pushr c))
+  (s : forall a, sq_GGcc (l (f a)) (r (g a)) (ap_nat' h (pglue a))
+     = ap_nat' k (pglue a))
+  : h == k.
+Proof.
+  napply (Pushout_ind _ l r).
+  intro a.
+  napply dp_ap_nat'.
+  exact (s a).
 Defined.
 
 (** ** Universal property *)

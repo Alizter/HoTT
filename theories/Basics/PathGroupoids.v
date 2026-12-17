@@ -102,6 +102,11 @@ Definition concat_1p_p1 {A : Type} {x y : A} (p : x = y)
   : 1 @ p = p @ 1
   := concat_1p p @ (concat_p1 p)^.
 
+(** Inserting units on both sides of a path. *)
+Definition concat_lr_1 {A : Type} {x y : A} (p : x = y)
+  : p = 1 @ p @ 1
+  := (concat_p1 (1 @ p) @ concat_1p p)^.
+
 (** Concatenation is associative. *)
 Definition concat_p_pp {A : Type} {x y z t : A} (p : x = y) (q : y = z) (r : z = t) :
   p @ (q @ r) = (p @ q) @ r :=
@@ -447,6 +452,15 @@ Definition ap_compose' {A B C : Type} (f : A -> B) (g : B -> C) {x y : A} (p : x
   ap (fun a => g (f a)) p = ap g (ap f p)
   :=
   match p with idpath => 1 end.
+
+(** The two ways to apply [ap_compose] to a triple composite agree. *)
+Definition ap_compose_assoc {A B C D : Type} (f : A -> B) (g : B -> C)
+  (h : C -> D) {x y : A} (p : x = y)
+  : ap_compose f (h o g) p @ ap_compose g h (ap f p)
+    = ap_compose (g o f) h p @ ap (ap h) (ap_compose f g p).
+Proof.
+  by destruct p.
+Defined.
 
 (** The action of constant maps. *)
 Definition ap_const {A B : Type} {x y : A} (p : x = y) (z : B) :
@@ -1157,7 +1171,7 @@ Definition inverse2 {A : Type} {x y : A} {p q : x = y} (h : p = q)
   : p^ = q^
 := ap inverse h.
 
-(** Two common combinations of [ap_pp] and [ap_V]. *)
+(** Some common combinations of [ap_pp] and [ap_V]. *)
 
 Definition ap_pV {A B : Type} (f : A -> B) {a0 a1 a0' : A} (p : a0 = a1) (q : a0' = a1)
   : ap f (p @ q^) = ap f p @ (ap f q)^
@@ -1167,7 +1181,18 @@ Definition ap_Vp {A B : Type} (f : A -> B) {a0 a1 a1' : A} (p : a0 = a1) (q : a0
   : ap f (p^ @ q) = (ap f p)^ @ ap f q
   := ap_pp f p^ q @ (ap_V f p @@ 1).
 
+Definition ap_pp_V {A B : Type} (f : A -> B) {w x y z : A}
+  (p : w = x) (q : x = y) (r : z = y)
+  : ap f (p @ q @ r^) = ap f p @ ap f q @ (ap f r)^
+  := ap_pV f (p @ q) r @ (ap_pp f p q @@ 1).
+
 (** Some higher coherences *)
+
+Definition concat_lr_1_nat {A : Type} {x y : A} {p q : x = y} (e : p = q)
+  : e @ concat_lr_1 q = concat_lr_1 p @ (1 @@ e @@ 1).
+Proof.
+  by destruct e, p.
+Defined.
 
 Lemma ap_pp_concat_p1 {A B} (f : A -> B) {a b : A} (p : a = b)
   : ap_pp f p 1 @ concat_p1 (ap f p) = ap (ap f) (concat_p1 p).
@@ -1323,6 +1348,18 @@ Definition whiskerR_pp {A} {x y z : A} {p p' p'' : x = y} (q : y = z)
 : whiskerR (r @ s) q = whiskerR r q @ whiskerR s q.
 Proof.
   destruct q, r, s; reflexivity.
+Defined.
+
+Definition whiskerL_V {A} {x y z : A} (p : x = y) {q q' : y = z}
+  (r : q = q') : whiskerL p r^ = (whiskerL p r)^.
+Proof.
+  by destruct r.
+Defined.
+
+Definition whiskerR_V {A} {x y z : A} {p p' : x = y} (r : p = p')
+  (q : y = z) : whiskerR r^ q = (whiskerR r q)^.
+Proof.
+  by destruct r.
 Defined.
 
 (* For now, I've put an [L] or [R] to mark when we're referring to the whiskering paths. *)
