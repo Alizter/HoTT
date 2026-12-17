@@ -83,7 +83,7 @@ Definition equiv_cu_path {A} {x000 x010 x100 x110 x001 x011 x101 x111 : A}
       <~> PathCube s0ii s1ii sii0 sii1 si0i si1i.
 Proof.
   srapply equiv_adjointify.
-  { destruct sii0, sii1; cbn.
+  { destruct_square sii0; destruct_square sii1; cbn.
     rewrite (eisretr sq_G1 si0i)^,
       (eisretr sq_1G s0ii)^,
       (eisretr sq_1G s1ii)^.
@@ -91,7 +91,7 @@ Proof.
     by destruct (sq_G1^-1 si0i), (sq_1G^-1 s0ii),
       (sq_1G^-1 s1ii), X, p00i. }
   1,2: by intros [].
-  destruct sii0, sii1.
+  destruct_square sii0; destruct_square sii1.
   cbn.
   rewrite <- (eisretr sq_G1 si0i).
   rewrite <- (eisretr sq_1G s0ii).
@@ -117,19 +117,19 @@ Section Reflexivity.
   (* Left right reflexivity *)
   Definition cu_refl_lr (s : PathSquare px0 px1 p0x p1x) : PathCube s s hr hr hr hr.
   Proof.
-    by destruct s.
+    by destruct_square s.
   Defined.
 
   (* Top bottom reflexivity *)
   Definition cu_refl_tb (s : PathSquare px0 px1 p0x p1x) : PathCube hr hr s s vr vr.
   Proof.
-    by destruct s.
+    by destruct_square s.
   Defined.
 
   (* Front back reflexivity *)
   Definition cu_refl_fb (s : PathSquare px0 px1 p0x p1x) : PathCube vr vr vr vr s s.
   Proof.
-    by destruct s.
+    by destruct_square s.
   Defined.
 
 End Reflexivity.
@@ -241,7 +241,7 @@ Definition equiv_cu_G11 {A} {a00 a10 a01 a11 : A}
   {s s' : PathSquare px0 px1 p0x p1x}
   : s = s' <~> PathCube s s' hr hr hr hr.
 Proof.
-  destruct s.
+  destruct_square s.
   refine (cu_path oE _).
   refine (equiv_concat_l (sq_concat_h_1s (sq_concat_h 1%square (tr s'))
     (p0y:=1) (p1y:=1)) _ oE _).
@@ -346,7 +346,7 @@ Definition equiv_cu_ds
     <~> PathCube (sq_dp qx0) (sq_dp qx1) (sq_dp q0x) (sq_dp q1x)
       (sq_ap f s) (sq_ap g s).
 Proof.
-  destruct s.
+  destruct_square s.
   exact cu_GG1.
 Defined.
 
@@ -380,7 +380,7 @@ Definition equiv_cu_flip_lr {A} {x000 x010 x100 x110 x001 x011 x101 x111 : A}
     <~> PathCube s1ii s0ii (sq_flip_h sii0) (sq_flip_h sii1)
         (sq_flip_h si0i) (sq_flip_h si1i).
 Proof.
-  destruct si1i, si0i.
+  destruct_square si1i; destruct_square si0i.
   refine (cu_GGcccc _ _ oE _).
   1,2: exact (eisretr sq_G1 _).
   refine (cu_GG1 oE _).
@@ -404,18 +404,11 @@ Definition cu_fill_left {A} {x000 x010 x100 x110 x001 x011 x101 x111 : A}
   (si0i : PathSquare p00i p10i pi00 pi01) (si1i : PathSquare p01i p11i pi10 pi11)
   : {s0ii : PathSquare p0i0 p0i1 p00i p01i & PathCube s0ii s1ii sii0 sii1 si0i si1i}.
 Proof.
-  destruct si0i, si1i.
-  set (a := sq_G1^-1 s1ii).
-  set (b := sq_G1^-1 sii0).
-  set (c := sq_G1^-1 sii1).
-  rewrite <- (eisretr sq_G1 s1ii).
-  rewrite <- (eisretr sq_G1 sii0).
-  rewrite <- (eisretr sq_G1 sii1).
-  change (sq_G1^-1 s1ii) with a.
-  change (sq_G1^-1 sii0) with b.
-  change (sq_G1^-1 sii1) with c.
-  clearbody a b c.
-  clear s1ii sii0 sii1.
+  destruct_square si0i; destruct_square si1i.
+  revert s1ii sii0 sii1.
+  equiv_intro (sq_G1 (p:=p1i0) (p':=p1i1)) a.
+  equiv_intro (sq_G1 (p:=p0i0) (p':=p1i0)) b.
+  equiv_intro (sq_G1 (p:=p0i1) (p':=p1i1)) c.
   refine (sq_G1 (b @ a @ c^); _).
   by destruct a, b, c, p0i1.
 Defined.
@@ -576,7 +569,7 @@ Definition sq_ap_compose {A B C : Type} {a00 a10 a01 a11 : A}
   (f : A -> B) (g : B -> C) (s : PathSquare px0 px1 p0x p1x)
   : PathCube (sq_ap (g o f) s) (sq_ap g (sq_ap f s)) apc apc apc apc.
 Proof.
-  by destruct s.
+  by destruct_square s.
 Defined.
 
 Local Abbreviation api := (ap_idmap_sq _).
@@ -587,7 +580,7 @@ Definition sq_ap_idmap {A : Type} {a00 a10 a01 a11 : A}
   (s : PathSquare px0 px1 p0x p1x)
   : PathCube (sq_ap idmap s) s api api api api.
 Proof.
-  by destruct s.
+  by destruct_square s.
 Defined.
 
 Local Abbreviation apn := (ap_nat _ _).
@@ -599,7 +592,7 @@ Definition sq_ap_nat
   (s : PathSquare px0 px1 p0x p1x)
   : PathCube (sq_ap f s) (sq_ap f' s) (ap_nat h _) apn apn apn.
 Proof.
-  destruct s as [x]; cbn; by destruct (h x).
+  destruct_square s; cbn; by destruct (h x).
 Defined.
 
 (** Uncurry a function in [sq_ap2] *)
