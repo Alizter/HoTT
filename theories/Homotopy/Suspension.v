@@ -58,13 +58,8 @@ Definition Susp_ind_FlFr {X Y : Type} (f g : Susp X -> Y)
   (HN : f North = g North)
   (HS : f South = g South)
   (Hmerid : forall x, ap f (merid x) @ HS = HN @ ap g (merid x))
-  : f == g.
-Proof.
-  snapply (Susp_ind _ HN HS).
-  intros x.
-  transport_paths FlFr.
-  exact (Hmerid x).
-Defined.
+  : f == g
+  := Pushout_ind_FlFr f g (Unit_ind HN) (Unit_ind HS) Hmerid.
 
 (** A version of [Susp_ind] specifically for proving that the composition of two functions to and from a suspension are homotopic to the identity map. *)
 Definition Susp_ind_FFlr {X Y : Type} (f : Susp X -> Y) (g : Y -> Susp X)
@@ -118,7 +113,7 @@ Definition Susp_rec_beta_merid@{u v} {X : Type@{u}} {Y : Type@{v}}
   {H_N H_S : Y} {H_merid : X -> H_N = H_S} (x:X)
   : ap (Susp_rec H_N H_S H_merid) (merid x) = H_merid x.
 Proof.
-  napply Pushout_rec_beta_pglue@{v Set Set u u Set}.
+  napply Pushout_rec_beta_pglue.
 Defined.
 
 Definition Susp_rec_beta_zigzag {X Y : Type}

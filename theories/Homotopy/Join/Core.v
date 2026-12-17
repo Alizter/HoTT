@@ -48,13 +48,8 @@ Section Join.
     (Hl : forall a, f (joinl a) = g (joinl a))
     (Hr : forall b, f (joinr b) = g (joinr b))
     (Hglue : forall a b, ap f (jglue a b) @ Hr b = Hl a @ ap g (jglue a b))
-    : f == g.
-  Proof.
-    snapply (Join_ind _ Hl Hr).
-    intros a b.
-    transport_paths FlFr.
-    apply Hglue.
-  Defined.
+    : f == g
+    := Pushout_ind_FlFr f g Hl Hr (fun ab => Hglue (fst ab) (snd ab)).
 
   Definition Join_ind_Flr {A B : Type} (f : Join A B -> Join A B)
     (Hl : forall a, f (joinl a) = joinl a)

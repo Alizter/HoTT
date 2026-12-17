@@ -72,6 +72,7 @@ Require Export HoTT.Colimits.GraphQuotient.
 Require Export HoTT.Colimits.Coeq.
 Require Export HoTT.Colimits.CoeqUnivProp.
 Require Export HoTT.Colimits.Pushout.
+Require Export HoTT.Colimits.PushoutThreeByThree.
 Require Export HoTT.Colimits.SpanPushout.
 Require Export HoTT.Colimits.Quotient.
 Require Export HoTT.Colimits.Quotient.Choice.

@@ -5,8 +5,6 @@ Require Import DPath.
 Declare Scope square_scope.
 Delimit Scope square_scope with square.
 
-Local Unset Elimination Schemes.
-
 (** * Homogeneous squares *)
 
 (** Squares are fillers in diagrams of the following form:
@@ -40,20 +38,45 @@ Indexing of points in a square follows the convention for matrices, first a row 
 *)
 
 (** Definition of [PathSquare left right up down]. *)
-Cumulative Inductive PathSquare {A} : forall a00 {a10 a01 a11 : A},
-  a00 = a10 -> a01 = a11 -> a00 = a01 -> a10 = a11 -> Type
-  := sq_id : forall {x : A},
-    PathSquare x 1 1 1 1.
+Definition PathSquare {A : Type} {a00 a10 a01 a11 : A}
+  (px0 : a00 = a10) (px1 : a01 = a11) (p0x : a00 = a01) (p1x : a10 = a11)
+  := px0 @ p1x = p0x @ px1.
 
-Arguments sq_id {A x}.
-Arguments PathSquare {A _ _ _ _}.
+Definition sq_id {A : Type} {x : A} : PathSquare (idpath x) 1 1 1 := 1.
+
 Notation "1" := sq_id : square_scope.
 
-(** [register=no] prevents the schemes from confusing the [make_equiv] tactic. *)
-#[register=no] Scheme PathSquare_ind := Induction for PathSquare Sort Type.
-Arguments PathSquare_ind {A} P sq_id {_ _ _ _ _ _ _ _} _.
-#[register=no] Scheme PathSquare_rec := Minimality for PathSquare Sort Type.
-Arguments PathSquare_rec {A} P sq_id {_ _ _ _ _ _ _ _} _.
+(** After path induction on the horizontal edges, the square identifies the two vertical edges. *)
+Definition PathSquare_ind {A : Type}
+  (P : forall (a00 a10 a01 a11 : A) (p : a00 = a10) (p0 : a01 = a11)
+    (p1 : a00 = a01) (p2 : a10 = a11), PathSquare p p0 p1 p2 -> Type)
+  (d : forall x, P x x x x 1 1 1 1 sq_id)
+  {a00 a10 a01 a11 p p0 p1 p2} (p3 : PathSquare p p0 p1 p2)
+  : P a00 a10 a01 a11 p p0 p1 p2 p3.
+Proof.
+  destruct p1, p2.
+  revert p3.
+  equiv_intro (equiv_p1_1q (p:=p) (q:=p0)) e.
+  destruct e, p; apply d.
+Defined.
+
+Definition PathSquare_rec {A : Type}
+  (P : forall a00 a10 a01 a11 : A,
+    a00 = a10 -> a01 = a11 -> a00 = a01 -> a10 = a11 -> Type)
+  (d : forall x, P x x x x 1 1 1 1)
+  {a00 a10 a01 a11 p p0 p1 p2} (p3 : PathSquare p p0 p1 p2)
+  : P a00 a10 a01 a11 p p0 p1 p2
+  := PathSquare_ind (fun a b c e l r t u _ => P a b c e l r t u) d p3.
+
+Arguments PathSquare_ind {A} P sq_id {_ _ _ _ _ _ _ _} _ : rename.
+Arguments PathSquare_rec {A} P sq_id {_ _ _ _ _ _ _ _} _ : rename.
+
+(** Use the induction principle on all eight indices and the square, rather than destructing the underlying 2-path. *)
+Ltac destruct_square s :=
+  lazymatch type of s with
+  | @PathSquare ?A ?a ?b ?c ?d ?l ?r ?t ?u =>
+    destruct a, b, c, d, l, r, t, u, s using (@PathSquare_ind A)
+  end.
 
 (** [PathSquare_ind] is an equivalence, similar to how [paths_ind] is. *)
 Instance isequiv_PathSquare_ind `{Funext} {A}
@@ -67,34 +90,15 @@ Proof.
   intro.
   do 8 (apply path_forall; intro).
   apply path_forall.
-  by intros [].
+  intro s; by destruct_square s.
 Defined.
 
 (** [PathSquare]s can be given by 2-dimensional paths. *)
 Definition equiv_sq_path {A} {a00 a10 a01 a11 : A}
   {px0 : a00 = a10} {px1 : a01 = a11}
   {p0x : a00 = a01} {p1x : a10 = a11}
-  : px0 @ p1x = p0x @ px1 <~> PathSquare px0 px1 p0x p1x.
-Proof.
-  snapply Build_Equiv.
-  { destruct p0x, p1x.
-    intro e.
-    generalize (e @ concat_1p _).
-    intro e'.
-    destruct e', px0.
-    exact sq_id. }
-  srapply isequiv_adjointify; try by intros [].
-  destruct p0x, p1x.
-  intros e.
-  pattern e.
-  pose (e' := e @ concat_1p _).
-  pose (e'' := e' @ (concat_1p _)^).
-  refine (@transport _ _ e'' e _ _).
-  - subst e' e''; hott_simpl.
-  - clearbody e'; clear e.
-    destruct e', px0.
-    reflexivity.
-Defined.
+  : px0 @ p1x = p0x @ px1 <~> PathSquare px0 px1 p0x p1x
+  := equiv_idmap _.
 
 Abbreviation sq_path := equiv_sq_path.
 
@@ -116,10 +120,10 @@ Section PathSquaresFromPaths.
     {p p' : a00 = a10} {q q' : a00 = a01}.
 
   Definition equiv_sq_G1  : p = p' <~> PathSquare p p' 1 1
-    := sq_path oE equiv_p1_1q.
+    := equiv_p1_1q.
 
   Definition equiv_sq_1G : q = q' <~> PathSquare 1 1 q q'
-    := sq_path oE equiv_1p_q1 oE equiv_path_inverse _ _.
+    := equiv_1p_q1 oE equiv_path_inverse _ _.
 
 End PathSquaresFromPaths.
 
@@ -157,30 +161,22 @@ Definition equiv_sq_flip_v {A : Type} {a00 a10 a01 a11 : A}
   : PathSquare px0 px1 p0x p1x <~> PathSquare px0^ px1^ p1x p0x.
 Proof.
   destruct px0, px1.
-  refine (sq_1G oE _).
-  refine (equiv_path_inverse _ _ oE _).
-  exact sq_1G^-1.
+  exact (sq_1G oE equiv_path_inverse _ _ oE sq_1G^-1).
 Defined.
 
 Abbreviation sq_flip_v := equiv_sq_flip_v.
 
-(** Transpose of a square. We make a local definition that will never get unfolded. *)
-Local Definition tr {A : Type} {a00 a10 a01 a11 : A}
-  {px0 : a00 = a10} {px1 : a01 = a11} {p0x : a00 = a01} {p1x : a10 = a11}
-  : PathSquare px0 px1 p0x p1x -> PathSquare p0x p1x px0 px1.
+Definition sq_flip_v_refl_h {A} {x y : A} (p : x = y)
+  : sq_flip_v (sq_refl_h p) = sq_refl_h p^.
 Proof.
-  by intros [].
+  by destruct p.
 Defined.
 
-Arguments tr : simpl never.
-
+(** Transpose of a square. *)
 Definition equiv_sq_tr {A : Type} {a00 a10 a01 a11 : A}
   {px0 : a00 = a10} {px1 : a01 = a11} {p0x : a00 = a01} {p1x : a10 = a11}
-  : PathSquare px0 px1 p0x p1x <~> PathSquare p0x p1x px0 px1.
-Proof.
-  srapply (equiv_adjointify tr tr).
-  1,2: by intros [].
-Defined.
+  : PathSquare px0 px1 p0x p1x <~> PathSquare p0x p1x px0 px1
+  := equiv_path_inverse _ _.
 
 Abbreviation sq_tr := equiv_sq_tr.
 
@@ -293,6 +289,43 @@ Abbreviation sq_ccGG := equiv_sq_ccGG.
 Abbreviation sq_GGGc := equiv_sq_GGGc.
 Abbreviation sq_cGGG := equiv_sq_cGGG.
 
+Section PathSquareRewritingLaws.
+  Context {A : Type} {a00 a10 a01 a11 : A}
+    {l l' : a00 = a10} {r r' : a01 = a11}
+    {t t' : a00 = a01} {b b' : a10 = a11}
+    (p : l = l') (q : r = r') (v : t = t') (w : b = b').
+
+  Definition sq_GGGG_pp {l'' r'' t'' b''}
+    (p' : l' = l'') (q' : r' = r'') (v' : t' = t'') (w' : b' = b'')
+    (s : PathSquare l r t b)
+    : sq_GGGG (p @ p') (q @ q') (v @ v') (w @ w') s
+      = sq_GGGG p' q' v' w' (sq_GGGG p q v w s).
+  Proof.
+    by destruct p, q, v, w, p', q', v', w'.
+  Defined.
+
+  Definition sq_GGGG_pV (s : PathSquare l r t b)
+    : sq_GGGG p^ q^ v^ w^ (sq_GGGG p q v w s) = s.
+  Proof.
+    by destruct p, q, v, w.
+  Defined.
+End PathSquareRewritingLaws.
+
+Definition sq_cGcc_refl_h {A} {x y : A} {p q : x = y} (e : p = q)
+  : sq_cGcc e (sq_refl_h p) = sq_G1 e.
+Proof.
+  by destruct e.
+Defined.
+
+Definition equiv_sq_GGcc_refl_h {A} {x y : A} {p q : x = y} (l r : p = q)
+  : sq_GGcc l r (sq_refl_h p) = sq_refl_h q <~> l = r.
+Proof.
+  destruct l.
+  refine ((equiv_ap' sq_G1 (idpath p) r)^-1 oE _).
+  refine (equiv_concat_r (sq_cGcc_refl_h r) _ oE _).
+  exact (equiv_path_inverse _ _).
+Defined.
+
 Section MovePaths.
   Context {A : Type} {x x00 x20 x02 x22 : A}
   {f10 : x00 = x20} {f12 : x02 = x22} {f01 : x00 = x02} {f21 : x20 = x22}.
@@ -384,7 +417,7 @@ Section PathSquareConcat.
       -> PathSquare px0 px2 (p0x @ p0y) (p1x @ p1y).
   Proof.
     intros a b.
-    destruct b.
+    destruct_square b.
     refine (sq_ccGG _ _ a).
     1,2: apply inverse, concat_p1.
   Defined.
@@ -396,7 +429,7 @@ Section PathSquareConcat.
       -> PathSquare (px0 @ py0) (px1 @ py1) p0x p2x.
   Proof.
     intros a b.
-    destruct b.
+    destruct_square b.
     refine (sq_GGcc _ _ a).
     1,2: apply inverse, concat_p1.
   Defined.
@@ -405,6 +438,12 @@ End PathSquareConcat.
 
 Infix "@@h" := sq_concat_h : square_scope.
 Infix "@@v" := sq_concat_v : square_scope.
+
+Definition sq_concat_v_refl_h {A} {x y z : A} (p : x = y) (q : y = z)
+  : sq_concat_v (sq_refl_h p) (sq_refl_h q) = sq_refl_h (p @ q).
+Proof.
+  by destruct q, p.
+Defined.
 
 (** Horizontal groupoid laws for concatenation. *)
 Section GroupoidLawsH.
@@ -429,7 +468,7 @@ Section GroupoidLawsH.
 
   Definition sq_concat_h_1s : sq_concat_h hr s = sq_ccGG (concat_1p _)^ (concat_1p _)^ s.
   Proof.
-    by destruct s.
+    by destruct_square s.
   Defined.
 
   Definition sq_concat_v_s1 : sq_concat_v s vr = sq_GGcc (concat_p1 _)^ (concat_p1 _)^ s.
@@ -439,7 +478,7 @@ Section GroupoidLawsH.
 
   Definition sq_concat_v_1s : sq_concat_v vr s = sq_GGcc (concat_1p _)^ (concat_1p _)^ s.
   Proof.
-    by destruct s.
+    by destruct_square s.
   Defined.
 
   Context (t : PathSquare px1 px2 p0y p1y) (u : PathSquare px2 px3 p0z p1z).
@@ -447,7 +486,8 @@ Section GroupoidLawsH.
   Definition sq_concat_h_ss_s : sq_concat_h (sq_concat_h s t) u
     = sq_ccGG (concat_p_pp _ _ _) (concat_p_pp _ _ _) (sq_concat_h s (sq_concat_h t u)).
   Proof.
-    by destruct s, u, (sq_1G^-1 t), p0y.
+    destruct_square s; destruct_square u.
+    by destruct (sq_1G^-1 t), p0y.
   Defined.
 
 End GroupoidLawsH.
@@ -500,7 +540,7 @@ Section KanUnique.
   Proof.
     apply (Build_Contr _ (sq_fill_l px1 p0x p1x)).
     intros [px0' s'].
-    by destruct s'.
+    by destruct_square s'.
   Defined.
 
   Definition sq_fill_l_uniq {px1 : a01 = a11} {p0x : a00 = a01} {p1x : a10 = a11}
@@ -514,7 +554,7 @@ Section KanUnique.
   Proof.
     apply (Build_Contr _ (sq_fill_r px0 p0x p1x)).
     intros [px1' s'].
-    by destruct s'.
+    by destruct_square s'.
   Defined.
 
   Definition sq_fill_r_uniq {px0 : a00 = a10} {p0x : a00 = a01} {p1x : a10 = a11}
@@ -528,7 +568,7 @@ Section KanUnique.
   Proof.
     apply (Build_Contr _ (sq_fill_t px0 px1 p1x)).
     intros [p0x' s'].
-    by destruct s'.
+    by destruct_square s'.
   Defined.
 
   Definition sq_fill_t_uniq {px0 : a00 = a10} {px1 : a01 = a11} {p1x : a10 = a11}
@@ -542,7 +582,7 @@ Section KanUnique.
   Proof.
     apply (Build_Contr _ (sq_fill_b px0 px1 p0x)).
     intros [p1x' s'].
-    by destruct s'.
+    by destruct_square s'.
   Defined.
 
   Definition sq_fill_b_uniq {px0 : a00 = a10} {px1 : a01 = a11} {p0x : a00 = a01}
@@ -562,7 +602,8 @@ Section KanUnique.
     : forall px0 sq, P px0 sq.
   Proof.
     intros px0 sq.
-    by destruct sq.
+    exact (transport (fun z => P z.1 z.2)
+      (@contr _ (sq_fill_l_contr px1 p0x p1x) (px0; sq)) p).
   Defined.
 
   Definition pathsquare_ind_r
@@ -574,7 +615,8 @@ Section KanUnique.
     : forall px1 sq, P px1 sq.
   Proof.
     intros px1 sq.
-    by destruct sq.
+    exact (transport (fun z => P z.1 z.2)
+      (@contr _ (sq_fill_r_contr px0 p0x p1x) (px1; sq)) p).
   Defined.
 
   Definition pathsquare_ind_t
@@ -586,7 +628,8 @@ Section KanUnique.
     : forall p0x sq, P p0x sq.
   Proof.
     intros p0x sq.
-    by destruct sq.
+    exact (transport (fun z => P z.1 z.2)
+      (@contr _ (sq_fill_t_contr px0 px1 p1x) (p0x; sq)) p).
   Defined.
 
   Definition pathsquare_ind_b
@@ -598,7 +641,8 @@ Section KanUnique.
     : forall p1x sq, P p1x sq.
   Proof.
     intros p1x sq.
-    by destruct sq.
+    exact (transport (fun z => P z.1 z.2)
+      (@contr _ (sq_fill_b_contr px0 px1 p0x) (p1x; sq)) p).
   Defined.
 
 End KanUnique.
@@ -646,7 +690,7 @@ Definition sq_interchange {A}
   (sq11 : PathSquare vj1 vj2 h1j h2j)
   : (sq00 @@v sq10) @@h (sq01 @@v sq11) = (sq00 @@h sq01) @@v (sq10 @@h sq11).
 Proof.
-  destruct sq00, sq11.
+  destruct_square sq00; destruct_square sq11.
   destruct vi2, h2i.
   revert vj0 sq10; rapply pathsquare_ind_l.
   reflexivity.
@@ -657,10 +701,9 @@ Defined.
 (** Apply a function to the sides of square. *)
 Definition sq_ap {A B : Type} {a00 a10 a01 a11 : A} (f : A -> B)
   {px0 : a00 = a10} {px1 : a01 = a11} {p0x : a00 = a01} {p1x : a10 = a11}
-  : PathSquare px0 px1 p0x p1x -> PathSquare (ap f px0) (ap f px1) (ap f p0x) (ap f p1x).
-Proof.
-  by intros [].
-Defined.
+  (s : PathSquare px0 px1 p0x p1x)
+  : PathSquare (ap f px0) (ap f px1) (ap f p0x) (ap f p1x)
+  := (ap_pp f px0 p1x)^ @ ap (ap f) s @ ap_pp f p0x px1.
 
 (** This preserves reflexivity. *)
 Definition sq_ap_refl_h {A B} (f : A -> B) {a0 a1 : A} (p : a0 = a1)
@@ -675,6 +718,25 @@ Proof.
   by destruct p.
 Defined.
 
+(** Applying [f] commutes with transposing a square and changing its top and bottom edges. *)
+Definition sq_GGcc_tr_ap {A B : Type} (f : A -> B)
+  {a00 a10 a01 a11 : A}
+  {l : a00 = a10} {r : a01 = a11}
+  {t t' : a00 = a01} {b b' : a10 = a11}
+  (s : PathSquare l r t b) (et : t = t') (eb : b = b')
+  {t0 t1 : f a00 = f a01} {b0 b1 : f a10 = f a11}
+  (ht : t0 = ap f t) (hb : b0 = ap f b)
+  (dt : ap f t' = t1) (db : ap f b' = b1)
+  : sq_GGcc (ht @ ap (ap f) et @ dt) (hb @ ap (ap f) eb @ db)
+      (sq_tr^-1 (sq_ccGG ht^ hb^ (sq_ap f s)))
+    = sq_GGcc dt db (sq_ap f (sq_GGcc et eb (sq_tr^-1 s))).
+Proof.
+  destruct et, eb, dt, db.
+  revert t0 ht; apply paths_ind_r.
+  revert b0 hb; apply paths_ind_r.
+  by destruct_square s.
+Defined.
+
 (** The naturality square from an [ap]. *)
 Definition ap_nat {A B} {f f' : A -> B} (h : f == f') {x y : A} (p : x = y)
   : PathSquare (ap f p) (ap f' p) (h x) (h y).
@@ -687,6 +749,47 @@ Definition ap_nat' {A B} {f f' : A -> B} (h : f == f') {x y : A} (p : x = y)
   : PathSquare (h x) (h y) (ap f p) (ap f' p).
 Proof.
   by destruct p; apply sq_G1.
+Defined.
+
+Definition ap_nat'_concat_Ap {A B} {f g : A -> B} (h : f == g)
+  {x y : A} (p : x = y)
+  : ap_nat' h p = sq_tr (concat_Ap h p).
+Proof.
+  destruct p; cbn.
+  generalize (g x) (h x).
+  intros ? []; reflexivity.
+Defined.
+
+Definition ap_nat'_pp {A B} {f g h : A -> B} (u : f == g) (v : g == h)
+  {x y : A} (p : x = y)
+  : ap_nat' (fun a => u a @ v a) p = sq_concat_v (ap_nat' u p) (ap_nat' v p).
+Proof.
+  destruct p.
+  exact (sq_concat_v_refl_h (u x) (v x))^.
+Defined.
+
+Definition ap_nat'_V {A B} {f g : A -> B} (h : f == g) {x y : A} (p : x = y)
+  : ap_nat' (fun a => (h a)^) p = sq_flip_v (ap_nat' h p).
+Proof.
+  destruct p.
+  exact (sq_flip_v_refl_h (h x))^.
+Defined.
+
+Definition ap_nat'_precompose {A B C} {f g : B -> C} (h : f == g)
+  (k : A -> B) {x y : A} (p : x = y)
+  : ap_nat' (h o k) p
+    = sq_ccGG (ap_compose k f p)^ (ap_compose k g p)^ (ap_nat' h (ap k p)).
+Proof.
+  by destruct p.
+Defined.
+
+Definition ap_nat'_postcompose {A B C} (k : B -> C) {f g : A -> B}
+  (h : f == g) {x y : A} (p : x = y)
+  : ap_nat' (fun a => ap k (h a)) p
+    = sq_ccGG (ap_compose f k p)^ (ap_compose g k p)^ (sq_ap k (ap_nat' h p)).
+Proof.
+  destruct p.
+  exact (sq_ap_refl_h k (h x))^.
 Defined.
 
 (** [ap_compose] fits into a square. *)
@@ -706,6 +809,29 @@ Proof.
 Defined.
 
 Abbreviation sq_dp := equiv_sq_dp.
+
+Definition ap_nat'_apD {A B} {f g : A -> B} (h : f == g) {x y : A} (p : x = y)
+  : ap_nat' h p = sq_dp (apD h p).
+Proof.
+  by destruct p.
+Defined.
+
+(** A dependent path between pointwise comparisons of homotopies says that rewriting the vertical edges identifies their naturality squares. *)
+Definition equiv_dp_ap_nat' {A B} {f g : A -> B} {h k : f == g}
+  {x y : A} (p : x = y) (l : h x = k x) (r : h y = k y)
+  : sq_GGcc l r (ap_nat' h p) = ap_nat' k p
+    <~> DPath (fun a => h a = k a) p l r.
+Proof.
+  destruct p.
+  apply equiv_sq_GGcc_refl_h.
+Defined.
+
+Abbreviation dp_ap_nat' := equiv_dp_ap_nat'.
+
+Definition sq_GGcc_ap_nat' {A B} {f g : A -> B} {h k : f == g}
+  (e : h == k) {x y : A} (p : x = y)
+  : sq_GGcc (e x) (e y) (ap_nat' h p) = ap_nat' k p
+  := (dp_ap_nat' p (e x) (e y))^-1 (apD e p).
 
 (** [ap011] fits into a square. *)
 Definition sq_ap011 {A B C} (f : A -> B -> C)

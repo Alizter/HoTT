@@ -14,11 +14,8 @@ Definition DPathSquare {A} (P : A -> Type) {a00 a10 a01 a11}
   {px0 : a00 = a10} {px1 : a01 = a11} {p0x p1x}
   (s : PathSquare px0 px1 p0x p1x) {b00 b10 b01 b11}
   (qx0 : DPath P px0 b00 b10) (qx1 : DPath P px1 b01 b11)
-  (q0x : DPath P p0x b00 b01) (q1x : DPath P p1x b10 b11) : Type.
-Proof.
-  destruct s.
-  exact (PathSquare qx0 qx1 q0x q1x).
-Defined.
+  (q0x : DPath P p0x b00 b01) (q1x : DPath P p1x b10 b11) : Type
+  := DPath (fun p => DPath P p b00 b11) s (qx0 @Dp q1x) (q0x @Dp qx1).
 
 Definition ds_id {A} {P : A -> Type} {a00 b00}
   : DPathSquare P sq_id 1 1 1 1 (a00:=a00) (b00:=b00).
@@ -57,14 +54,8 @@ Definition equiv_ds_dpath {A} (P : A -> Type) {a00 a10 a01 a11 : A}
   {qx0 : DPath P px0 b00 b10} {qx1 : DPath P px1 b01 b11}
   {q0x : DPath P p0x b00 b01} {q1x : DPath P p1x b10 b11}
   : DPath (fun p => DPath P p b00 b11) s (qx0 @Dp q1x) (q0x @Dp qx1)
-    <~> DPathSquare P (sq_path s) qx0 qx1 q0x q1x.
-Proof.
-  set (s' := sq_path s).
-  rewrite <- (eissect sq_path s : sq_path^-1 s' = s).
-  clearbody s'; clear s.
-  destruct s'; cbn.
-  exact sq_path.
-Defined.
+    <~> DPathSquare P (sq_path s) qx0 qx1 q0x q1x
+  := equiv_idmap _.
 
 Abbreviation ds_dpath := equiv_ds_dpath.
 
@@ -73,7 +64,7 @@ Definition ds_apD {A} {B : A -> Type} (f : forall a, B a) {a00 a10 a01 a11 : A}
   {px0 : a00 = a10} {px1 : a01 = a11} {p0x p1x} (s : PathSquare px0 px1 p0x p1x)
   : DPathSquare B s (apD f px0) (apD f px1) (apD f p0x) (apD f p1x).
 Proof.
-  by destruct s.
+  by destruct_square s.
 Defined.
 
 (* A [DPathSquare] over a constant family is given by just a square *)
@@ -84,7 +75,7 @@ Definition ds_const {A P : Type} {a00 a10 a01 a11 : A}
   : PathSquare qx0 qx1 q0x q1x <~> DPathSquare (fun _ => P) s (dp_const qx0)
       (dp_const qx1) (dp_const q0x) (dp_const q1x).
 Proof.
-  by destruct s.
+  by destruct_square s.
 Defined.
 
 (* Sometimes we want the DPathSquare to be typed differently *)
@@ -102,7 +93,7 @@ Definition equiv_ds_const' {A P : Type} {a00 a10 a01 a11 : A}
     (dp_const^-1 q0x) (dp_const^-1 q1x)
     <~> DPathSquare (fun _ => P) s qx0 qx1 q0x q1x.
 Proof.
-  by destruct s.
+  by destruct_square s.
 Defined.
 
 Abbreviation ds_const' := equiv_ds_const'.
@@ -154,7 +145,7 @@ Section Kan.
              (q0x : DPath P p0x b00 b01) (q1x : DPath P p1x b10 b11)
     : {qx0 : DPath P px0 b00 b10 & DPathSquare P s qx0 qx1 q0x q1x}.
   Proof.
-    destruct s; apply sq_fill_l.
+    destruct_square s; apply sq_fill_l.
   Defined.
 
   Definition ds_fill_l_uniq {qx1 : DPath P px1 b01 b11}
@@ -165,7 +156,7 @@ Section Kan.
              (t' : DPathSquare P s qx0' qx1 q0x q1x)
     : qx0 = qx0'.
   Proof.
-    destruct s.
+    destruct_square s.
     exact (sq_fill_l_uniq t t').
   Defined.
 
@@ -173,7 +164,7 @@ Section Kan.
              (q0x : DPath P p0x b00 b01) (q1x : DPath P p1x b10 b11)
     : {qx1 : DPath P px1 b01 b11 & DPathSquare P s qx0 qx1 q0x q1x}.
   Proof.
-    destruct s; apply sq_fill_r.
+    destruct_square s; apply sq_fill_r.
   Defined.
 
   Definition ds_fill_r_uniq {qx0 : DPath P px0 b00 b10}
@@ -184,7 +175,7 @@ Section Kan.
              (t' : DPathSquare P s qx0 qx1' q0x q1x)
     : qx1 = qx1'.
   Proof.
-    destruct s.
+    destruct_square s.
     exact (sq_fill_r_uniq t t').
   Defined.
 
@@ -207,14 +198,14 @@ Section Kan.
              (qx1 : DPath P px1 b01 b11) (q1x : DPath P p1x b10 b11)
     : {q0x : DPath P p0x b00 b01 & DPathSquare P s qx0 qx1 q0x q1x}.
   Proof.
-    destruct s; apply sq_fill_t.
+    destruct_square s; apply sq_fill_t.
   Defined.
 
   Definition ds_fill_b (qx0 : DPath P px0 b00 b10)
              (qx1 : DPath P px1 b01 b11) (q0x : DPath P p0x b00 b01)
     : {q1x : DPath P p1x b10 b11 & DPathSquare P s qx0 qx1 q0x q1x}.
   Proof.
-    destruct s; apply sq_fill_b.
+    destruct_square s; apply sq_fill_b.
   Defined.
 
 End Kan.
