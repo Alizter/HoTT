@@ -1,0 +1,4 @@
+(rocq.theory
+ (name HoTT_Contrib.WildCat.ReversibleCompletion)
+ (package coq-hott)
+ (theories HoTT))
