@@ -1,0 +1,4 @@
+; contrib/dune does not include subdirectories.
+(rocq.theory
+ (name HoTT_Contrib.WildCat.CoherentPairs)
+ (theories HoTT))
