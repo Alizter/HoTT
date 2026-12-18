@@ -25,13 +25,9 @@ Class InSort (S : OptionSort@{i}) (I J : Type@{i})
 
 (** ** Definition *)
 
-Module Export Surreals.
+Module Surreals.
 
   Section OptionSort.
-
-  (** We will use this to assert that certain inequalities below hold.  We locate it here, so that it depends on no universe variables. See the longer explanation below. *)
-  Inductive No_Empty_for_admitted : Type0 := .
-  Axiom No_Empty_admitted : No_Empty_for_admitted.
 
   Universe i.
   Context {S : OptionSort@{i}}.
@@ -250,50 +246,113 @@ Module Export Surreals.
                      (dcut _ _ _ xL xR xcut fxL fxR fxcut)
                      (dcut _ _ _ yL yR ycut fyL fyR fycut)).
 
-    (** As usual for HITs implemented with [Private Inductive], we will define [No_ind] inside this module using a fixpoint over [No], thereby obtaining a judgmental computation rule for the point-constructor [No_cut], and then assert the other computation rules as axioms.  In this case, the relevant other rules are the preservation of inequalities.
+    (** As usual for HITs implemented with [Private Inductive], we define [No_ind] inside this module using a fixpoint, thereby obtaining a judgmental computation rule for the point-constructor [No_cut]. The certificates record how each displayed value was built by [dcut], so that the same proof of strict inequality can be used in the cut and in [No_ind_lt]. *)
+    Private Inductive Good : forall x, A x -> Type :=
+    | good_cut : forall (L R : Type@{i}) (s : InSort S L R)
+                    (xL : L -> GenNo) (xR : R -> GenNo)
+                    (xcut : forall l r, xL l < xR r)
+                    (fxL : forall l, A (xL l)) (fxR : forall r, A (xR r))
+                    (fxcut : forall l r, dlt _ _ (xcut l r) (fxL l) (fxR r)),
+        (forall l, Good (xL l) (fxL l)) ->
+        (forall r, Good (xR r) (fxR r)) ->
+        Good {{ xL | xR // xcut }} (dcut L R s xL xR xcut fxL fxR fxcut).
 
-However, it turns out that in defining [No_cut] we already need to know that it preserves inequalities.  Since this is eventually an axiom anyway, we could just assert it with [admit] in the proof.  However, if we did this then the [admit] would not be *judgmentally* equal to the axiom [No_ind_lt] that we assert afterwards.  Instead, we make use of the fact that [admit] is essentially by definition [match proof_admitted with end] for a global axiom [proof_admitted : Empty], so that if we use the same [admit] both inside the definition of [No_ind] and in asserting [No_ind_lt] as an axiom, they will be the same term judgmentally.
+    (** These records avoid the extra universe parameters of a product and a sigma type. *)
+    Record GoodRelated (x : GenNo) (a : A x) (y : GenNo) (b : A y) := {
+      good_le : forall p, dle x y p a b;
+      good_lt : forall p, dlt x y p a b }.
+    Arguments good_le {x a y b} _ _.
+    Arguments good_lt {x a y b} _ _.
 
-Finally, for conceptual isolation, and so as not to depend on the particular implementation of [admit], we use local copies of [Empty] and [proof_admitted].  These were defined at the start of the Section, because otherwise they depend on six universe variables. *)
+    Record CertifiedNo (x : GenNo) := certify_no {
+      no_value : A x;
+      no_cert : Good x no_value }.
+    Arguments no_value {x} _.
+    Arguments no_cert {x} _.
 
-    (** Technically, we induct over the inductive predicate witnessing Numberhood of games.  We prove the "induction step" separately to improve performance, possibly by preventing bare [fix]s from appearing upon simplification. *)
-    Local Definition No_ind_internal_step
-          (No_ind_internal : forall (x : Game) (xno : is_surreal x),
-                               A (Build_No x xno))
-          (x : Game) (xno : is_surreal x)
-    : A (Build_No x xno).
+    Local Lemma good_related : forall x a, Good x a -> forall y b, Good y b ->
+      GoodRelated x a y b.
     Proof.
-      (* We use [revert] and [intros] as a way to ensure that the definition depends on all of the variables in the context. *)
-      revert ishprop_le ishprop_lt dpath dle_lr dlt_l dlt_r.
-      destruct xno as [L R ? xL xR Lno Rno xcut].
-      intros ishprop_le ishprop_lt dpath dle_lr dlt_l dlt_r.
-      simple refine (dcut L R _ (fun l => Build_No (xL l) (Lno l))
-                   (fun r => Build_No (xR r) (Rno r)) xcut _ _ _).
-      - intros l; exact (No_ind_internal (xL l) (Lno l)).
-      - intros r; exact (No_ind_internal (xR r) (Rno r)).
-      - intros; exact (match No_Empty_admitted with end).
-    Defined.
+      revert ishprop_le ishprop_lt dpath.
+      intros ishprop_le ishprop_lt dpath.
+      assert (inv_le : forall (x y : Game) (p : game_le x y),
+        match x, y return game_le x y -> Type with
+        | opt L R s xL xR, opt M N t yL yR => fun u =>
+          forall P : game_le (@opt L R s xL xR) (@opt M N t yL yR) -> Type,
+          (forall q, IsHProp (P q)) ->
+          (forall v w, P (@game_le_lr L R s xL xR M N t yL yR v w)) -> P u
+        end p).
+      { intros x y p. destruct p. intros P hp h. exact (h _ _). }
+      assert (inv_lt : forall (x y : Game) (p : game_lt x y),
+        match x, y return game_lt x y -> Type with
+        | opt L R s xL xR, opt M N t yL yR => fun u =>
+          forall P : game_lt (@opt L R s xL xR) (@opt M N t yL yR) -> Type,
+          (forall q, IsHProp (P q)) ->
+          (forall l v, P (@game_lt_l L R s xL xR M N t yL yR l v)) ->
+          (forall r w, P (@game_lt_r L R s xL xR M N t yL yR r w)) -> P u
+        end p).
+      { intros x y p. destruct p; intros P hp h k.
+        - exact (h _ _).
+        - exact (k _ _). }
+      fix outer 3. intros x a gx.
+      destruct gx as [L R s xL xR c f g h gl gr].
+      fix inner 3. intros y b gy.
+      destruct gy as [M N t yL yR d i' j k il jr].
+      split.
+      - intro p. refine (inv_le _ _ p
+          (fun u => dle {{ xL | xR // c }} {{ yL | yR // d }} u
+            (dcut L R s xL xR c f g h) (dcut M N t yL yR d i' j k))
+          (ishprop_le {{ xL | xR // c }} {{ yL | yR // d }} _ _) _).
+        intros v w.
+        refine (dle_lr L R s xL xR c f g h M N t yL yR d i' j k v _ w _).
+        + intro l. exact (good_lt (outer _ _ (gl l) _ _
+            (good_cut M N t yL yR d i' j k il jr)) (v l)).
+        + intro r. exact (good_lt (inner _ _ (jr r)) (w r)).
+      - intro p. refine (inv_lt _ _ p
+          (fun u => dlt {{ xL | xR // c }} {{ yL | yR // d }} u
+            (dcut L R s xL xR c f g h) (dcut M N t yL yR d i' j k))
+          (ishprop_lt {{ xL | xR // c }} {{ yL | yR // d }} _ _) _ _).
+        + intros l v.
+          exact (dlt_l L R s xL xR c f g h M N t yL yR d i' j k l v
+                   (good_le (inner _ _ (il l)) v)).
+        + intros r w.
+          exact (dlt_r L R s xL xR c f g h M N t yL yR d i' j k r w
+                   (good_le (outer _ _ (gr r) _ _
+                     (good_cut M N t yL yR d i' j k il jr)) w)).
+    Qed.
 
+    (** Technically, we induct over the inductive predicate witnessing Numberhood of games. *)
     Local Fixpoint No_ind_internal (x : Game) (xno : is_surreal x)
           {struct xno}
-    : A (Build_No x xno).
+    : CertifiedNo (Build_No x xno).
     Proof.
-      exact (No_ind_internal_step No_ind_internal x xno).
+      (* We use [revert] and [intros] as a way to ensure that the definition depends on all of the variables in the context. *)
+      revert ishprop_le ishprop_lt dpath.
+      destruct xno as [L R s xL xR Lno Rno c].
+      intros ishprop_le ishprop_lt dpath.
+      pose (f := fun l => No_ind_internal (xL l) (Lno l)).
+      pose (g := fun r => No_ind_internal (xR r) (Rno r)).
+      refine (certify_no _ _ (good_cut L R s (fun l => Build_No (xL l) (Lno l))
+        (fun r => Build_No (xR r) (Rno r)) c (fun l => (f l).(no_value))
+        (fun r => (g r).(no_value)) _ (fun l => (f l).(no_cert))
+        (fun r => (g r).(no_cert)))).
+      intros l r.
+      exact (good_lt (good_related _ _ (f l).(no_cert)
+                                    _ _ (g r).(no_cert)) (c l r)).
     Defined.
 
-    Definition No_ind (x : GenNo) : A x.
-    Proof.
-      destruct x as [x xno].
-      exact (No_ind_internal x xno).
-    Defined.
+    Definition No_ind (x : GenNo) : A x
+      := (No_ind_internal (game_of x) (isno_game_of x)).(no_value).
 
     Definition No_ind_le (x y : GenNo) (p : x <= y)
     : dle x y p (No_ind x) (No_ind y)
-      := match No_Empty_admitted with end.
+      := good_le (good_related _ _ (No_ind_internal _ (isno_game_of x)).(no_cert)
+                               _ _ (No_ind_internal _ (isno_game_of y)).(no_cert)) p.
 
     Definition No_ind_lt (x y : GenNo) (p : x < y)
     : dlt x y p (No_ind x) (No_ind y)
-      := match No_Empty_admitted with end.
+      := good_lt (good_related _ _ (No_ind_internal _ (isno_game_of x)).(no_cert)
+                               _ _ (No_ind_internal _ (isno_game_of y)).(no_cert)) p.
 
     (** Sometimes it's convenient to have all three parts of [No_ind] in one package, so that we only have to verify the hypotheses once. *)
     Definition No_ind_package
@@ -329,6 +388,12 @@ Finally, for conceptual isolation, and so as not to depend on the particular imp
   Notation "{ { xL | xR // xcut } }" := (No_cut xL xR xcut) : surreal_scope.
 
 End Surreals.
+
+Export Surreals
+  (Game(..), game_le(..), game_lt(..), is_surreal(..), GenNo(..), game_of, isno_game_of,
+   lt, le, No_cut, path_No, le_lr, lt_l, lt_r, ishprop_No_le, ishprop_No_lt,
+   No_ind, No_ind_le, No_ind_lt, No_ind_package, No_ind_le_lt, No_ind_cut).
+Export (notations, hints) Surreals.
 
 Section OptionSort.
 Universe i.
