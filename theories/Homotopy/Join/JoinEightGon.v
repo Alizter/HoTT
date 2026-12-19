@@ -1,135 +1,14 @@
 From HoTT Require Import Basics Types.Paths Tactics.
 From HoTT.Homotopy.Join Require Import Core TriJoin TetraJoin
-  TetraJoinGrouping JoinAssoc.
+  TetraJoinGrouping JoinAssoc JoinCycle.
 From HoTT.WildCat Require Import Core Universe ZeroGroupoid FunctorCat
   Yoneda.
 
 (** * The octagon for the join cycle *)
 
-(** The cycle moves the last factor to the front. We define it by recursion, independently of associativity, and prove the octagon by comparing its two routes on tetrahedral recursion data. *)
+(** In [MonoidalCycleConstruction.v], cycling the last factor to the front and then swapping it with the remaining pair gives an associator. The octagon is the four-factor coherence used by [pentagon_cycle] to prove its pentagon. In [JoinMonoidal.v] we transfer this pentagon to [join_associator].
 
-(** ** Cyclic permutation of the triple join *)
-
-(** Precomposition acts in the opposite direction: data on [A, B, C] become data on [B, C, A]. The two edges incident to [A] reverse direction. *)
-Definition trijoinrecdata_cycle {A B C P : Type}
-  (f : TriJoinRecData A B C P) : TriJoinRecData B C A P.
-Proof.
-  snapply (Build_TriJoinRecData (j2 f) (j3 f) (j1 f)).
-  - exact (j23 f).
-  - intros b a; exact (j12 f a b)^.
-  - intros c a; exact (j13 f a c)^.
-  - intros b c a; cbn beta.
-    apply moveR_pV, moveL_Vp.
-    exact (j123 f a b c).
-Defined.
-
-Definition trijoin_cycle_recdata (A B C : Type)
-  : TriJoinRecData A B C (TriJoin C A B)
-  := trijoinrecdata_cycle (trijoinrecdata_trijoin C A B).
-
-Definition trijoin_cycle (A B C : Type)
-  : TriJoin A B C -> TriJoin C A B
-  := trijoin_rec (trijoin_cycle_recdata A B C).
-
-Instance is0functor_trijoinrecdata_cycle (A B C P : Type)
-  : Is0Functor (@trijoinrecdata_cycle A B C P).
-Proof.
-  constructor; intros f g p.
-  snapply Build_TriJoinRecPath.
-  - exact (h2 p).
-  - exact (h3 p).
-  - exact (h1 p).
-  - exact (h23 p).
-  - intros b a; cbn beta zeta.
-    prism_ind_two g p a b _X_; cbn beta.
-    apply concat_p1_1p.
-  - intros c a; cbn beta zeta.
-    prism_ind_two g p a _X_ c; cbn beta.
-    apply concat_p1_1p.
-  - intros b c a; cbn beta zeta.
-    prism_ind g p a b c; cbn beta.
-    by triangle_ind f a b c.
-Defined.
-
-Definition trijoinrecdata_cycle_nat {A B C P Q : Type}
-  (g : P -> Q) (f : TriJoinRecData A B C P)
-  : trijoinrecdata_fun g (trijoinrecdata_cycle f)
-    $== trijoinrecdata_cycle (trijoinrecdata_fun g f).
-Proof.
-  bundle_trijoinrecpath; intros; cbn.
-  - reflexivity.
-  - apply ap_V.
-  - apply ap_V.
-  - by triangle_ind f c a b.
-Defined.
-
-Definition trijoin_rec_trijoin_cycle {A B C P : Type}
-  (f : TriJoinRecData C A B P)
-  : trijoin_rec f o trijoin_cycle A B C
-    == trijoin_rec (trijoinrecdata_cycle f).
-Proof.
-  intro x.
-  refine ((trijoin_rec_nat A B C (trijoin_rec f)
-    (trijoin_cycle_recdata A B C) x)^ @ _).
-  refine (fmap (@trijoin_rec A B C P) _ x).
-  transitivity (trijoinrecdata_cycle (trijoin_rec_inv (trijoin_rec f))).
-  - exact (trijoinrecdata_cycle_nat (trijoin_rec f)
-      (trijoinrecdata_trijoin C A B)).
-  - exact (fmap (@trijoinrecdata_cycle C A B P) (trijoin_rec_beta f)).
-Defined.
-
-Definition trijoinrecdata_cycle_cycle_cycle {A B C P : Type}
-  (f : TriJoinRecData A B C P)
-  : trijoinrecdata_cycle (trijoinrecdata_cycle (trijoinrecdata_cycle f))
-    $== f.
-Proof.
-  bundle_trijoinrecpath; intros; cbn.
-  1-3: apply inv_V.
-  by triangle_ind f a b c.
-Defined.
-
-Definition trijoin_cycle_cycle_cycle (A B C : Type)
-  : trijoin_cycle A B C o trijoin_cycle B C A o trijoin_cycle C A B
-    == idmap.
-Proof.
-  tapply (opyon_faithful_0gpd (A:=Type)).
-  intros P f.
-  pose (p := issect_trijoin_rec_inv f).
-  intro x; refine ((p _)^ @ _ @ p _); clear p.
-  generalize (trijoin_rec_inv f) as t; intro t; clear f.
-  do 3 lhs napply trijoin_rec_trijoin_cycle.
-  exact (fmap trijoin_rec (trijoinrecdata_cycle_cycle_cycle t) x).
-Defined.
-
-Instance isequiv_trijoin_cycle (A B C : Type)
-  : IsEquiv (trijoin_cycle A B C).
-Proof.
-  snapply isequiv_adjointify.
-  - exact (trijoin_cycle B C A o trijoin_cycle C A B).
-  - exact (trijoin_cycle_cycle_cycle A B C).
-  - exact (trijoin_cycle_cycle_cycle B C A).
-Defined.
-
-Definition trijoin_cycle_nat' {A B C A' B' C' : Type}
-  (f : A -> A') (g : B -> B') (h : C -> C')
-  : trijoin_cycle A' B' C' o functor_trijoin f g h
-    == functor_trijoin h f g o trijoin_cycle A B C.
-Proof.
-  intro x.
-  rhs napply trijoin_rec_trijoin_cycle.
-  napply trijoin_rec_functor_trijoin.
-Defined.
-
-Definition trijoin_cycle_nat {A B C A' B' C' : Type}
-  (f : A -> A') (g : B -> B') (h : C -> C')
-  : trijoin_cycle A' B' C' o functor_join f (functor_join g h)
-    == functor_join h (functor_join f g) o trijoin_cycle A B C.
-Proof.
-  intro x.
-  lhs nrefine (ap _ (functor_trijoin_as_functor_join f g h x)).
-  rhs napply functor_trijoin_as_functor_join.
-  apply trijoin_cycle_nat'.
-Defined.
+In [JoinCycle.v] we define the cycle by recursion, independently of associativity. Here we compare the two routes around the octagon on tetrahedral recursion data. *)
 
 (** ** Cycling the inner triple of a tetrajoin *)
 
@@ -281,6 +160,18 @@ Proof.
     by triangle_ind f a b z.
 Defined.
 
+(** Compare the two words on the triangle before substituting at the third vertex. *)
+Local Definition trijoinrecdata_cycle_cycle_id_sym {A B X P : Type}
+  (f : TriJoinRecData A B X P)
+  : trijoinrecdata_cycle (trijoinrecdata_cycle (trijoinrecdata_id_sym f))
+    $== trijoinrecdata_id_sym (trijoinrecdata_cycle f).
+Proof.
+  bundle_trijoinrecpath; intros; cbn.
+  1,3: reflexivity.
+  - apply inv_V.
+  - by triangle_ind f b a c.
+Defined.
+
 Local Definition trijoinrecdata_subst3_cycle_cycle_id_sym
   {A B C D X P : Type}
   (f : TriJoinRecData A B X P) (r : JoinRecData C D X)
@@ -289,24 +180,9 @@ Local Definition trijoinrecdata_subst3_cycle_cycle_id_sym
         (trijoinrecdata_cycle (trijoinrecdata_id_sym f))) r)
       (tetrajoinrecdata_swap12 (trijoinrecdata_subst3 f r)).
 Proof.
-  bundle_tetrajoinrecpath.
-  - reflexivity.
-  - intros b c; exact (inv_V (j23 f b (jl r c))).
-  - intros b d; exact (inv_V (j23 f b (jr r d))).
-  - intros a c; exact (inv_V (j13 f a (jl r c))).
-  - intros a d; exact (inv_V (j13 f a (jr r d))).
-  - reflexivity.
-  - intros b a c; by triangle_ind f a b (jl r c).
-  - intros b a d; by triangle_ind f a b (jr r d).
-  - intros b c d.
-    subst_interval_ind r c d.
-    by triangle_ind_two f _X_ b z.
-  - intros a c d.
-    subst_interval_ind r c d.
-    by triangle_ind_two f a _X_ z.
-  - intros b a c d.
-    subst_interval_ind r c d.
-    by triangle_ind f a b z.
+  exact (fmap (fun u : TriJoinRecData B A X P => trijoinrecdata_subst3 u r)
+      (trijoinrecdata_cycle_cycle_id_sym f)
+    $@ trijoinrecdata_subst3_id_sym_cycle f r).
 Defined.
 
 (** After contracting the two cocones, only a radial edge and its symmetry beta witness remain. Generalize both edges and the witness before path induction. *)
@@ -388,9 +264,12 @@ Proof.
       (tetrajoinrecdata_ungroup34 (trijoinrecdata_cycle f))))).
   pose (r := joinrecdata_join A B).
   pose (s := joinrecdata_join C D).
-  pose (k := trijoinrecdata_subst3
+  pose (data_cd_ab := trijoinrecdata_subst3
     (trijoinrecdata_cycle
       (trijoinrecdata_join_rec (idmap : Join C D -> _) r)) s).
+  pose (data_ab_cd := trijoinrecdata_subst3
+    (trijoinrecdata_cycle
+      (trijoinrecdata_join_rec (idmap : Join A B -> _) s)) r).
   transitivity (tetrajoinrecdata_fun
     (trijoin_rec f o join_sym (Join C D) (Join A B))
     (tetrajoin_rec_inv (trijoin_cycle A B (Join C D)))).
@@ -398,45 +277,34 @@ Proof.
       (trijoin_rec f o join_sym (Join C D) (Join A B))
       (trijoin_cycle A B (Join C D)) (tetrajoinrecdata_tetrajoin A B C D)).
   transitivity (tetrajoinrecdata_fun
-    (trijoin_rec f o join_sym (Join C D) (Join A B)) k).
+    (trijoin_rec f o join_sym (Join C D) (Join A B)) data_cd_ab).
   { apply (fmap (tetrajoinrecdata_fun
       (trijoin_rec f o join_sym (Join C D) (Join A B)))).
     exact (tetrajoin_rec_inv_trijoin_rec
       (trijoin_cycle_recdata A B (Join C D))). }
   transitivity (tetrajoinrecdata_fun (trijoin_rec f)
-    (tetrajoinrecdata_fun (join_sym (Join C D) (Join A B)) k)).
+    (tetrajoinrecdata_fun (join_sym (Join C D) (Join A B)) data_cd_ab)).
   1: exact (tetrajoinrecdata_fun_compose (trijoin_rec f)
-      (join_sym (Join C D) (Join A B)) k).
-  pose (l := trijoinrecdata_subst3
-    (trijoinrecdata_cycle
-      (trijoinrecdata_join_rec (idmap : Join A B -> _) s)) r).
+      (join_sym (Join C D) (Join A B)) data_cd_ab).
   transitivity (tetrajoinrecdata_fun (trijoin_rec f)
-    (tetrajoinrecdata_swap_pairs l)).
+    (tetrajoinrecdata_swap_pairs data_ab_cd)).
   { apply (fmap (tetrajoinrecdata_fun (trijoin_rec f))).
     exact (trijoinrecdata_subst3_join_sym s r). }
   transitivity (tetrajoinrecdata_swap_pairs
-    (tetrajoinrecdata_fun (trijoin_rec f) l)).
+    (tetrajoinrecdata_fun (trijoin_rec f) data_ab_cd)).
   1: apply tetrajoinrecdata_swap_pairs_nat.
   transitivity (tetrajoinrecdata_swap_pairs
-    (trijoinrecdata_subst3 (trijoinrecdata_fun (trijoin_rec f)
-      (trijoinrecdata_cycle (trijoinrecdata_trijoin (Join A B) C D))) r)).
-  { apply (fmap (@tetrajoinrecdata_swap_pairs C D A B P)).
-    apply trijoinrecdata_subst3_nat. }
-  transitivity (tetrajoinrecdata_swap_pairs
-    (trijoinrecdata_subst3
-      (trijoinrecdata_cycle (trijoin_rec_inv (trijoin_rec f))) r)).
-  { apply (fmap (@tetrajoinrecdata_swap_pairs C D A B P)).
-    apply (fmap (fun u : TriJoinRecData C D (Join A B) P =>
-      trijoinrecdata_subst3 u r)).
-    apply trijoinrecdata_cycle_nat. }
-  transitivity (tetrajoinrecdata_swap_pairs
     (tetrajoinrecdata_ungroup34 (trijoinrecdata_cycle f))).
-  { apply (fmap (@tetrajoinrecdata_swap_pairs C D A B P)).
-    apply (fmap (fun u : TriJoinRecData C D (Join A B) P =>
-      trijoinrecdata_subst3 u r)).
-    exact (fmap (@trijoinrecdata_cycle (Join A B) C D P)
-      (trijoin_rec_beta f)). }
-  symmetry; apply tetrajoin_rec_beta.
+  2: symmetry; apply tetrajoin_rec_beta.
+  apply (fmap (@tetrajoinrecdata_swap_pairs C D A B P)).
+  transitivity (trijoinrecdata_subst3 (trijoinrecdata_fun (trijoin_rec f)
+    (trijoinrecdata_cycle (trijoinrecdata_trijoin (Join A B) C D))) r).
+  1: apply trijoinrecdata_subst3_nat.
+  refine (fmap (fun u : TriJoinRecData C D (Join A B) P =>
+    trijoinrecdata_subst3 u r) _).
+  exact (trijoinrecdata_cycle_nat (trijoin_rec f)
+      (trijoinrecdata_trijoin (Join A B) C D)
+    $@ fmap (@trijoinrecdata_cycle (Join A B) C D P) (trijoin_rec_beta f)).
 Defined.
 
 (** The remaining permutation identity includes the tetrahedral prism. *)
@@ -458,7 +326,23 @@ Defined.
 
 (** ** The octagon *)
 
-(** Both routes send [A, B, C, D] to [D, C, A, B]. The left route passes through the balanced join [Join (Join C D) (Join A B)], whereas the right route treats [Join B C] as a single factor. *)
+(** Read each column downwards. We write [*] for [Join], [cycle] for [trijoin_cycle] and [sym] for [join_sym]. A label [X * f] denotes left whiskering by [X], i.e., [functor_join idmap f] with [X] fixed.
+<<
+    A * (B * (C * D))          A * (B * (C * D))
+            | cycle                    | A * cycle
+            v                          v
+    (C * D) * (A * B)          A * (D * (B * C))
+            | sym                      | A * sym
+            v                          v
+    (A * B) * (C * D)          A * ((B * C) * D)
+            | cycle                    | cycle
+            v                          v
+    D * ((A * B) * C)          D * (A * (B * C))
+            | D * sym                  | D * cycle
+            v                          v
+    D * (C * (A * B))          D * (C * (A * B))
+>>
+The left route swaps two pairs of factors, whereas the right route moves [Join B C] as a single factor. *)
 Definition octagon_join_cycle (A B C D : Type)
   : functor_join idmap (join_sym (Join A B) C)
       o trijoin_cycle (Join A B) C D

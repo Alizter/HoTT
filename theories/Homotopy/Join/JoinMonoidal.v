@@ -1,6 +1,6 @@
 From HoTT Require Import Basics.
-From HoTT.Homotopy.Join Require Import Core TriJoin JoinAssoc JoinEightGon.
-From HoTT.WildCat Require Import Core Universe Equiv Yoneda
+From HoTT.Homotopy.Join Require Import Core JoinAssoc JoinCycle JoinEightGon.
+From HoTT.WildCat Require Import Core Universe Equiv
   NatTrans Bifunctor Monoidal MonoidalCycleConstruction.
 
 (** * The symmetric monoidal structure on types under join *)
@@ -16,24 +16,6 @@ Proof.
       napply join_sym_nat.
   - intros A B.
     napply join_sym_inv.
-Defined.
-
-(** The cycle used in the octagon agrees with the composite used in [join_assoc]. After postcomposition with an arbitrary map, we can compare the two permutations on recursion data. They agree definitionally on the vertices and edges. *)
-Definition trijoin_cycle_twist_id_sym (A B C : Type)
-  : trijoin_cycle A B C == trijoin_twist A C B o trijoin_id_sym A B C.
-Proof.
-  tapply (opyon_faithful_0gpd (A:=Type)).
-  intros P f.
-  pose proof (p := issect_trijoin_rec_inv f).
-  intro x; refine ((p _)^ @ _ @ p _); clear p.
-  generalize (trijoin_rec_inv f) as t; intro t; clear f.
-  lhs napply trijoin_rec_trijoin_cycle.
-  rhs napply trijoin_rec_trijoin_twist.
-  rhs napply trijoin_rec_id_sym.
-  revert x; refine (fmap trijoin_rec _).
-  bundle_trijoinrecpath; intros; cbn.
-  1-3: reflexivity.
-  by triangle_ind t c a b.
 Defined.
 
 (** Whiskering with the outer symmetry compares the cycle associator with the original join associator. We instantiate the extra universe parameters of the cycle construction at [u] so they don't propagate to the monoidal structure. *)
