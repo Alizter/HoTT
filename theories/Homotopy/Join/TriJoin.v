@@ -22,13 +22,63 @@ End TriJoinStructure.
 
 Arguments TriJoin A B C : clear implicits.
 
-(** ** [ap_trijoin] and [ap_trijoin_transport] *)
+(** ** Triangles and dependent triangles *)
 
 (** Functions send triangles to triangles. *)
 Definition ap_triangle {X Y} (f : X -> Y)
   {a b c : X} {ab : a = b} {bc : b = c} {ac : a = c} (abc : ab @ bc = ac)
   : ap f ab @ ap f bc = ap f ac
   := (ap_pp f ab bc)^ @ ap (ap f) abc.
+
+(** A dependent triangular face and the face induced by a section. *)
+Definition triangleD {X : Type} (P : X -> Type)
+  {a b c : X} {ab : a = b} {ac : a = c} {bc : b = c}
+  (abc : ab @ bc = ac) {ha : P a} {hb : P b} {hc : P c}
+  (hab : transport P ab ha = hb) (hac : transport P ac ha = hc)
+  (hbc : transport P bc hb = hc)
+  := transport_pp P ab bc ha @ ap (transport P bc) hab @ hbc
+     = transport2 P abc ha @ hac.
+
+Definition apD_triangle {X : Type} {P : X -> Type}
+  (f : forall x, P x) {a b c : X}
+  {ab : a = b} {ac : a = c} {bc : b = c} (abc : ab @ bc = ac)
+  : triangleD P abc (apD f ab) (apD f ac) (apD f bc)
+  := (apD_pp f ab bc)^ @ apD02 f abc.
+
+(** Change the three lifted edges of a dependent triangle. *)
+Definition triangleD_change {X : Type} (P : X -> Type)
+  {a b c : X} {ab : a = b} {ac : a = c} {bc : b = c}
+  (abc : ab @ bc = ac) {ha : P a} {hb : P b} {hc : P c}
+  {hab hab' : transport P ab ha = hb}
+  {hac hac' : transport P ac ha = hc}
+  {hbc hbc' : transport P bc hb = hc}
+  (p : hab = hab') (q : hac = hac') (r : hbc = hbc')
+  : triangleD P abc hab hac hbc -> triangleD P abc hab' hac' hbc'.
+Proof.
+  destruct p, q, r; exact idmap.
+Defined.
+
+(** Reindex a dependent triangle along a map. *)
+Definition triangleD_reindex {X Y : Type} (f : X -> Y) (P : Y -> Type)
+  {a b c : X} {ab : a = b} {ac : a = c} {bc : b = c}
+  (abc : ab @ bc = ac) {ha : P (f a)} {hb : P (f b)} {hc : P (f c)}
+  {hab : transport P (ap f ab) ha = hb}
+  {hac : transport P (ap f ac) ha = hc}
+  {hbc : transport P (ap f bc) hb = hc}
+  (h : triangleD P (ap_triangle f abc) hab hac hbc)
+  : triangleD (P o f) abc
+      (transport_compose P f ab ha @ hab)
+      (transport_compose P f ac ha @ hac)
+      (transport_compose P f bc hb @ hbc).
+Proof.
+  induction ab, bc, abc.
+  unfold triangleD in *; cbn in *.
+  unfold transport in *; cbn in *.
+  rewrite !ap_idmap, !concat_1p in *.
+  exact h.
+Defined.
+
+(** ** [ap_trijoin] and [ap_trijoin_transport] *)
 
 (** This general result abstracts away the situation where [J] is [TriJoin A B C], [a] is [joinl a'] for some [a'], [jr] is [joinr : Join B C -> J], [jg] is [fun w => jglue a' w], and [p] is [jglue b c].  By working in this generality, we can do induction on [p].  This also allows us to inline the proof of [triangle_v]. *)
 Definition ap_trijoin_general {J W P : Type} (f : J -> P)
@@ -95,13 +145,13 @@ Local Definition trijoin_ind_helper {A BC : Type} (P : Join A BC -> Type)
   (a : A) (b c : BC) (bc : b = c)
   (j1' : P (joinl a)) (j2' : P (joinr b)) (j3' : P (joinr c))
   (j12' : jglue a b # j1' = j2') (j13' : jglue a c # j1' = j3') (j23' : (ap joinr bc) # j2' = j3')
-  (j123' : transport_pp _ (jglue a b) (ap joinr bc) j1' @ ap (transport _ (ap joinr bc)) j12' @ j23'
-           = transport2 _ (triangle_v a bc) _ @ j13')
+  (j123' : triangleD P (triangle_v a bc) j12' j13' j23')
   : ((apD (fun x : BC => transport P (jglue a x) j1') bc)^
        @ ap (transport (fun x : BC => P (joinr x)) bc) j12')
       @ ((transport_compose P joinr bc j2') @ j23') = j13'.
 Proof.
   induction bc; simpl.
+  unfold triangleD in j123'.
   rewrite transport_pp_1 in j123'.
   cbn in *.
   unfold transport; unfold transport in j123'.
@@ -110,7 +160,7 @@ Proof.
   apply cancelL in j123'.
   rewrite 2 concat_1p.
   exact j123'.
-Qed.
+Defined.
 
 (** An induction principle for the triple join. Note that the hypotheses are phrased completely in terms of the "constructors" of [TriJoin A B C]. *)
 Definition trijoin_ind (A B C : Type) (P : TriJoin A B C -> Type)
@@ -120,9 +170,8 @@ Definition trijoin_ind (A B C : Type) (P : TriJoin A B C -> Type)
   (join12' : forall a b, join12 a b # join1' a = join2' b)
   (join13' : forall a c, join13 a c # join1' a = join3' c)
   (join23' : forall b c, join23 b c # join2' b = join3' c)
-  (join123' : forall a b c, transport_pp _ (join12 a b) (join23 b c) (join1' a)
-                         @ ap (transport _ (join23 b c)) (join12' a b) @ join23' b c
-                       = transport2 _ (join123 a b c) _ @ join13' a c)
+  (join123' : forall a b c, triangleD P (join123 a b c)
+    (join12' a b) (join13' a c) (join23' b c))
   : forall x, P x.
 Proof.
   snapply Join_ind.
@@ -143,6 +192,96 @@ Proof.
       1: napply Join_ind_beta_jglue.
       apply trijoin_ind_helper, join123'.
 Defined.
+
+(** ** Computation for dependent induction *)
+
+(** Transfer a computation rule for a composite section to the image path. *)
+Definition apD_ap_beta {X Y : Type} {P : Y -> Type}
+  (g : X -> Y) (f : forall y, P y) {b c : X} (p : b = c)
+  (q : transport P (ap g p) (f (g b)) = f (g c))
+  (beta : apD (f o g) p = transport_compose P g p (f (g b)) @ q)
+  : apD f (ap g p) = q
+  := apD_compose' g f p @ (1 @@ beta)
+    @ concat_V_pp (transport_compose P g p (f (g b))) q.
+
+(** The coherence of the inner induction computes to the prescribed dependent face. Keeping [trijoin_ind_helper] transparent is essential here. *)
+Local Definition trijoin_ind_beta_helper {A BC : Type}
+  (P : Join A BC -> Type) (F : forall x, P x) (a : A)
+  (h : forall x, transport P (jglue a x) (F (joinl a)) = F (joinr x))
+  (beta : forall x, apD F (jglue a x) = h x)
+  {b c : BC} (bc : b = c)
+  (h23 : transport P (ap joinr bc) (F (joinr b)) = F (joinr c))
+  (beta_inner : apD (F o joinr) bc
+    = transport_compose P joinr bc (F (joinr b)) @ h23)
+  (h123 : triangleD P (triangle_v a bc) (h b) (h c) h23)
+  (beta_h : apD h bc = transport_paths_FlFr_D bc (h b)
+    @ ((1 @@ beta_inner)
+      @ trijoin_ind_helper P a b c bc
+          (F (joinl a)) (F (joinr b)) (F (joinr c))
+          (h b) (h c) h23 h123))
+  : triangleD_change P (triangle_v a bc)
+      (beta b) (beta c) (apD_ap_beta joinr F bc h23 beta_inner)
+      (apD_triangle F (triangle_v a bc)) = h123.
+Proof.
+  induction bc.
+  unfold trijoin_ind_helper in beta_h.
+  unfold apD_ap_beta.
+  cbn in h23, beta_inner, h123, beta_h |- *.
+  unfold transport in beta_h |- *; cbn in beta_h |- *.
+  revert h23 beta_inner h123 beta_h.
+  generalize (beta b); generalize (h b).
+  clear beta h.
+  generalize (jglue a b); generalize (joinr (A:=A) b).
+  intros y q; induction q.
+  intros hb betab h23 beta_inner h123 beta_h.
+  cbn in betab.
+  induction betab.
+  revert h123 beta_h.
+  revert beta_inner; equiv_intro (equiv_whiskerL 1 1 h23) hi.
+  destruct hi.
+  intros h123 beta_h; cbn in *.
+  apply (equiv_inj (equiv_cancelL 1 1 1)).
+  exact (beta_h @ concat_1p _ @ concat_1p _).
+Defined.
+
+Section TriJoinIndBeta.
+  Context {A B C : Type} (P : TriJoin A B C -> Type)
+    (j1 : forall a, P (join1 a))
+    (j2 : forall b, P (join2 b))
+    (j3 : forall c, P (join3 c))
+    (j12 : forall a b, join12 a b # j1 a = j2 b)
+    (j13 : forall a c, join13 a c # j1 a = j3 c)
+    (j23 : forall b c, join23 b c # j2 b = j3 c)
+    (j123 : forall a b c, triangleD P (join123 a b c)
+      (j12 a b) (j13 a c) (j23 b c)).
+
+  Let F := trijoin_ind A B C P j1 j2 j3 j12 j13 j23 j123.
+
+  Definition trijoin_ind_beta_join12 (a : A) (b : B)
+    : apD F (join12 a b) = j12 a b
+    := Join_ind_beta_jglue _ _ _ _ _ _.
+
+  Definition trijoin_ind_beta_join13 (a : A) (c : C)
+    : apD F (join13 a c) = j13 a c
+    := Join_ind_beta_jglue _ _ _ _ _ _.
+
+  Definition trijoin_ind_beta_join23 (b : B) (c : C)
+    : apD F (join23 b c) = j23 b c
+    := apD_ap_beta joinr F (jglue b c) (j23 b c)
+        (Join_ind_beta_jglue _ _ _ _ _ _).
+
+  Definition trijoin_ind_beta_join123 (a : A) (b : B) (c : C)
+    : triangleD_change P (join123 a b c)
+        (trijoin_ind_beta_join12 a b) (trijoin_ind_beta_join13 a c)
+        (trijoin_ind_beta_join23 b c)
+        (apD_triangle F (join123 a b c)) = j123 a b c.
+  Proof.
+    napply (trijoin_ind_beta_helper P F a _
+      (Join_ind_beta_jglue _ _ _ _ a) (jglue b c)
+      (j23 b c) (Join_ind_beta_jglue _ _ _ _ b c) (j123 a b c)).
+    exact (Join_ind_beta_jglue _ _ _ _ b c).
+  Defined.
+End TriJoinIndBeta.
 
 (** ** The recursion principle for the triple join, and many results about it *)
 
@@ -408,7 +547,7 @@ Proof.
 Defined.
 
 (** We need to explicitly reason about the proof given by [transport_paths FlFr] so we give it a name here. *)
-Local Definition transport_paths_FlFr' {A B : Type} {f g : A -> B} {x1 x2 : A}
+Definition transport_paths_FlFr' {A B : Type} {f g : A -> B} {x1 x2 : A}
   (p : x1 = x2) (q : f x1 = g x1) (r : (f x2) = (g x2))
   (h : (ap f p) @ r = q @ (ap g p))
   : transport (fun x => f x = g x) p q = r.
@@ -416,21 +555,23 @@ Proof.
   by transport_paths FlFr.
 Defined.
 
-(** This lemma handles the path algebra in the last goal of the next result. *)
-Local Definition isinj_trijoin_rec_inv_helper {J P : Type} {f g : J -> P}
+(** A triangular prism is a dependent triangular face in the family of paths between two functions. *)
+Definition prism_triangleD {J P : Type} {f g : J -> P}
   {a b c : J} {ab : a = b} {ac : a = c} {bc : b = c} {abc : ab @ bc = ac}
   {H1 : f a = g a} {H2 : f b = g b} {H3 : f c = g c}
   {H12 : ap f ab @ H2 = H1 @ ap g ab}
   {H13 : ap f ac @ H3 = H1 @ ap g ac}
   {H23 : ap f bc @ H3 = H2 @ ap g bc}
   (H123 : prism (ap_triangle f abc) (ap_triangle g abc) H12 H13 H23)
-  : (transport_pp (fun x => f x = g x) ab bc H1 @ ap (transport (fun x => f x = g x) bc)
-       (transport_paths_FlFr' ab H1 H2 H12)) @ transport_paths_FlFr' bc H2 H3 H23
-    = transport2 (fun x => f x = g x) abc H1 @ transport_paths_FlFr' ac H1 H3 H13.
+  : triangleD (fun x => f x = g x) abc
+      (transport_paths_FlFr' ab H1 H2 H12)
+      (transport_paths_FlFr' ac H1 H3 H13)
+      (transport_paths_FlFr' bc H2 H3 H23).
 Proof.
   revert b c ab ac bc abc H2 H3 H12 H13 H23 H123.
   napply triangle_ind; cbn.
-  unfold ap_triangle, transport_paths_FlFr', transport; cbn -[concat_pp_p].
+  unfold triangleD, ap_triangle, transport_paths_FlFr', transport;
+    cbn -[concat_pp_p].
   generalize dependent (f a); intro fa; clear f.
   generalize dependent (g a); intro ga; clear g a.
   intros H1 H2 H3 H12 H13 H23.
@@ -443,9 +584,8 @@ Proof.
   rewrite whiskerL_1p_1 in H123.
   cbn in *.
   rewrite ! concat_p1 in H123.
-  induction H123.
-  reflexivity.
-Qed.
+  exact (ap (fun p => 1 @ (1 @ moveR_Vp_p_inv 1 1 1 1 p)) H123^).
+Defined.
 
 (** [trijoin_rec_inv] is essentially injective, as a map between 0-groupoids. *)
 Definition isinj_trijoin_rec_inv {A B C P : Type} {f g : TriJoin A B C -> P}
@@ -461,7 +601,7 @@ Proof.
   1: apply (h13 h).
   1: apply (h23 h).
   intros a b c; cbn beta.
-  apply isinj_trijoin_rec_inv_helper.
+  apply prism_triangleD.
   exact (h123 h a b c).
 Defined.
 
@@ -855,14 +995,20 @@ Proof.
     exact (concat_p_pp _ _ _ @ whiskerR_p1 _).
 Defined.
 
-(** We'll generalize the situation a bit to keep things less verbose.  [join_rec g] here will be [functor_join g h] in the next result.  Maybe this extra generality will also be useful sometime? *)
+(** Coning binary join data gives the data for the corresponding map on a triple join. *)
+Definition trijoinrecdata_join_rec {A B C A' P : Type}
+  (f : A -> A') (r : JoinRecData B C P)
+  : TriJoinRecData A B C (Join A' P)
+  := Build_TriJoinRecData (joinl o f) (joinr o jl r) (joinr o jr r)
+      (fun a b => jglue (f a) (jl r b))
+      (fun a c => jglue (f a) (jr r c))
+      (fun b c => ap joinr (jg r b c))
+      (fun a b c => triangle_v (f a) (jg r b c)).
+
+(** Recursing on this cone agrees with applying [functor_join] to the two maps. *)
 Definition functor_join_join_rec {A B C A' P} (f : A -> A') (g : JoinRecData B C P)
   : functor_join f (join_rec g)
-    == trijoin_rec {| j1 := joinl o f; j2 := joinr o jl g; j3 := joinr o jr g;
-                      j12 := fun a b => jglue (f a) (jl g b);
-                      j13 := fun a c => jglue (f a) (jr g c);
-                      j23 := fun b c => ap joinr (jg g b c);
-                      j123 := fun a b c => triangle_v (f a) (jg g b c); |}.
+    == trijoin_rec (trijoinrecdata_join_rec f g).
 Proof.
   (* Recall that [trijoin_rec] is defined to be the inverse of [trijoin_rec_inv_natequiv ...]. *)
   refine (moveL_equiv_V_0gpd (trijoin_rec_inv_natequiv A B C _) _).
