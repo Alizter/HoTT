@@ -1,11 +1,13 @@
 From HoTT Require Import Basics Types.Paths Types.Equiv Tactics.
 From HoTT.Homotopy.Join Require Import Core TriJoin.
-From HoTT.WildCat Require Import Core Universe Equiv EquivGpd
-  ZeroGroupoid FunctorCat NatTrans Yoneda.
+From HoTT.WildCat Require Import Core Universe ZeroGroupoid FunctorCat
+  NatTrans Yoneda.
 
 (** * The fourfold join *)
 
-(** We describe the fourfold join by four vertices, six edges, four triangular faces, and a tetrahedral coherence. As in [TriJoin.v], this is structure on an iterated binary join, not a new higher inductive type. *)
+(** We describe the fourfold join by four vertices, six edges, four triangular faces, and a tetrahedral coherence. As in [TriJoin.v], this is structure on an iterated binary join, not a new higher inductive type.
+
+For each [a : A], coning off the triangle in [TriJoin B C D] gives a tetrahedron in [TetraJoin A B C D]. A map to [P] sends these tetrahedra to tetrahedra in [P]. We use dependent induction to show that maps inducing the same data are homotopic. In [TetraJoinGrouping.v] we construct a map from the data by grouping the last two vertices into [Join C D]. Together these give [tetrajoin_rec_inv_natequiv], the equivalence of 0-groupoids between maps and tetrahedral data, natural in [P]. *)
 
 (** ** Tetrahedra of paths *)
 
@@ -248,7 +250,7 @@ Arguments TetraJoin A B C D : clear implicits.
 
 (** ** Dependent induction *)
 
-(** The inner three vertices form a triple join. First lift that triple join to [P], then lift the cone from the first vertex. The last hypothesis is a dependent tetrahedral coherence: it compares the two composites of the three lifted cone faces over the inner triangular face. This nested formulation keeps the higher transports manageable. *)
+(** Unlike [tetrajoin_rec], which takes symmetric data on all four faces, [tetrajoin_ind] uses a cone to organize the dependent transports. First lift the inner triple join on vertices 2, 3 and 4 to [P]. Then, for each [a : A], lift the cone from vertex 1 by induction on that triple join. The final [triangleD] in [cone a] expresses the tetrahedral coherence over the inner face. *)
 Section TetraJoinInd.
   Context {A B C D : Type} (P : TetraJoin A B C D -> Type)
     (j1' : forall a, P (tetrajoin1 a))
@@ -391,401 +393,6 @@ Definition tetrajoin_rec_inv {A B C D P : Type}
   : TetraJoinRecData A B C D P
   := tetrajoinrecdata_fun f (tetrajoinrecdata_tetrajoin A B C D).
 
-(** ** Recursion *)
-
-Definition tetrajoinrecdata_234 {A B C D P : Type}
-  (f : TetraJoinRecData A B C D P) : TriJoinRecData B C D P
-  := Build_TriJoinRecData (tj2 f) (tj3 f) (tj4 f)
-      (tj23 f) (tj24 f) (tj34 f) (tj234 f).
-
-Local Definition tetrajoin_cone_ind_helper
-  {X P : Type} (g : X -> P) (x : P)
-  {b c d : X} {bc : b = c} {bd : b = d} {cd : c = d}
-  (bcd : bc @ cd = bd)
-  (hb : x = g b) (hc : x = g c) (hd : x = g d)
-  (hbc : hb @ ap g bc = hc) (hbd : hb @ ap g bd = hd)
-  (hcd : hc @ ap g cd = hd)
-  (t : tetrahedron hbc hbd hcd (ap_triangle g bcd))
-  : triangleD (fun y => x = g y) bcd
-      (transport_paths_Fr bc hb @ hbc) (transport_paths_Fr bd hb @ hbd)
-      (transport_paths_Fr cd hc @ hcd).
-Proof.
-  unfold triangleD.
-  induction bc, cd, bcd.
-  cbn in *.
-  unfold transport; cbn.
-  rewrite ap_idmap.
-  generalize dependent (g b).
-  intros y hb hc hd hbc hbd hcd t.
-  induction hb.
-  cbn in hbc, hbd.
-  induction hbc, hbd.
-  unfold tetrahedron in t; cbn in *.
-  rewrite !concat_1p in *.
-  exact t.
-Defined.
-
-(** Changing the three edges opposite the first vertex transports the whole tetrahedron. *)
-Definition tetrahedron_rebase {P : Type} {a b c d : P}
-  {ab : a = b} {ac : a = c} {ad : a = d}
-  {bc : b = c} {bd : b = d} {cd : c = d}
-  {abc : ab @ bc = ac} {abd : ab @ bd = ad}
-  {acd : ac @ cd = ad} {bcd : bc @ cd = bd}
-  (t : tetrahedron abc abd acd bcd)
-  {bc' : b = c} {bd' : b = d} {cd' : c = d}
-  (p : bc' = bc) (q : bd' = bd) (r : cd' = cd)
-  (bcd' : bc' @ cd' = bd')
-  (s : bcd' = (p @@ r) @ bcd @ q^)
-  : tetrahedron ((1 @@ p) @ abc) ((1 @@ q) @ abd)
-      ((1 @@ r) @ acd) bcd'.
-Proof.
-  induction p, q, r.
-  cbn in s.
-  rewrite concat_1p, concat_p1 in s.
-  revert bcd' s; apply paths_ind_r.
-  change (tetrahedron (1 @ abc) (1 @ abd) (1 @ acd) bcd).
-  rewrite (concat_1p abc), (concat_1p abd), (concat_1p acd).
-  exact t.
-Defined.
-
-Definition tetrajoin_rec_glue {A B C D P : Type}
-  (f : TetraJoinRecData A B C D P) (a : A)
-  : forall x, tj1 f a = trijoin_rec (tetrajoinrecdata_234 f) x.
-Proof.
-  set (g := tetrajoinrecdata_234 f).
-  snapply trijoin_ind.
-  - exact (tj12 f a).
-  - exact (tj13 f a).
-  - exact (tj14 f a).
-  - intros b c; cbn beta.
-    exact (transport_paths_Fr _ _
-      @ ((1 @@ trijoin_rec_beta_join12 g b c) @ tj123 f a b c)).
-  - intros b d; cbn beta.
-    exact (transport_paths_Fr _ _
-      @ ((1 @@ trijoin_rec_beta_join13 g b d) @ tj124 f a b d)).
-  - intros c d; cbn beta.
-    exact (transport_paths_Fr _ _
-      @ ((1 @@ trijoin_rec_beta_join23 g c d) @ tj134 f a c d)).
-  - intros b c d; cbn beta.
-    napply tetrajoin_cone_ind_helper.
-    napply (tetrahedron_rebase (tj1234 f a b c d)).
-    exact (trijoin_rec_beta_join123 g b c d).
-Defined.
-
-Definition tetrajoin_rec {A B C D P : Type}
-  (f : TetraJoinRecData A B C D P)
-  : TetraJoin A B C D $-> P
-  := Join_rec (tj1 f) (trijoin_rec (tetrajoinrecdata_234 f))
-      (tetrajoin_rec_glue f).
-
-Definition tetrajoin_rec_glue_beta_join12 {A B C D P : Type}
-  (f : TetraJoinRecData A B C D P) (a : A) (b : B) (c : C)
-  : apD (tetrajoin_rec_glue f a) (join12 b c)
-    = transport_paths_Fr _ _
-      @ ((1 @@ trijoin_rec_beta_join12 (tetrajoinrecdata_234 f) b c)
-        @ tj123 f a b c)
-  := Join_ind_beta_jglue _ _ _ _ _ _.
-
-Definition tetrajoin_rec_glue_beta_join13 {A B C D P : Type}
-  (f : TetraJoinRecData A B C D P) (a : A) (b : B) (d : D)
-  : apD (tetrajoin_rec_glue f a) (join13 b d)
-    = transport_paths_Fr _ _
-      @ ((1 @@ trijoin_rec_beta_join13 (tetrajoinrecdata_234 f) b d)
-        @ tj124 f a b d)
-  := Join_ind_beta_jglue _ _ _ _ _ _.
-
-Definition tetrajoin_rec_glue_beta_join23 {A B C D P : Type}
-  (f : TetraJoinRecData A B C D P) (a : A) (c : C) (d : D)
-  : apD (tetrajoin_rec_glue f a) (join23 c d)
-    = transport_paths_Fr _ _
-      @ ((1 @@ trijoin_rec_beta_join23 (tetrajoinrecdata_234 f) c d)
-        @ tj134 f a c d)
-  := trijoin_ind_beta_join23 _ _ _ _ _ _ _ _ c d.
-
-(** The action on a coned triangle can be computed from the action on its edges and the dependent action on the cone. *)
-Definition ap_trijoin_general_beta {J W P : Type} (f : J -> P)
-  (a : J) (jr : W -> J) (jg : forall w, a = jr w)
-  (h : forall w, f a = f (jr w))
-  (beta : forall w, ap f (jg w) = h w)
-  {b c : W} (p : b = c)
-  : ap_trijoin_general f a jr jg p
-    = (beta b @@ (ap_compose jr f p)^)
-      @ ((transport_paths_Fr p (h b))^ @ apD h p) @ (beta c)^.
-Proof.
-  induction p; unfold ap_trijoin_general; cbn.
-  generalize (beta b); generalize (h b).
-  generalize (jg b); generalize (jr b).
-  intros y q r s.
-  induction q; cbn in s.
-  induction s.
-  reflexivity.
-Defined.
-
-(** A face through the cone point is determined by the computation rules for the radial paths and the inner edge. *)
-Local Definition ap_trijoin_beta_face {A W P : Type} (F : Join A W -> P)
-  (a : A) (h : forall x, F (joinl a) = F (joinr x))
-  (beta : forall x, ap F (jglue a x) = h x)
-  {b c : W} (bc : b = c) (q : F (joinr b) = F (joinr c))
-  (beta_inner : ap (F o joinr) bc = q)
-  (hbc : h b @ q = h c)
-  (beta_h : apD h bc = transport_paths_Fr bc (h b)
-    @ ((1 @@ beta_inner) @ hbc))
-  : ap_triangle F (triangle_v a bc)
-    = (beta b @@ ((ap_compose joinr F bc)^ @ beta_inner))
-      @ hbc @ (beta c)^.
-Proof.
-  lhs napply (ap_trijoin_general_beta F (joinl a) joinr (jglue a)
-    h beta bc).
-  rewrite beta_h.
-  rewrite concat_V_pp, concat_p_pp, concat_concat2, concat_p1.
-  reflexivity.
-Defined.
-
-(** The four point computations are judgmental. *)
-Definition tetrajoin_rec_beta_join12 {A B C D P : Type}
-  (f : TetraJoinRecData A B C D P) (a : A) (b : B)
-  : ap (tetrajoin_rec f) (tetrajoin12 a b) = tj12 f a b
-  := Join_rec_beta_jglue _ _ _ _ _.
-
-Definition tetrajoin_rec_beta_join13 {A B C D P : Type}
-  (f : TetraJoinRecData A B C D P) (a : A) (c : C)
-  : ap (tetrajoin_rec f) (tetrajoin13 a c) = tj13 f a c
-  := Join_rec_beta_jglue _ _ _ _ _.
-
-Definition tetrajoin_rec_beta_join14 {A B C D P : Type}
-  (f : TetraJoinRecData A B C D P) (a : A) (d : D)
-  : ap (tetrajoin_rec f) (tetrajoin14 a d) = tj14 f a d
-  := Join_rec_beta_jglue _ _ _ _ _.
-
-Definition tetrajoin_rec_beta_join23 {A B C D P : Type}
-  (f : TetraJoinRecData A B C D P) (b : B) (c : C)
-  : ap (tetrajoin_rec f) (tetrajoin23 b c) = tj23 f b c.
-Proof.
-  unfold tetrajoin23.
-  lhs_V napply (ap_compose joinr).
-  (* Supplying the recursion data explicitly avoids expensive unification through the nested recursor. *)
-  exact (trijoin_rec_beta_join12 (tetrajoinrecdata_234 f) b c).
-Defined.
-
-Definition tetrajoin_rec_beta_join24 {A B C D P : Type}
-  (f : TetraJoinRecData A B C D P) (b : B) (d : D)
-  : ap (tetrajoin_rec f) (tetrajoin24 b d) = tj24 f b d.
-Proof.
-  unfold tetrajoin24.
-  lhs_V napply (ap_compose joinr).
-  exact (trijoin_rec_beta_join13 (tetrajoinrecdata_234 f) b d).
-Defined.
-
-Definition tetrajoin_rec_beta_join34 {A B C D P : Type}
-  (f : TetraJoinRecData A B C D P) (c : C) (d : D)
-  : ap (tetrajoin_rec f) (tetrajoin34 c d) = tj34 f c d.
-Proof.
-  unfold tetrajoin34.
-  lhs_V napply (ap_compose joinr).
-  exact (trijoin_rec_beta_join23 (tetrajoinrecdata_234 f) c d).
-Defined.
-
-Definition tetrajoin_rec_beta_join123 {A B C D P : Type}
-  (f : TetraJoinRecData A B C D P) (a : A) (b : B) (c : C)
-  : ap_triangle (tetrajoin_rec f) (tetrajoin123 a b c)
-    = (tetrajoin_rec_beta_join12 f a b @@ tetrajoin_rec_beta_join23 f b c)
-      @ tj123 f a b c @ (tetrajoin_rec_beta_join13 f a c)^.
-Proof.
-  exact (ap_trijoin_beta_face (tetrajoin_rec f) a (tetrajoin_rec_glue f a)
-    (Join_rec_beta_jglue (tj1 f)
-      (trijoin_rec (tetrajoinrecdata_234 f)) (tetrajoin_rec_glue f) a)
-    (join12 b c) _ _ (tj123 f a b c)
-    (tetrajoin_rec_glue_beta_join12 f a b c)).
-Defined.
-
-Definition tetrajoin_rec_beta_join124 {A B C D P : Type}
-  (f : TetraJoinRecData A B C D P) (a : A) (b : B) (d : D)
-  : ap_triangle (tetrajoin_rec f) (tetrajoin124 a b d)
-    = (tetrajoin_rec_beta_join12 f a b @@ tetrajoin_rec_beta_join24 f b d)
-      @ tj124 f a b d @ (tetrajoin_rec_beta_join14 f a d)^.
-Proof.
-  exact (ap_trijoin_beta_face (tetrajoin_rec f) a (tetrajoin_rec_glue f a)
-    (Join_rec_beta_jglue (tj1 f)
-      (trijoin_rec (tetrajoinrecdata_234 f)) (tetrajoin_rec_glue f) a)
-    (join13 b d) _ _ (tj124 f a b d)
-    (tetrajoin_rec_glue_beta_join13 f a b d)).
-Defined.
-
-Definition tetrajoin_rec_beta_join134 {A B C D P : Type}
-  (f : TetraJoinRecData A B C D P) (a : A) (c : C) (d : D)
-  : ap_triangle (tetrajoin_rec f) (tetrajoin134 a c d)
-    = (tetrajoin_rec_beta_join13 f a c @@ tetrajoin_rec_beta_join34 f c d)
-      @ tj134 f a c d @ (tetrajoin_rec_beta_join14 f a d)^.
-Proof.
-  exact (ap_trijoin_beta_face (tetrajoin_rec f) a (tetrajoin_rec_glue f a)
-    (Join_rec_beta_jglue (tj1 f)
-      (trijoin_rec (tetrajoinrecdata_234 f)) (tetrajoin_rec_glue f) a)
-    (join23 c d) _ _ (tj134 f a c d)
-    (tetrajoin_rec_glue_beta_join23 f a c d)).
-Defined.
-
-Definition ap_triangle_compose {X Y Z : Type} (f : X -> Y) (g : Y -> Z)
-  {a b c : X} {ab : a = b} {ac : a = c} {bc : b = c}
-  (abc : ab @ bc = ac)
-  : ap_triangle g (ap_triangle f abc)
-    = ((ap_compose f g ab)^ @@ (ap_compose f g bc)^)
-      @ ap_triangle (g o f) abc @ ap_compose f g ac.
-Proof.
-  revert b c ab ac bc abc; napply triangle_ind.
-  reflexivity.
-Defined.
-
-Local Definition ap_triangle_compose_beta {X Y Z : Type}
-  (F : X -> Y) (G : Y -> Z) {b c d : X}
-  {bc : b = c} {bd : b = d} {cd : c = d} (bcd : bc @ cd = bd)
-  {qbc : G (F b) = G (F c)} {qbd : G (F b) = G (F d)}
-  {qcd : G (F c) = G (F d)}
-  (p : ap (G o F) bc = qbc) (q : ap (G o F) bd = qbd)
-  (r : ap (G o F) cd = qcd) (qbcd : qbc @ qcd = qbd)
-  (s : ap_triangle (G o F) bcd = (p @@ r) @ qbcd @ q^)
-  : ap_triangle G (ap_triangle F bcd)
-    = (((ap_compose F G bc)^ @ p) @@ ((ap_compose F G cd)^ @ r))
-      @ qbcd @ ((ap_compose F G bd)^ @ q)^.
-Proof.
-  lhs napply (ap_triangle_compose F G bcd).
-  refine (whiskerR (whiskerL _ s) _ @ _).
-  rewrite inv_pp, inv_V.
-  lhs napply (whiskerR (concat_p_pp _ _ _) _).
-  lhs napply (whiskerR (whiskerR (concat_p_pp _ _ _) _) _).
-  lhs napply (whiskerR (whiskerR
-    (whiskerR (concat_concat2 _ _ _ _) _) _) _).
-  apply concat_pp_p.
-Defined.
-
-Definition tetrajoin_rec_beta_join234 {A B C D P : Type}
-  (f : TetraJoinRecData A B C D P) (b : B) (c : C) (d : D)
-  : ap_triangle (tetrajoin_rec f) (tetrajoin234 b c d)
-    = (tetrajoin_rec_beta_join23 f b c @@ tetrajoin_rec_beta_join34 f c d)
-      @ tj234 f b c d @ (tetrajoin_rec_beta_join24 f b d)^.
-Proof.
-  exact (ap_triangle_compose_beta joinr (tetrajoin_rec f)
-    (join123 b c d) _ _ _ (tj234 f b c d)
-    (trijoin_rec_beta_join123 (tetrajoinrecdata_234 f) b c d)).
-Defined.
-
-(** The final beta rule follows from the dependent triangle beta rule for the cone. All path inductions in this helper are on arbitrary paths, not on join constructors. *)
-Local Definition tetrahedron_rec_beta_helper {A W P : Type}
-  (F : Join A W -> P) (a : A)
-  (h : forall x, F (joinl a) = F (joinr x))
-  (beta : forall x, ap F (jglue a x) = h x)
-  {b c d : W} {bc : b = c} {bd : b = d} {cd : c = d}
-  (bcd : bc @ cd = bd)
-  {qbc : F (joinr b) = F (joinr c)}
-  {qbd : F (joinr b) = F (joinr d)}
-  {qcd : F (joinr c) = F (joinr d)}
-  (p : ap (F o joinr) bc = qbc) (q : ap (F o joinr) bd = qbd)
-  (r : ap (F o joinr) cd = qcd)
-  (qbcd : qbc @ qcd = qbd)
-  (s : ap_triangle (F o joinr) bcd = (p @@ r) @ qbcd @ q^)
-  (hbc : h b @ qbc = h c) (hbd : h b @ qbd = h d)
-  (hcd : h c @ qcd = h d)
-  (t : tetrahedron hbc hbd hcd qbcd)
-  (beta_hbc : apD h bc = transport_paths_Fr bc (h b)
-    @ ((1 @@ p) @ hbc))
-  (beta_hbd : apD h bd = transport_paths_Fr bd (h b)
-    @ ((1 @@ q) @ hbd))
-  (beta_hcd : apD h cd = transport_paths_Fr cd (h c)
-    @ ((1 @@ r) @ hcd))
-  (beta_t : triangleD_change (fun x => F (joinl a) = F (joinr x)) bcd
-      beta_hbc beta_hbd beta_hcd (apD_triangle h bcd)
-    = tetrajoin_cone_ind_helper (F o joinr) (F (joinl a)) bcd
-        (h b) (h c) (h d) ((1 @@ p) @ hbc) ((1 @@ q) @ hbd)
-        ((1 @@ r) @ hcd)
-        (tetrahedron_rebase t p q r (ap_triangle (F o joinr) bcd) s))
-  : tetrahedron_prism
-      (ap_tetrahedron F (tetrahedron_triangle_v a bcd)) t
-      (equiv_p1_1q (beta b)) (equiv_p1_1q (beta c))
-      (equiv_p1_1q (beta d))
-      (equiv_p1_1q ((ap_compose joinr F bc)^ @ p))
-      (equiv_p1_1q ((ap_compose joinr F bd)^ @ q))
-      (equiv_p1_1q ((ap_compose joinr F cd)^ @ r))
-      (bundle_prism _ _ _ _ _ (moveR_pM _ _ _
-        (ap_trijoin_beta_face F a h beta bc qbc p hbc beta_hbc)))
-      (bundle_prism _ _ _ _ _ (moveR_pM _ _ _
-        (ap_trijoin_beta_face F a h beta bd qbd q hbd beta_hbd)))
-      (bundle_prism _ _ _ _ _ (moveR_pM _ _ _
-        (ap_trijoin_beta_face F a h beta cd qcd r hcd beta_hcd)))
-      (bundle_prism _ _ _ _ _ (moveR_pM _ _ _
-        (ap_triangle_compose_beta joinr F bcd p q r qbcd s))).
-Proof.
-  revert c d bc bd cd bcd qbc qbd qcd p q r qbcd s hbc hbd hcd t
-    beta_hbc beta_hbd beta_hcd beta_t.
-  napply triangle_ind.
-  intros qbc qbd qcd p q r qbcd s hbc hbd hcd t
-    beta_hbc beta_hbd beta_hcd beta_t.
-  cbn in p, q, r.
-  induction p, q, r.
-  revert hbc hbd hcd t beta_hbc beta_hbd beta_hcd beta_t.
-  revert s; equiv_intro (equiv_ap (equiv_concat_lr 1 1) 1 qbcd) sbcd.
-  destruct sbcd.
-  intros hbc hbd hcd t beta_hbc beta_hbd beta_hcd beta_t.
-  unfold ap_trijoin_beta_face, ap_triangle_compose_beta,
-    ap_trijoin_general_beta, ap_trijoin_general, ap_triangle_compose,
-    triangleD_change, apD_triangle, tetrahedron_rebase,
-    tetrajoin_cone_ind_helper in *.
-  cbn -[tetrahedron_prism] in *.
-  unfold triangleD, transport in beta_t; cbn in beta_t.
-  revert hbc hbd hcd t beta_hbc beta_hbd beta_hcd beta_t.
-  generalize (beta b); generalize (h b).
-  clear beta h.
-  generalize (jglue a b); generalize (joinr (A:=A) b).
-  intros y e; induction e.
-  intros hb betab; cbn in betab; induction betab.
-  intros hbc hbd hcd t beta_hbc beta_hbd beta_hcd beta_t.
-  cbn -[tetrahedron_prism] in *.
-  (* Each remaining face occurs under two left unit paths in its beta rule. *)
-  revert t beta_t.
-  revert beta_hbc; equiv_intro (equiv_ap (equiv_compose'
-    (equiv_concat_l 1 1) (equiv_concat_l 1 1)) 1 hbc) ebc.
-  destruct ebc.
-  revert beta_hbd; equiv_intro (equiv_ap (equiv_compose'
-    (equiv_concat_l 1 1) (equiv_concat_l 1 1)) 1 hbd) ebd.
-  destruct ebd.
-  revert beta_hcd; equiv_intro (equiv_ap (equiv_compose'
-    (equiv_concat_l 1 1) (equiv_concat_l 1 1)) 1 hcd) ecd.
-  destruct ecd.
-  intros t beta_t; exact beta_t.
-Defined.
-
-Definition tetrajoin_rec_beta_join1234 {A B C D P : Type}
-  (f : TetraJoinRecData A B C D P) (a : A) (b : B) (c : C) (d : D)
-  : tetrahedron_prism
-      (ap_tetrahedron (tetrajoin_rec f) (tetrajoin1234 a b c d))
-      (tj1234 f a b c d)
-      (equiv_p1_1q (tetrajoin_rec_beta_join12 f a b))
-      (equiv_p1_1q (tetrajoin_rec_beta_join13 f a c))
-      (equiv_p1_1q (tetrajoin_rec_beta_join14 f a d))
-      (equiv_p1_1q (tetrajoin_rec_beta_join23 f b c))
-      (equiv_p1_1q (tetrajoin_rec_beta_join24 f b d))
-      (equiv_p1_1q (tetrajoin_rec_beta_join34 f c d))
-      (bundle_prism _ _ _ _ _
-        (moveR_pM _ _ _ (tetrajoin_rec_beta_join123 f a b c)))
-      (bundle_prism _ _ _ _ _
-        (moveR_pM _ _ _ (tetrajoin_rec_beta_join124 f a b d)))
-      (bundle_prism _ _ _ _ _
-        (moveR_pM _ _ _ (tetrajoin_rec_beta_join134 f a c d)))
-      (bundle_prism _ _ _ _ _
-        (moveR_pM _ _ _ (tetrajoin_rec_beta_join234 f b c d))).
-Proof.
-  napply (tetrahedron_rec_beta_helper (tetrajoin_rec f) a
-    (tetrajoin_rec_glue f a)
-    (Join_rec_beta_jglue (tj1 f)
-      (trijoin_rec (tetrajoinrecdata_234 f)) (tetrajoin_rec_glue f) a)
-    (join123 b c d) _ _ _ (tj234 f b c d)
-    (trijoin_rec_beta_join123 (tetrajoinrecdata_234 f) b c d)
-    (tj123 f a b c) (tj124 f a b d) (tj134 f a c d)
-    (tj1234 f a b c d)
-    (tetrajoin_rec_glue_beta_join12 f a b c)
-    (tetrajoin_rec_glue_beta_join13 f a b d)
-    (tetrajoin_rec_glue_beta_join23 f a c d)).
-  exact (trijoin_ind_beta_join123 _ _ _ _ _ _ _ _ b c d).
-Defined.
-
 (** ** Homotopies of recursion data *)
 
 Record TetraJoinRecPath {A B C D P : Type}
@@ -917,35 +524,6 @@ Ltac bundle_tetrajoinrecpath :=
       (g:=unbundle_tetrajoinrecdata G) _) end;
   snapply Build_TetraJoinRecPath'.
 
-Definition tetrajoin_rec_beta' {A B C D P : Type}
-  (f : TetraJoinRecData A B C D P)
-  : TetraJoinRecPath'
-      (unbundle_tetrajoinrecdata (tetrajoin_rec_inv (tetrajoin_rec f)))
-      (unbundle_tetrajoinrecdata f).
-Proof.
-  snapply Build_TetraJoinRecPath'; cbn beta.
-  - exact (tetrajoin_rec_beta_join12 f).
-  - exact (tetrajoin_rec_beta_join13 f).
-  - exact (tetrajoin_rec_beta_join14 f).
-  - exact (tetrajoin_rec_beta_join23 f).
-  - exact (tetrajoin_rec_beta_join24 f).
-  - exact (tetrajoin_rec_beta_join34 f).
-  - intros a b c.
-    exact (moveR_pM _ _ _ (tetrajoin_rec_beta_join123 f a b c)).
-  - intros a b d.
-    exact (moveR_pM _ _ _ (tetrajoin_rec_beta_join124 f a b d)).
-  - intros a c d.
-    exact (moveR_pM _ _ _ (tetrajoin_rec_beta_join134 f a c d)).
-  - intros b c d.
-    exact (moveR_pM _ _ _ (tetrajoin_rec_beta_join234 f b c d)).
-  - intros a b c d; exact (tetrajoin_rec_beta_join1234 f a b c d).
-Defined.
-
-Definition tetrajoin_rec_beta {A B C D P : Type}
-  (f : TetraJoinRecData A B C D P)
-  : TetraJoinRecPath (tetrajoin_rec_inv (tetrajoin_rec f)) f
-  := bundle_tetrajoinrecpath (tetrajoin_rec_beta' f).
-
 (** ** Injectivity of the map extracting recursion data *)
 
 Local Instance isequiv_moveR_Vp_p_inv {A : Type} {w x y z : A}
@@ -1064,6 +642,7 @@ Local Definition isinj_tetrajoin_rec_inv_helper {A W P : Type}
       (tetrajoin_recpath_cone F G a Ha H bd Hb Hd Hbd Habd beta_bd)
       (tetrajoin_recpath_cone F G a Ha H cd Hc Hd Hcd Hacd beta_cd).
 Proof.
+  (* Contract the base triangle [bcd] to [b], leaving just one radial edge [jglue a b] to contract. *)
   revert c d bc bd cd bcd Hb Hc Hd Hbc Hbd Hcd Habc Habd Hacd Hbcd Ht
     beta_bc beta_bd beta_cd beta_t.
   napply triangle_ind.
@@ -1089,6 +668,7 @@ Proof.
   induction h.
   intros Hc Hd Habc Habd Hacd Ht.
   cbn -[tetrahedron_prism] in *.
+  (* The three edge beta witnesses now identify the base squares with reflexivity. Then [beta_t] does the same for the base prism [Hbcd]. *)
   pose (E := equiv_concat_l (idpath (idpath fx)) (idpath fx)
     oE equiv_concat_l (idpath (idpath fx)) (idpath fx)
     oE Build_Equiv _ _
@@ -1102,6 +682,7 @@ Proof.
   pose proof (@equiv_inj _ _ _ (isequiv_prism_triangleD_refl P fx)
     1 Hbcd beta_t) as ebcd.
   destruct ebcd.
+  (* The radial prisms [Habc] and [Habd] contract the squares [Hc] and [Hd]. The tetrahedral prism [Ht] then determines the remaining radial face prism [Hacd]. *)
   change (1 @ Hc = 1) in Habc.
   revert Hacd Ht.
   revert Habc.
@@ -1143,39 +724,33 @@ Proof.
   pose (h234 := fun b c d => triangleD_reindex joinr Q (join123 b c d)
     (prism_triangleD (f:=F) (g:=G) (abc:=tetrajoin234 b c d)
       (th234 h b c d))).
-  pose (H := trijoin_ind B C D (Q o joinr) (th2 h) (th3 h) (th4 h)
+  snapply (tetrajoin_ind Q (th1 h) (th2 h) (th3 h) (th4 h)
     h23 h24 h34 h234).
-  snapply (Join_ind _ (th1 h) H).
-  intro a.
-  snapply trijoin_ind.
-  - intro b; exact (transport_paths_FlFr' (tetrajoin12 a b)
+  - intros a b; exact (transport_paths_FlFr' (tetrajoin12 a b)
       (th1 h a) (th2 h b) (th12 h a b)).
-  - intro c; exact (transport_paths_FlFr' (tetrajoin13 a c)
+  - intros a c; exact (transport_paths_FlFr' (tetrajoin13 a c)
       (th1 h a) (th3 h c) (th13 h a c)).
-  - intro d; exact (transport_paths_FlFr' (tetrajoin14 a d)
+  - intros a d; exact (transport_paths_FlFr' (tetrajoin14 a d)
       (th1 h a) (th4 h d) (th14 h a d)).
-  - intros b c.
-    exact (tetrajoin_recpath_cone F G a (th1 h a) H (join12 b c)
-      (th12 h a b) (th13 h a c) (th23 h b c) (th123 h a b c)
-      (trijoin_ind_beta_join12 _ _ _ _ _ _ _ _ b c)).
-  - intros b d.
-    exact (tetrajoin_recpath_cone F G a (th1 h a) H (join13 b d)
-      (th12 h a b) (th14 h a d) (th24 h b d) (th124 h a b d)
-      (trijoin_ind_beta_join13 _ _ _ _ _ _ _ _ b d)).
-  - intros c d.
-    exact (tetrajoin_recpath_cone F G a (th1 h a) H (join23 c d)
-      (th13 h a c) (th14 h a d) (th34 h c d) (th134 h a c d)
-      (trijoin_ind_beta_join23 _ _ _ _ _ _ _ _ c d)).
-  - intros b c d.
-    exact (isinj_tetrajoin_rec_inv_helper F G a (th1 h a) H (join123 b c d)
+  - intros a b c.
+    napply (tetrajoin_recpath_cone F G a (th1 h a) _ (join12 b c)
+      (th12 h a b) (th13 h a c) (th23 h b c) (th123 h a b c)).
+    napply trijoin_ind_beta_join12.
+  - intros a b d.
+    napply (tetrajoin_recpath_cone F G a (th1 h a) _ (join13 b d)
+      (th12 h a b) (th14 h a d) (th24 h b d) (th124 h a b d)).
+    napply trijoin_ind_beta_join13.
+  - intros a c d.
+    napply (tetrajoin_recpath_cone F G a (th1 h a) _ (join23 c d)
+      (th13 h a c) (th14 h a d) (th34 h c d) (th134 h a c d)).
+    napply trijoin_ind_beta_join23.
+  - intros a b c d.
+    napply (isinj_tetrajoin_rec_inv_helper F G a (th1 h a) _ (join123 b c d)
       (th12 h a b) (th13 h a c) (th14 h a d)
       (th23 h b c) (th24 h b d) (th34 h c d)
       (th123 h a b c) (th124 h a b d) (th134 h a c d) (th234 h b c d)
-      (th1234 h a b c d)
-      (trijoin_ind_beta_join12 _ _ _ _ _ _ _ _ b c)
-      (trijoin_ind_beta_join13 _ _ _ _ _ _ _ _ b d)
-      (trijoin_ind_beta_join23 _ _ _ _ _ _ _ _ c d)
-      (trijoin_ind_beta_join123 _ _ _ _ _ _ _ _ b c d)).
+      (th1234 h a b c d)).
+    napply trijoin_ind_beta_join123.
 Defined.
 
 Ltac tetrajoin_face_ind f a b c d :=
@@ -1393,52 +968,40 @@ Definition tetrajoin_rec_inv_nattrans (A B C D : Type)
       (tetrajoinrecdata_0gpd_fun A B C D)
   := tetrajoin_nattrans_recdata (tetrajoinrecdata_tetrajoin A B C D).
 
-(** ** The natural equivalence of 0-groupoids *)
-
-Definition tetrajoin_rec_inv_natequiv (A B C D : Type)
-  : NatEquiv (opyon_0gpd (TetraJoin A B C D))
-      (tetrajoinrecdata_0gpd_fun A B C D).
-Proof.
-  snapply Build_NatEquiv'.
-  1: apply tetrajoin_rec_inv_nattrans.
-  intro P.
-  apply isequiv_0gpd_issurjinj.
-  apply Build_IsSurjInj.
-  - intro f; cbn in f.
-    exists (tetrajoin_rec f).
-    exact (tetrajoin_rec_beta f).
-  - exact (@isinj_tetrajoin_rec_inv A B C D P).
-Defined.
-
-Definition tetrajoin_rec_natequiv (A B C D : Type)
-  := natequiv_inverse (tetrajoin_rec_inv_natequiv A B C D).
-
-(** The inverse natural equivalence acts by [tetrajoin_rec] definitionally. *)
-Instance is0functor_tetrajoin_rec (A B C D P : Type)
-  : Is0Functor (@tetrajoin_rec A B C D P).
-Proof.
-  change (Is0Functor
-    (equiv_fun_0gpd (tetrajoin_rec_natequiv A B C D P))).
-  exact _.
-Defined.
-
-Definition tetrajoin_rec_nat (A B C D : Type) {P Q : Type}
-  (g : P -> Q) (f : TetraJoinRecData A B C D P)
-  : tetrajoin_rec (tetrajoinrecdata_fun g f) $== g o tetrajoin_rec f
-  := isnat (tetrajoin_rec_natequiv A B C D) g f.
-
-Definition issect_tetrajoin_rec_inv {A B C D P : Type}
-  (f : TetraJoin A B C D -> P)
-  : tetrajoin_rec (tetrajoin_rec_inv f) $== f
-  := cate_issect (tetrajoin_rec_inv_natequiv A B C D P) f.
-
-Definition moveR_tetrajoin_rec {A B C D P : Type}
-  {f : TetraJoinRecData A B C D P} {g : TetraJoin A B C D -> P}
-  (p : f $== tetrajoin_rec_inv g)
-  : tetrajoin_rec f == g
-  := moveR_equiv_V_0gpd (tetrajoin_rec_inv_natequiv A B C D P) p.
-
 (** ** Coning a triple-join recursor *)
+
+Definition ap_triangle_compose {X Y Z : Type} (f : X -> Y) (g : Y -> Z)
+  {a b c : X} {ab : a = b} {ac : a = c} {bc : b = c}
+  (abc : ab @ bc = ac)
+  : ap_triangle g (ap_triangle f abc)
+    = ((ap_compose f g ab)^ @@ (ap_compose f g bc)^)
+      @ ap_triangle (g o f) abc @ ap_compose f g ac.
+Proof.
+  revert b c ab ac bc abc; napply triangle_ind.
+  reflexivity.
+Defined.
+
+Local Definition ap_triangle_compose_beta {X Y Z : Type}
+  (F : X -> Y) (G : Y -> Z) {b c d : X}
+  {bc : b = c} {bd : b = d} {cd : c = d} (bcd : bc @ cd = bd)
+  {qbc : G (F b) = G (F c)} {qbd : G (F b) = G (F d)}
+  {qcd : G (F c) = G (F d)}
+  (p : ap (G o F) bc = qbc) (q : ap (G o F) bd = qbd)
+  (r : ap (G o F) cd = qcd) (qbcd : qbc @ qcd = qbd)
+  (s : ap_triangle (G o F) bcd = (p @@ r) @ qbcd @ q^)
+  : ap_triangle G (ap_triangle F bcd)
+    = (((ap_compose F G bc)^ @ p) @@ ((ap_compose F G cd)^ @ r))
+      @ qbcd @ ((ap_compose F G bd)^ @ q)^.
+Proof.
+  lhs napply (ap_triangle_compose F G bcd).
+  refine (whiskerR (whiskerL _ s) _ @ _).
+  rewrite inv_pp, inv_V.
+  lhs napply (whiskerR (concat_p_pp _ _ _) _).
+  lhs napply (whiskerR (whiskerR (concat_p_pp _ _ _) _) _).
+  lhs napply (whiskerR (whiskerR
+    (whiskerR (concat_concat2 _ _ _ _) _) _) _).
+  apply concat_pp_p.
+Defined.
 
 Local Definition ap_triangle_map_rebase {X Y Z : Type}
   (g : X -> Y) (h : Y -> Z)
@@ -1566,15 +1129,6 @@ Proof.
       (trijoin_rec_beta_join12 k b c) (trijoin_rec_beta_join13 k b d)
       (trijoin_rec_beta_join23 k c d) (j123 k b c d)
       (trijoin_rec_beta_join123 k b c d)).
-Defined.
-
-Definition functor_join_trijoin_rec {A A' B C D P : Type}
-  (f : A -> A') (k : TriJoinRecData B C D P)
-  : functor_join f (trijoin_rec k)
-    == tetrajoin_rec (tetrajoinrecdata_join_trijoin f k).
-Proof.
-  refine (moveL_equiv_V_0gpd (tetrajoin_rec_inv_natequiv A B C D _) _).
-  exact (tetrajoin_rec_inv_functor_join_trijoin_rec f k).
 Defined.
 
 (** ** Relabelling tetrahedral data *)

@@ -361,13 +361,13 @@ Proof.
   generalize (tetrajoin_rec_inv f) as t.
   intro t; clear f.
   (* Keep [Join A B] as the third block, then move it to the first block using the ordinary triple-join recursion rules. *)
-  lhs_V napply (tetrajoin_rec_group34 t).
+  unfold tetrajoin_rec at 1.
   lhs napply trijoin_rec_id_sym.
   lhs napply trijoin_rec_trijoin_cycle.
   lhs napply trijoin_rec_join_sym_cycle.
   (* On the right, cycle the inner triple, work with [Join B C] as a block, and then ungroup before the final inner cycle. *)
   rhs napply tetrajoin_rec_id_trijoin_cycle.
-  rhs_V napply (tetrajoin_rec_group34 (tetrajoinrecdata_id_cycle t)).
+  unfold tetrajoin_rec at 2.
   rhs napply trijoin_rec_trijoin_cycle.
   rhs napply trijoin_rec_id_sym.
   rhs napply trijoin_rec_ungroup34.
