@@ -3,6 +3,7 @@
 Require Import HoTT.Basics HoTT.Types.
 Require Import Extensions NullHomotopy.
 Require Import Modality.
+Export Extensions (extendable_isnull_fibers, ooextendable_isnull_fibers).
 
 Local Open Scope nat_scope.
 Local Open Scope path_scope.
@@ -85,31 +86,6 @@ Module Import IsNull_Internal.
   Definition IsNull (S : NullGenerators@{a}) (X : Type@{i})
     := IsLocal@{i i a} (null_to_local_generators@{a a} S) X.
 End IsNull_Internal.
-
-(** A central fact: if a type [X] is null for all the fibers of a map [f], then it is [f]-local.  (NB: the converse is *not* generally true.)  TODO: Should this go in [Extensions]? *)
-Definition extendable_isnull_fibers (n : nat)
-           {A B} (f : A -> B) (C : B -> Type)
-: (forall b, ooExtendableAlong (const_tt (hfiber f b))
-                               (fun _ => C b))
-  -> ExtendableAlong n f C.
-Proof.
-  revert C.
-  simple_induction n n IHn; intros C null; [exact tt | split].
-  - intros g.
-    exists (fun b => (fst (null b 1%nat) (fun x => x.2 # g x.1)).1 tt).
-    intros a.
-    rewrite (path_unit tt (const_tt _ a)).
-    exact ((fst (null (f a) 1%nat) _).2 (a ; 1)).
-  - intros h k.
-    apply IHn; intros b.
-    apply ooextendable_homotopy, null.
-Defined.
-
-Definition ooextendable_isnull_fibers {A B} (f : A -> B) (C : B -> Type)
-: (forall b, ooExtendableAlong (const_tt (hfiber f b))
-                               (fun _ => C b))
-  -> ooExtendableAlong f C
-:= fun null n => extendable_isnull_fibers n f C null.
 
 (** We define a modality to be accessible if it consists of the null types for some family of generators as above. *)
 
