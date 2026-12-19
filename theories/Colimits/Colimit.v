@@ -334,6 +334,13 @@ Section FunctorialityColimit.
       = cocone_postcompose HQ1 (functor_colimit m HQ1 HQ2)
     := (eisretr (cocone_postcompose HQ1) _)^.
 
+  (* Without the [maps] annotations, Rocq identifies the universe of maps in the universal property with that of the colimit, restricting the equivalence proofs below. *)
+  Definition functor_colimit_idmap {D : Diagram G} {Q}
+    (HQ : IsColimit@{_ _ _ _ maps _ _} D Q)
+    : functor_colimit (diagram_idmap D) HQ HQ = idmap
+    := moveR_equiv_V _ idmap
+      (cocone_precompose_identity D Q HQ @ (cocone_postcompose_identity HQ)^).
+
   (** Additional coherence with postcompose and precompose. *)
   Definition cocone_precompose_postcompose_comp {D1 D2 : Diagram G}
     (m : DiagramMap D1 D2) {Q1 Q2 : Type} (HQ1 : IsColimit D1 Q1)
@@ -350,8 +357,8 @@ Section FunctorialityColimit.
   (** In order to show that colimits are functorial, we show that this is true after precomposing with the cocone. *)
   Definition postcompose_functor_colimit_compose {D1 D2 D3 : Diagram G}
     (m : DiagramMap D1 D2) (n : DiagramMap D2 D3)
-    {Q1 Q2 Q3} (HQ1 : IsColimit D1 Q1) (HQ2 : IsColimit D2 Q2)
-    (HQ3 : IsColimit D3 Q3)
+    {Q1 Q2 Q3} (HQ1 : IsColimit D1 Q1)
+    (HQ2 : IsColimit@{_ _ _ _ maps _ _} D2 Q2) (HQ3 : IsColimit D3 Q3)
     : cocone_postcompose HQ1 (functor_colimit n HQ2 HQ3 o functor_colimit m HQ1 HQ2)
       = cocone_postcompose HQ1 (functor_colimit (diagram_comp n m) HQ1 HQ3).
   Proof.
@@ -363,8 +370,8 @@ Section FunctorialityColimit.
 
   Definition functor_colimit_compose {D1 D2 D3 : Diagram G}
     (m : DiagramMap D1 D2) (n : DiagramMap D2 D3)
-    {Q1 Q2 Q3} (HQ1 : IsColimit D1 Q1) (HQ2 : IsColimit D2 Q2)
-    (HQ3 : IsColimit D3 Q3)
+    {Q1 Q2 Q3} (HQ1 : IsColimit D1 Q1)
+    (HQ2 : IsColimit@{_ _ _ _ maps _ _} D2 Q2) (HQ3 : IsColimit D3 Q3)
     : functor_colimit n HQ2 HQ3 o functor_colimit m HQ1 HQ2
       = functor_colimit (diagram_comp n m) HQ1 HQ3
     := @equiv_inj _ _
@@ -380,35 +387,17 @@ Section FunctorialityColimit.
 
   Definition functor_colimit_eissect
     : functor_colimit m HQ1 HQ2
-      o functor_colimit (diagram_equiv_inv m) HQ2 HQ1 == idmap.
-  Proof.
-    apply ap10.
-    srapply (equiv_inj (cocone_postcompose HQ2) _).
-    1: apply HQ2.
-    etransitivity.
-    2:symmetry; apply cocone_postcompose_identity.
-    etransitivity.
-    1: apply cocone_postcompose_comp.
-    rewrite eisretr, cocone_precompose_postcompose, eisretr.
-    rewrite cocone_precompose_comp, diagram_inv_is_section.
-    apply cocone_precompose_identity.
-  Defined.
+      o functor_colimit (diagram_equiv_inv m) HQ2 HQ1 == idmap
+    := ap10 (functor_colimit_compose (diagram_equiv_inv m) m HQ2 HQ1 HQ2
+      @ ap (fun n => functor_colimit n HQ2 HQ2) (diagram_inv_is_section m)
+      @ functor_colimit_idmap HQ2).
 
   Definition functor_colimit_eisretr
     : functor_colimit (diagram_equiv_inv m) HQ2 HQ1
-      o functor_colimit m HQ1 HQ2 == idmap.
-  Proof.
-    apply ap10.
-    srapply (equiv_inj (cocone_postcompose HQ1) _).
-    1: apply HQ1.
-    etransitivity.
-    2:symmetry; apply cocone_postcompose_identity.
-    etransitivity.
-    1: apply cocone_postcompose_comp.
-    rewrite eisretr, cocone_precompose_postcompose, eisretr.
-    rewrite cocone_precompose_comp, diagram_inv_is_retraction.
-    apply cocone_precompose_identity.
-  Defined.
+      o functor_colimit m HQ1 HQ2 == idmap
+    := ap10 (functor_colimit_compose m (diagram_equiv_inv m) HQ1 HQ2 HQ1
+      @ ap (fun n => functor_colimit n HQ1 HQ1) (diagram_inv_is_retraction m)
+      @ functor_colimit_idmap HQ1).
 
   #[export] Instance isequiv_functor_colimit
     : IsEquiv (functor_colimit m HQ1 HQ2)

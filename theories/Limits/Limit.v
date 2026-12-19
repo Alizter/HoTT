@@ -105,6 +105,26 @@ Section FunctorialityLimit.
       = cone_precompose HQ2 (functor_limit m HQ1 HQ2)
     := (eisretr (cone_precompose HQ2) _)^.
 
+  (* Without the [maps] annotations, Rocq identifies the universe of maps in the universal property with that of the limit, restricting the equivalence proofs below. *)
+  Definition functor_limit_idmap {D : Diagram G} {Q}
+    (HQ : IsLimit@{_ _ _ _ maps _ _} D Q)
+    : functor_limit (diagram_idmap D) HQ HQ = idmap
+    := moveR_equiv_V _ idmap (cone_postcompose_identity D Q HQ).
+
+  Definition functor_limit_compose {D1 D2 D3 : Diagram G}
+    (m : DiagramMap D1 D2) (n : DiagramMap D2 D3)
+    {Q1 Q2 Q3} (HQ1 : IsLimit D1 Q1)
+    (HQ2 : IsLimit@{_ _ _ _ maps _ _} D2 Q2) (HQ3 : IsLimit D3 Q3)
+    : functor_limit n HQ2 HQ3 o functor_limit m HQ1 HQ2
+      = functor_limit (diagram_comp n m) HQ1 HQ3.
+  Proof.
+    napply moveL_equiv_V.
+    lhs_V exact (ap (fun C => cone_precompose C (functor_limit m HQ1 HQ2))
+      (functor_limit_commute n HQ2 HQ3)).
+    lhs_V exact (ap (cone_postcompose n) (functor_limit_commute m HQ1 HQ2)).
+    napply cone_postcompose_comp.
+  Defined.
+
   (** ** Limits of equivalent diagrams *)
 
   (** Now we have than two equivalent diagrams have equivalent limits. *)
@@ -114,35 +134,17 @@ Section FunctorialityLimit.
 
   Definition functor_limit_eissect
     : functor_limit m HQ1 HQ2
-      o functor_limit (diagram_equiv_inv m) HQ2 HQ1 == idmap.
-  Proof.
-    apply ap10.
-    srapply (equiv_inj (cone_precompose HQ2) _).
-    1: apply HQ2.
-    etransitivity.
-    2:symmetry; apply cone_precompose_identity.
-    etransitivity.
-    1: apply cone_precompose_comp.
-    rewrite eisretr, cone_postcompose_precompose, eisretr.
-    rewrite cone_postcompose_comp, diagram_inv_is_section.
-    apply cone_postcompose_identity.
-  Defined.
+      o functor_limit (diagram_equiv_inv m) HQ2 HQ1 == idmap
+    := ap10 (functor_limit_compose (diagram_equiv_inv m) m HQ2 HQ1 HQ2
+      @ ap (fun n => functor_limit n HQ2 HQ2) (diagram_inv_is_section m)
+      @ functor_limit_idmap HQ2).
 
   Definition functor_limit_eisretr
     : functor_limit (diagram_equiv_inv m) HQ2 HQ1
-      o functor_limit m HQ1 HQ2 == idmap.
-  Proof.
-    apply ap10.
-    srapply (equiv_inj (cone_precompose HQ1) _).
-    1: apply HQ1.
-    etransitivity.
-    2:symmetry; apply cone_precompose_identity.
-    etransitivity.
-    1: apply cone_precompose_comp.
-    rewrite eisretr, cone_postcompose_precompose, eisretr.
-    rewrite cone_postcompose_comp, diagram_inv_is_retraction.
-    apply cone_postcompose_identity.
-  Defined.
+      o functor_limit m HQ1 HQ2 == idmap
+    := ap10 (functor_limit_compose m (diagram_equiv_inv m) HQ1 HQ2 HQ1
+      @ ap (fun n => functor_limit n HQ1 HQ1) (diagram_inv_is_retraction m)
+      @ functor_limit_idmap HQ1).
 
   #[export] Instance isequiv_functor_limit
     : IsEquiv (functor_limit m HQ1 HQ2)
