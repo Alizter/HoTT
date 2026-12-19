@@ -135,18 +135,12 @@ Proof.
 Defined.
 
 Definition grp_conj_commutator_inv_l {G : Group} (x y : G)
-  : grp_conj x [x^, y] = [y, x].
-Proof.
-  unfold grp_commutator, grp_conj, grp_homo_map.
-  by rewrite !grp_inv_inv, <- !grp_assoc, grp_inv_g_Vg.
-Defined.
+  : grp_conj x [x^, y] = [y, x]
+  := ap (grp_conj x) (grp_commutator_inv_l x y) @ grp_conj_inv_r x [y, x].
 
 Definition grp_conj_commutator_inv_r {G : Group} (x y : G)
-  : grp_conj y [x, y^] = [y, x].
-Proof.
-  unfold grp_commutator, grp_conj, grp_homo_map.
-  by rewrite grp_inv_inv, !grp_assoc, grp_inv_gg_V.
-Defined.
+  : grp_conj y [x, y^] = [y, x]
+  := ap (grp_conj y) (grp_commutator_inv_r x y) @ grp_conj_inv_r y [y, x].
 
 (** ** Hall-Witt identity *)
 
