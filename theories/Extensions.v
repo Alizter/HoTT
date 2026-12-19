@@ -315,6 +315,22 @@ Section Extensions.
       apply IHn, ext.
   Defined.
 
+  (** To extend [C] along [f], it suffices to extend each constant family [C b] along the projection from the fiber of [f] over [b] to [Unit].  The converse need not hold. *)
+  Definition extendable_isnull_fibers (n : nat)
+    {A B : Type} (f : A -> B) (C : B -> Type)
+    : (forall b, ExtendableAlong n (const_tt (hfiber f b)) (fun _ => C b))
+      -> ExtendableAlong n f C.
+  Proof.
+    revert C; simple_induction n n IHn; intros C ext; [exact tt | split].
+    - intros g.
+      exists (fun b => (fst (ext b) (fun x => x.2 # g x.1)).1 tt).
+      intros a.
+      exact ((fst (ext (f a)) _).2 (a; 1)).
+    - intros h k.
+      apply IHn; intros b.
+      exact (snd (ext b) (fun _ => h b) (fun _ => k b)).
+  Defined.
+
   (** And the oo-version. *)
 
   Definition ooExtendableAlong@{i j k l}
@@ -411,23 +427,10 @@ Section Extensions.
     intros ext n; apply extendable_homotopy, ext.
   Defined.
 
-  (** Extendability of a family [C] along a map [f] can be detected by extendability of the constant family [C b] along the projection from the corresponding fiber of [f] to [Unit].  Note that this is *not* an if-and-only-if; the hypothesis can be genuinely stronger than the conclusion. *)
   Definition ooextendable_isnull_fibers {A B} (f : A -> B) (C : B -> Type)
-  : (forall b, ooExtendableAlong (const_tt (hfiber f b))
-                                 (fun _ => C b))
-    -> ooExtendableAlong f C.
-  Proof.
-    intros orth n; revert C orth.
-    induction n as [|n IHn]; intros C orth; [exact tt | split].
-    - intros g.
-      exists (fun b => (fst (orth b 1%nat) (fun x => x.2 # g x.1)).1 tt).
-      intros a.
-      rewrite (path_unit tt (const_tt _ a)).
-      exact ((fst (orth (f a) 1%nat) _).2 (a ; 1)).
-    - intros h k.
-      apply IHn; intros b.
-      apply ooextendable_homotopy, orth.
-  Defined.
+    : (forall b, ooExtendableAlong (const_tt (hfiber f b)) (fun _ => C b))
+      -> ooExtendableAlong f C
+    := fun ext n => extendable_isnull_fibers n f C (fun b => ext b n).
 
 End Extensions.
 
