@@ -400,7 +400,8 @@ class LinkedHtml(html.HtmlGenerator):
         highlighted.text = ''.join(chunks)
         if 'source_offset' in code.props:
             start = code.props['source_offset']
-            highlighted.text = (f'<span id="step-{start}" data-range="{start}:{offset}">'
+            memory = f' data-allocated="{code.props["allocated"]}"' if 'allocated' in code.props else ''
+            highlighted.text = (f'<span id="step-{start}" data-range="{start}:{offset}" data-line="{code.props["line"]}"{memory}>'
                                 f'{highlighted.text}</span>')
 
 
@@ -443,14 +444,20 @@ def render(deps, document, output):
     data = json.loads(document.read_bytes())
     metadata = [(g.pop('hott_links'), g.pop('hott_modes')) for f in data[0] for g in f.get('goals', [])]
     inferred = [event for f in data[0] for event in f.pop('hott_inferred', [])]
+    allocations = [f.pop('hott_allocated', None) for f in data[0]]
     fragments, = cli.decode_json(data)
     source = bytearray()
     commands = []
     enriched = list(transforms.enrich_sentences(fragments))
-    for raw, fr in zip(fragments, enriched, strict=True):
+    line = 1
+    for raw, fr, allocated in zip(fragments, enriched, allocations, strict=True):
         if isinstance(fr, core.RichSentence):
             commands.append(len(source))
             fr.input.props['source_offset'] = len(source)
+            fr.input.props['line'] = line
+            if allocated is not None:
+                fr.input.props['allocated'] = allocated
+        line += raw.contents.count('\n')
         source.extend(raw.contents.encode())
     terms = Terms()
     variants = {}

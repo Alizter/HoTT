@@ -181,11 +181,13 @@ without locations, the extractor checks the argument list against the
 source at the command or tactic boundary. The renderer requires a unique
 `Create HintDb` or `Create Rewrite HintDb` in the page and its imports.
 
-## Command timings
+## Command hotspots
 
-The Timings button requests `timings/<module>.json` and shows elapsed
-seconds from CI's existing timed Rocq build. Colour intensity is relative
-to the slowest command on the page. This is not a measurement of `fcc`.
+The sticky Timings menu ranks the current module's 20 slowest commands or largest allocations. Select a line to jump to its proof step, or toggle numeric labels and a heatmap in the source.
+
+Allocation counts come from Flèche's per-command change in OCaml `Gc.major_words`, converted to bytes. These include promotions and exclude allocations that stay in the minor heap. They are neither peak nor retained memory. Cached or missing measurements are omitted.
+
+The Timings button requests `timings/<module>.json` and shows elapsed (real), user CPU and system CPU seconds from CI's timed Rocq build, in that order. These are not measurements of `fcc`. The graph uses the sum of elapsed times. Colour intensity is relative to the largest value on the page for the selected metric.
 The overlay requires an identical source digest and exact command byte
 ranges. It is optional: local builds have no timings by default.
 

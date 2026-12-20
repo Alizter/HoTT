@@ -10,9 +10,11 @@ window.addEventListener('DOMContentLoaded', () => {
     bar.id = 'hott-navigation';
     bar.innerHTML = `<button aria-controls="hott-browser" aria-expanded="false">Modules</button>
         <span class="crumbs"><a href="index.html">HoTT</a></span>
-        <button>Signatures</button><button>Imports</button><button>Search <kbd>Ctrl+K</kbd></button>`;
+        <button>Signatures</button><button>Imports</button><button title="Command times and allocation hotspots">Timings</button>
+        <button>Search <kbd>Ctrl+K</kbd></button>`;
     root.prepend(bar);
-    const [toggle, signatures, dependencies, search] = bar.querySelectorAll('button');
+    const [toggle, signatures, dependencies, timings, search] = bar.querySelectorAll('button');
+    setupTimings(timings, openCatalog);
     const crumbs = bar.querySelector('.crumbs');
     const drawer = document.createElement('aside');
     drawer.id = 'hott-browser';

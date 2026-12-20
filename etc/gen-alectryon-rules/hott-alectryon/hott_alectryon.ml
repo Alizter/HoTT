@@ -58,8 +58,15 @@ let document ~token (doc : Doc.t) =
     | Some ast ->
       let start = node.range.start.offset in
       let stop = node.range.end_.offset in
+      (* Flèche measures the delta in Gc.major_words, not live heap size. *)
+      let allocated = match node.info.stats with
+        | Some { cache_hit = false; stats; _ } ->
+          `Int (int_of_float stats.memory * (Sys.word_size / 8))
+        | _ -> `Null
+      in
       let sentence =
         `Assoc [ "_type", `String "sentence";
+                 "hott_allocated", allocated;
                  "contents", slice start stop;
                  "messages", `List [];
                  "hott_inferred", `List (Inferred.extract ~token source node ast.v);

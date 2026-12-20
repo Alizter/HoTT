@@ -81,9 +81,11 @@ raw = source.read_bytes()
 assert page.find('meta', attrs={'name': 'hott-source'})['content'] == sha256(raw).hexdigest()
 ranges = page.select('.alectryon-input [data-range]')
 assert len(ranges) == len(sentences)
+assert any(int(span['data-allocated']) > 0 for span in ranges if 'data-allocated' in span.attrs)
 for span in ranges:
     start, stop = map(int, span['data-range'].split(':'))
     assert raw[start:stop] == span.get_text().encode()
+    assert int(span['data-line']) == 1 + raw[:start].count(b'\n')
 visible = page.select('.alectryon-input, .alectryon-txt, .alectryon-wsp')
 assert ''.join(tag.get_text() for tag in visible).encode() == source.read_bytes()
 # An anonymous instance binder and its class reference share a byte offset.
