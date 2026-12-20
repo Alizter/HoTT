@@ -8,6 +8,7 @@ let seen : (Yojson.Basic.t, unit) Hashtbl.t = Hashtbl.create 512
 
 (* Several events (e.g. [ind] and [rec]) can identify one declaration. Do
    not choose between different locations for the same name. *)
+let proofs = Hashtbl.create 32
 let locations = Hashtbl.create 128
 let section_variables = Hashtbl.create 32
 
@@ -32,6 +33,7 @@ let feedback (event : Feedback.feedback) =
   | GlobDef (loc, name, path, kind) ->
     add loc kind `Null path name;
     let span = Loc.unloc loc in
+    if String.trim kind = "prf" then Hashtbl.replace proofs span ();
     (match String.trim kind with
      | "sec" | "mod" | "not" | "abbrev" | "binder" -> ()
      | "var" ->
@@ -130,6 +132,23 @@ let declarations ~source_info ~opaque_access =
     collect GlobRef.Set_env.empty term |> GlobRef.Set_env.elements
     |> List.map (fun r -> `String (name r)) |> fun xs -> `List xs
   in
+  (* Use the same query as Print Assumptions. Walking our displayed edges
+     would miss sealed proofs, generated constants and typing flags. *)
+  let assumptions r =
+    let st = Conv_oracle.get_transp_state (Environ.oracle env) in
+    let objects = Assumptions.assumptions opaque_access st [r] in
+    let describe = function
+      | Printer.Axiom (Constant c, _) -> name (ConstRef c)
+      | Axiom (Positive m, _) -> "Unchecked positivity: " ^ MutInd.to_string m
+      | Axiom (Guarded r, _) -> "Unchecked guardedness: " ^ name r
+      | Axiom (TypeInType r, _) -> "Type in type: " ^ name r
+      | Axiom (UIP m, _) -> "UIP: " ^ MutInd.to_string m
+      | Variable id -> Id.to_string id
+      | Opaque c | Transparent c -> name (ConstRef c)
+    in
+    `List (Printer.ContextObjectMap.bindings objects
+           |> List.map (fun (obj, _) -> `String (describe obj)))
+  in
   let prefix = DirPath.to_string file ^ "." in
   let node r kind typ body =
     let key = name r in
@@ -140,6 +159,10 @@ let declarations ~source_info ~opaque_access =
        the actual parent instead of inferring it from a Build_ prefix. *)
     let extra = match r with
       | ConstructRef (ind, _) -> ["parent", `String (name (IndRef ind))]
+      | ConstRef _ ->
+        (match Hashtbl.find_opt locations local_name with
+         | Some (Some span) when Hashtbl.mem proofs span -> ["assumptions", assumptions r]
+         | _ -> [])
       | _ -> []
     in
     key, `Assoc (fields @ extra @ source_info kind local_name)

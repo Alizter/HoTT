@@ -50,7 +50,17 @@ window.addEventListener('DOMContentLoaded', () => {
         const graph = document.createElement('a');
         graph.textContent = 'Dependencies · ' + page.slice(0, -5);
         graph.href = 'index.html#graph=' + encodeURIComponent(page + '#' + anchor);
-        panel.replaceChildren(heading, type, doc, graph);
+        panel.replaceChildren(heading, type, doc);
+        if (preview.assumptions) {
+            const assumptions = document.createElement('details');
+            const summary = document.createElement('summary');
+            summary.textContent = `Assumptions (${preview.assumptions.length})`;
+            const list = document.createElement('pre');
+            list.textContent = preview.assumptions.join('\n') || 'Closed under the global context';
+            assumptions.append(summary, list);
+            panel.append(assumptions);
+        }
+        panel.append(graph);
         panel.hidden = false;
         panel.scrollTop = 0;
         const rect = target.getBoundingClientRect();

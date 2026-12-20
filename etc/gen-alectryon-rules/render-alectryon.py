@@ -264,8 +264,9 @@ def catalog(graph):
             node = graph['nodes'].get(module + '.' + name)
             if node:
                 entry['signature'] = node['signature']
-                if 'doc' in node:
-                    entry['doc'] = node['doc']
+                for field in ('doc', 'assumptions'):
+                    if field in node:
+                        entry[field] = node[field]
         entries[ident] = entry
     return entries
 

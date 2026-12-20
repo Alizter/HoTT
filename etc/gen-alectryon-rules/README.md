@@ -50,6 +50,11 @@ and print their types. The `.deps.json` object contains:
   nearest comment immediately before that command is a non-heading `(** … *)`
   comment, `doc` contains its trimmed contents as plain text. This uses
   `fcc --record_comments` and command boundaries, not a scan for names.
+- Theorems and lemmas with an unambiguous `prf` event have an `assumptions`
+  list computed by Rocq's `Print Assumptions` query in the final state.
+  This includes transitive axioms and reported typing exceptions. An empty
+  list means the query found none; a missing field means it was not run
+  (e.g. for a `Definition` proved by tactics).
 
 ## Definition links
 
@@ -96,8 +101,8 @@ preview. Source and index links work without JavaScript.
 The Dependencies link opens a neighbourhood of direct imports and reverse
 imports from `rocq dep`. The same viewer opens a declaration's dependencies
 from its preview. It uses the union of direct type and body edges, limited
-to declarations with known anchors, omitting self-edges. It does **not**
-report assumptions or every source-level reference. The declaration graph
+to declarations with known anchors, omitting self-edges. The graph is distinct
+from both the assumptions query and source-level references. The declaration graph
 is loaded only when selected. Follow a neighbour to refocus, use browser
 Back to return and select the middle node to open the source.
 

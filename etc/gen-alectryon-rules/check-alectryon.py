@@ -31,6 +31,9 @@ lemma = graph['nodes']['HoTT.Sets.Hartogs.injective_power_inj']
 assert lemma['kind'] == 'opaque' and 'HoTT.Sets.Hartogs.power_inj' in lemma['type']
 assert 'HoTT.Basics.Overture.path_forall' in lemma['body']
 assert 'HoTT.Basics.Overture.path_forall' not in lemma['type']
+# Axioms behind an opaque proof, not just its immediate dependencies.
+assert 'HoTT.Basics.Overture.isequiv_apD10' in lemma['assumptions']
+assert 'HoTT.Basics.Overture.path_forall' not in lemma['assumptions']
 
 # Printing some coyoneda terms requires the raw printer fallback.
 for path in (hartogs, yoneda):
