@@ -53,6 +53,8 @@ def read_page(path):
 # Preserve sentence boundaries, even when highlighting and linking Unicode.
 page = read_page(hartogs_html)
 assert [tag.get_text() for tag in page.select('.alectryon-input')] == [s['contents'] for s in sentences]
+visible = page.select('.alectryon-input, .alectryon-txt, .alectryon-wsp')
+assert ''.join(tag.get_text() for tag in visible).encode() == source.read_bytes()
 # An anonymous instance binder and its class reference share a byte offset.
 for target, name in [(hartogs_html, 'power_inj'), (overture, 'PropResizing')]:
     href = f'{target.name}#{name}'
@@ -62,6 +64,8 @@ for target, name in [(hartogs_html, 'power_inj'), (overture, 'PropResizing')]:
 
 # The open section Abel is not a module prefix in proof-state links.
 page = read_page(abel)
+assert page.select_one('.hott-doc [role="heading"][aria-level="1"]').get_text().strip() == 'Abelianization'
+assert page.select_one('.hott-doc [aria-level="2"]').get_text().strip() == 'Definition of abelianization.'
 sentence = page.find(id='Abel_ind').find_parent(class_='alectryon-sentence')
 for cls, name in [('hyp-type', 'abel_in_comm'), ('goal-conclusion', 'Abel')]:
     href = f'{abel.name}#{name}'

@@ -12,7 +12,8 @@ import re
 import sys
 
 sys.path.insert(0, str(Path(__file__).parent.parent / 'alectryon'))
-from alectryon import cli, core, html, pygments, transforms
+from alectryon import cli, core, html, literate, pygments, transforms
+from dominate import tags
 
 
 # Match Rocqdoc's sanitize_name so the copied index and our links agree.
@@ -181,6 +182,36 @@ class LinkedHtml(html.HtmlGenerator):
     def __init__(self, module, links):
         super().__init__(pygments.make_highlighter('html', 'coq'), module)
         self.links = links
+        self.heading = 0
+
+    def gen_fragment(self, fr):
+        # Partition only gaps between fcc sentences. In particular, (** ... *)
+        # in a string, command, or nested comment isn't a new documentation block.
+        if not isinstance(fr, core.Text) or '(**' not in fr.contents:
+            return super().gen_fragment(fr)
+        for part in literate.partition_literate(literate.COQ, fr.contents, transforms.COQDOC_OPEN):
+            text = str(part.v)
+            if isinstance(part, literate.Comment) and not transforms.CoqdocFragment(text).special:
+                self.documentation(text)
+            elif text:
+                super().gen_fragment(core.Text(text))
+
+    def documentation(self, text):
+        # Retain markers, spaces and newlines for source selection. Only the
+        # first line of a multi-paragraph heading comment is its title.
+        body = text[3:-2]
+        heading = re.match(r'\s+(\*{1,4})[ \t]+([^\n]+)', body)
+        with tags.span(cls='alectryon-txt hott-doc'):
+            tags.span('(**', cls='hott-marker')
+            if heading:
+                self.heading += 1
+                tags.span(body[:heading.start(2)], cls='hott-marker')
+                tags.span(heading[2], role='heading', aria_level=len(heading[1]),
+                          id=f'doc-heading-{self.heading}')
+                body = body[heading.end():]
+            if body:
+                tags.span(body)
+            tags.span('*)', cls='hott-marker')
 
     def highlight_enriched(self, code):
         highlighted = super().highlight_enriched(code)
@@ -242,6 +273,11 @@ def render(deps, document, output):
 .alectryon-io a { color: inherit; text-decoration: none; }
 .alectryon-io a:hover, .alectryon-io a:focus { text-decoration: underline; }
 .alectryon-input :target { background: #ffe599; scroll-margin-top: 4em; }
+.hott-doc { font-family: system-ui, sans-serif; white-space: pre-wrap; }
+.hott-doc .hott-marker { opacity: .6; }
+.hott-doc [role=heading] { font-weight: bold; scroll-margin-top: 4em; }
+.hott-doc [aria-level="1"] { font-size: 1.4em; }
+.hott-doc [aria-level="2"] { font-size: 1.2em; }
 </style>''')
     page = cli.dump_html_standalone(
         snippets, document.name, 'centered', html_minification=False,

@@ -70,6 +70,12 @@ notation not printed as a global reference and raw-printer fallbacks are not
 linked. Source commands keep their original boundaries; literate transforms
 that move or strip text are not applied.
 
+Between commands, the renderer uses Alectryon's literate lexer to distinguish
+`(** … *)` documentation from ordinary comments. It styles prose and marks
+the first line of starred headings with `role="heading"`, an `aria-level`
+and a page-local `doc-heading-N` ID. The original delimiters and whitespace
+remain selectable. This does not interpret Rocqdoc markup or inline HTML.
+
 ## Generated Files
 
 For each `.v` file, the rules produce:
