@@ -8,7 +8,7 @@ from pathlib import Path
 from bs4 import BeautifulSoup
 
 (source, hartogs, deps, yoneda, overture, hartogs_html, abel, terms,
- integers, group, equiv, pos, modes) = map(Path, sys.argv[1:])
+ integers, group, equiv, pos, modes, syllepsis) = map(Path, sys.argv[1:])
 fragments, = json.loads(hartogs.read_bytes())
 
 # Initialization feedback must not duplicate the first command.
@@ -156,6 +156,17 @@ sections = [c for c in page.select('.alectryon-input') if c.get_text() == 'Secti
 assert len(sections) == 2 and sections[0].find(id='GroupMovement')
 assert not page.find(id='GroupMovement').has_attr('data-decl')
 assert not page.select('a[href$="#GroupMovement"]')
+
+# Ltac2 recursion, calls under binders, and a quotation in a same-named Ltac.
+page = read_page(syllepsis)
+for ident in ('replace_under_prod', 'make_P', 'count_prod', 'apply_P_on', 'apply_P', 'ltac2:make_P_and_evars'):
+    assert page.find(id=ident).has_attr('data-decl'), ident
+    assert page.select_one(f'.alectryon-input a[href="{syllepsis.name}#{ident}"]'), ident
+command = page.find(id='count_prod').find_parent(class_='alectryon-input')
+assert command.select_one(f'a[href="{syllepsis.name}#count_prod"]').get_text() == 'count_prod'
+command = page.find(id='ltac:make_P_and_evars').find_parent(class_='alectryon-input')
+assert command.select_one(f'a[href="{syllepsis.name}#ltac2:make_P_and_evars"]').get_text() == 'make_P_and_evars'
+assert not any(a.get_text() == 'ty' for a in command.select('a'))
 
 # Module, section and inductive share a basename. In particular, recursive
 # references inside the inductive must not jump to the module or section.

@@ -156,10 +156,12 @@ replayed. Missing or ambiguous locations, unsupported binders, applications
 with inserted or named arguments and oversized terms are skipped. A signature selector offers implicit arguments,
 universes and notation-free printing when these change the printed type.
 
-Additional links use the parsed Ltac calls, tactic notation productions,
-scope declarations and delimiters. This does not cover every tactic
-expression, redefinition or Ltac2. A syntax preview shows the original
-declaration rather than inventing a type.
+Additional links use parsed Ltac calls, tactic notation productions,
+scope declarations and delimiters. Ltac2 value definitions, calls and
+`ltac2:(…)` quotations use Ltac2's name table and pattern binders, separate
+from Ltac. This does not cover every tactic expression, mutable value or
+redefinition. A syntax preview shows the original declaration rather than
+inventing a type.
 
 ## Command timings
 

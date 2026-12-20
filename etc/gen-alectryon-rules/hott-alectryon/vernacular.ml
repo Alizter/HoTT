@@ -3,6 +3,7 @@
 open Fleche
 open Names
 open Ltac_plugin
+open Ltac2_plugin
 open Vernacexpr
 
 let path mp =
@@ -13,6 +14,30 @@ let path mp =
 let argument witness args =
   let wit = Genarg.rawwit witness in
   Genarg.out_gen wit (List.find (fun arg -> Genarg.has_type arg wit) args)
+
+(* Global Ltac2 bodies have lost their locations. Use the checked command's
+   name table and Ltac2's own binder and variable lookup on the parsed body. *)
+let rec ltac2 reference bound (t : Tac2expr.raw_tacexpr) =
+  let open Tac2expr in
+  let visit = ltac2 reference in
+  let bind = Tac2print.ids_of_pattern in
+  match t.v with
+  | CTacRef (RelId q as r) ->
+    (match Tac2typing_env.get_variable0 (fun id -> Id.Set.mem id bound) r with
+     | ArgArg (TacConstant key) when not (Tac2env.interp_global key).gdata_mutable ->
+       reference q key
+     | _ -> ())
+  | CTacApp (f, args) -> visit bound f; List.iter (visit bound) args
+  | CTacFun (args, body) -> visit (List.fold_left bind bound args) body
+  | CTacLet (recursive, defs, body) ->
+    let inner = List.fold_left (fun ids (p, _) -> bind ids p) bound defs in
+    List.iter (fun (_, e) -> visit (if recursive then inner else bound) e) defs;
+    visit inner body
+  | CTacCse (e, cases) ->
+    visit bound e;
+    List.iter (fun (p, e) -> visit (bind bound p) e) cases
+  | CTacCnv (e, _) -> visit bound e
+  | _ -> ()
 
 let node source (node : Doc.Node.t) expr =
   let first = node.range.start.offset and last = node.range.end_.offset in
@@ -48,9 +73,18 @@ let node source (node : Doc.Node.t) expr =
     if String.contains text '%' then
       delimiters () () (CAst.make (Constrexpr.CProdN (binders, body)))
   in
+  let ltac2 = ltac2 (fun q key ->
+    let file, path = path (KerName.modpath key) in
+    exact q.loc (Libnames.string_of_qualid q) "ltac2" (`String file) path
+      (Id.to_string (KerName.label key))) in
   let rec visit (t : Tacexpr.raw_tactic_expr) =
     let open Tacexpr in
     match t.v with
+    | TacArg (TacGeneric (_, arg)) ->
+      let wit = Genarg.rawwit Ltac2_ltac1_plugin.Tac2core_ltac1.wit_ltac2in1 in
+      if Genarg.has_type arg wit then
+        let ids, body = Genarg.out_gen wit arg in
+        ltac2 (Id.Set.of_list (List.map (fun id -> id.CAst.v) ids)) body
     | TacArg (TacCall {v = q, _; _}) ->
       let key = Tacenv.locate_tactic q in
       let entry = KerName.Map.find key (Tacenv.ltac_entries ()) in
@@ -90,12 +124,27 @@ let node source (node : Doc.Node.t) expr =
    | VernacSynterp (VernacExtend ({ext_entry; _}, args)) ->
      let _, path = path (Lib.current_mp ()) in
      (match ext_entry with
+      | "VernacDeclareTactic2Definition" ->
+        (match argument G_ltac2.wit_ltac2_entry args with
+         | StrVal (false, recursive, defs) ->
+           (* In the post-command state the new names are visible. Only a
+              recursive body can refer to them; skip shadowed imports. *)
+           let bound = List.fold_left (fun ids (id, _) -> match id.CAst.v with
+             | Name id' ->
+               let name = Id.to_string id' in
+               exact id.loc name "ltac2" `Null path name;
+               if recursive then ids else Id.Set.add id' ids
+             | Anonymous -> ids) Id.Set.empty defs in
+           List.iter (fun (_, body) -> ltac2 bound body) defs
+         | _ -> ())
+      | "VernacLtac2" -> ltac2 Id.Set.empty (argument G_ltac2.wit_ltac2_expr args)
       | "VernacDeclareTacticDefinition" ->
         let declarations = argument (Genarg.wit_list G_ltac.wit_ltac_tacdef_body) args in
         List.iter (function
-          | Tacexpr.TacticDefinition (id, _) ->
+          | Tacexpr.TacticDefinition (id, body) ->
             let name = Id.to_string id.v in
-            exact id.loc name "ltac" `Null path name
+            exact id.loc name "ltac" `Null path name;
+            (match body.v with TacArg (TacGeneric _) -> visit body | _ -> ())
           | TacticRedefinition _ -> ()) declarations
       | "VernacTacticNotation" ->
         let items = argument (Genarg.wit_list G_ltac.wit_ltac_production_item) args in

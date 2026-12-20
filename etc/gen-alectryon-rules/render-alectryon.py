@@ -34,7 +34,7 @@ def page_name(module):
     return module.replace('HoTT_Contrib.', 'HoTT.Contrib.')
 
 
-SYNTAX = {'scope', 'ltac', 'tacnot', 'not', 'abbrev'}
+SYNTAX = {'scope', 'ltac', 'ltac2', 'tacnot', 'not', 'abbrev'}
 
 
 def namespace(kind):
