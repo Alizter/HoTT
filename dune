@@ -17,28 +17,36 @@
    true
    (bash ./etc/generate_coqproject.sh))))
 
-; Rule for validation: dune build @runtest
-; This will also run the tests
+; Validate the library and tests, and report changes to the assumptions.
 
 (rule
- (alias runtest)
+ (target assumptions.actual)
  (deps
   (glob_files_rec ./*.vo))
  (action
-  (run
-   rocq
-   check
-   -R
-   ./theories
-   HoTT
-   -Q
-   contrib
-   HoTT_Contrib
-   -Q
-   test
-   HoTT_Tests
-   -silent
-   %{deps})))
+  (with-stdout-to
+   %{target}
+   (run bash %{dep:test/check-assumptions.sh} %{bin:rocq} check -silent -o
+    -R ./theories HoTT -Q contrib HoTT_Contrib -Q test HoTT_Tests %{deps}))))
+
+(rule
+ (alias runtest)
+ (enabled_if (<> %{rocq:version.major}.%{rocq:version.minor} 9.2))
+ (action (diff test/assumptions.expected assumptions.actual)))
+
+; Rocq 9.2 does not report the final section about indices.
+(rule
+ (target assumptions.9.2)
+ (action
+  (with-stdout-to
+   %{target}
+   (run sed "/^\\* Inductives relying on indices not mattering:/,$d"
+    %{dep:test/assumptions.expected}))))
+
+(rule
+ (alias runtest)
+ (enabled_if (= %{rocq:version.major}.%{rocq:version.minor} 9.2))
+ (action (diff assumptions.9.2 assumptions.actual)))
 
 ; We modify the default alias to avoid test/
 

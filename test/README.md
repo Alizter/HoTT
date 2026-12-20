@@ -29,3 +29,9 @@ To run the tests, simply run
 ```
 dune test
 ```
+
+This compares the `rocq check -silent -o` report for the library and tests
+with `test/assumptions.expected`. Review any diff before updating the file.
+For intentional changes, run `dune promote test/assumptions.expected` after
+`dune test` with Rocq 9.3 or newer. Rocq 9.2 checks against a generated copy
+without the final section about indices.
