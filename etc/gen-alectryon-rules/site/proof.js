@@ -244,6 +244,7 @@ window.addEventListener('DOMContentLoaded', () => {
             applyPrinting = select.selectedIndex ? print : null;
             print(sourceBlock);
             for (const sentence of inspected) compare(sentences[sentence.alectryon_index - 1], sentence);
+            preview();
             renderPane();
         };
     }
@@ -273,7 +274,22 @@ window.addEventListener('DOMContentLoaded', () => {
         <button title="Previous statement" aria-label="Previous statement">▲</button>
         <button title="Next statement" aria-label="Next statement">▼</button>
         <a aria-live="polite"></a><small title="CI real time"></small><button title="Unpin statement" aria-label="Unpin statement">×</button></div>`;
-    root.append(pane);
+    // Showing an output inside the long source <pre> makes the browser
+    // reflow the whole module on every hover and pin. Keep a single inert
+    // preview beside it instead. Inline mode still uses the real output.
+    const hover = document.createElement('aside');
+    hover.className = 'proof-hover alectryon-io highlight';
+    hover.inert = true;
+    root.append(pane, hover);
+    let hovered;
+    function preview() {
+        hover.replaceChildren();
+        if (!hovered || pinned || !root.classList.contains('alectryon-windowed')) return;
+        inspect(hovered);
+        const copy = hovered.querySelector('.alectryon-output').cloneNode(true);
+        for (const node of copy.querySelectorAll('[id]')) node.removeAttribute('id');
+        hover.append(copy);
+    }
     const contents = pane.querySelector('.proof-state');
     const modes = pane.querySelectorAll('.proof-tools button');
     const picker = pane.querySelector('select');
@@ -414,6 +430,7 @@ window.addEventListener('DOMContentLoaded', () => {
         if (current === pinned && !saved) return;
         pinned = current;
         pane.hidden = !current;
+        preview();
         if (!current) {
             document.dispatchEvent(new Event('goal-display'));
             contents.replaceChildren();
@@ -478,14 +495,18 @@ window.addEventListener('DOMContentLoaded', () => {
             fold(start.sentence, sentence, 'section ' + start.name);
         }
         if (/^Proof(?:\s|\.)/.test(command)) proof = sentence;
-        if (sentence.querySelector('.alectryon-output noscript, .alectryon-goals')) {
-            if (proof && sentence !== proof) pending.add(sentence);
-            function preview() {
-                if (pinned || !root.classList.contains('alectryon-windowed')) return;
-                inspect(sentence);
-                sentence.removeEventListener('mouseenter', preview);
-            }
-            sentence.addEventListener('mouseenter', preview);
+        if (sentence.querySelector('.alectryon-output')) {
+            if (proof && sentence !== proof && sentence.querySelector('noscript, .alectryon-goals')) pending.add(sentence);
+            sentence.addEventListener('pointerenter', event => {
+                if (event.pointerType === 'touch') return;
+                hovered = sentence;
+                preview();
+            });
+            sentence.addEventListener('pointerleave', () => {
+                if (hovered !== sentence) return;
+                hovered = null;
+                hover.replaceChildren();
+            });
             sentence.addEventListener('change', () => inspect(sentence), {once: true});
         }
         if (proof && /^(Qed|Defined|Admitted|Abort|Save)\b/.test(command)) {

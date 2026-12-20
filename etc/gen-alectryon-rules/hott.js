@@ -29,12 +29,6 @@ window.addEventListener('DOMContentLoaded', () => {
         if ((event.ctrlKey || event.metaKey) && event.target.closest('a[href]'))
             event.stopPropagation();
     }, true);
-    // Some browsers report any-hover: none even with a working mouse.
-    // Use actual pointer input without turning a touch tap into sticky hover.
-    const root = document.querySelector('.alectryon-root');
-    root.addEventListener('pointerover', event => {
-        root.classList.toggle('hott-mouse', event.pointerType === 'mouse');
-    });
 
     // Pin a single goal in the side panel without moving the source.
     document.addEventListener('change', event => {

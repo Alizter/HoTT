@@ -51,10 +51,10 @@ window.addEventListener('DOMContentLoaded', () => {
     function highlight(target) {
         // Compare resolved destinations, not tokens with the same spelling.
         if (!occurrences.size) indexLinks(document.querySelector('pre.alectryon-io'));
-        // The pinned copy changes when stepping through a proof.
+        // The pinned and hover copies change independently of the source.
         const url = target.href || new URL('#' + target.id, location.href).href;
         highlighted = [...(occurrences.get(url) || [])];
-        for (const a of document.querySelectorAll('.proof-state a[href]'))
+        for (const a of document.querySelectorAll('.proof-state a[href], .proof-hover a[href]'))
             if (a.href === url) highlighted.push(a);
         for (const a of highlighted) a.classList.add('same-reference');
     }

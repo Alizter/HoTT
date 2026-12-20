@@ -16,17 +16,25 @@
         border-width: 0 0 0 1px;
         border-color: #ccd4df;
     }
-    .alectryon-standalone .alectryon-windowed .alectryon-sentence:is(:hover, .alectryon-target) .alectryon-output {
+    .proof-hover { display: none; }
+    .alectryon-windowed .proof-hover:not(:empty) { display: contents; }
+    .alectryon-windowed .proof-hover .alectryon-output {
+        display: block;
+        position: fixed;
         inset: 0 calc(100% - var(--reading-width, 44%)) 0 0;
+        padding: .5em;
+        overflow: hidden;
+        background: Canvas;
+        color: CanvasText;
     }
     /* Changing font weight when stepping reflows the entire source block. */
     .alectryon-windowed .alectryon-io .alectryon-sentence.alectryon-target .alectryon-input {
         font-weight: inherit !important;
         background: rgb(60 130 210 / 12%);
     }
-    /* A pinned statement uses its own pane; keep the original output for inline and hover. */
-    .alectryon-standalone .alectryon-windowed .alectryon-sentence.alectryon-target .alectryon-output {
-        display: none;
+    /* Both the hover preview and the pinned pane live outside the source. */
+    .alectryon-windowed .alectryon-sentence .alectryon-output {
+        display: none !important;
     }
 }
 
@@ -39,16 +47,6 @@
    immediately after clicking to close the same goal. */
 .alectryon-centered .alectryon-io .alectryon-sentence:not(.alectryon-target):hover > .alectryon-toggle:not(:checked) ~ .alectryon-output {
     display: none;
-}
-
-/* Hover must not cover the pinned statement as the source scrolls. */
-.alectryon-windowed:has(.alectryon-target) .alectryon-sentence:not(.alectryon-target):hover .alectryon-output:not(:hover) {
-    display: none;
-}
-
-.hott-mouse .alectryon-sentence:where(:not(.alectryon-target)):hover .alectryon-output:not(:hover) {
-    display: block;
-    z-index: 2;
 }
 
 .hott-doc { font-family: system-ui, sans-serif; white-space: pre-wrap; }
@@ -88,6 +86,6 @@
 }
 
 /* Keep the hover layout when pinning one or all proof states. */
-.alectryon-io .alectryon-sentence .alectryon-output .alectryon-goals .alectryon-goal .goal-hyps {
+.alectryon-io .alectryon-output .alectryon-goals .alectryon-goal .goal-hyps {
     flex-flow: column nowrap;
 }
