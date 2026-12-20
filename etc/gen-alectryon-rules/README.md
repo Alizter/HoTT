@@ -116,13 +116,27 @@ a reference to read its discharged type and any adjacent documentation. This is 
 separate preview, not the proof state. Ambiguous or unknown names have no
 preview. Source and index links work without JavaScript.
 
-The Dependencies link opens a neighbourhood of direct imports and reverse
-imports from `rocq dep`. The same viewer opens a declaration's dependencies
-from its preview. It uses the union of direct type and body edges, limited
-to declarations with known anchors, omitting self-edges. The graph is distinct
-from both the assumptions query and source-level references. The declaration graph
-is loaded only when selected. Follow a neighbour to refocus, use browser
-Back to return and select the middle node to open the source.
+**Dependencies** opens the full-window explorer (`index.html#graph`).
+Module arrows show direct imports from `rocq dep`. Enter from a declaration
+preview or search with Ctrl/Cmd+K to explore kernel dependencies instead.
+The declaration graph loads only on demand. It omits self-edges and names
+without source anchors. Type and Body include shared edges once, even when
+both are checked. These are not assumptions or source-level references:
+for example, `ap_homotopic` uses `inverse` only in its type, `concat_Ap`
+only in its body and `paths` in both. A notation without kernel data has
+a source link rather than an invented neighbourhood.
+
+Arrows point from users (left) to dependencies (right). Click a name to
+inspect its type, documentation, source link and visible connections.
+Double-click, press Shift+Enter or choose **Focus here** to change the URL
+(`index.html#graph=` followed by the encoded page and optional anchor).
+Back and Forward retrace focuses, not local display changes. Drag the
+background or scroll to pan. Expand either side with the counts on a node.
+Shared nodes appear once and remain until no open branch reaches them.
+The inspector pages eight neighbours at a time, with **Show all** for up
+to 40 matches and a 120-node limit on the drawing. Filter a large branch
+by part of a module or declaration name. The path finder respects Type
+and Body but searches beyond collapsed, filtered or paged branches.
 
 The module toolbar offers signature browsing, a persistent module tree,
 Ctrl/Cmd+K fuzzy search and GitHub links (CI repository and revision;

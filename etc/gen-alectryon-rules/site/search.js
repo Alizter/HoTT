@@ -34,7 +34,7 @@ function setupSearch(lookup, modules, open) {
         matches.sort((a, b) => a.rank - b.rank || a.label.length - b.label.length);
         for (const {href, label} of matches.slice(0, 50)) {
             const a = document.createElement('a');
-            a.href = href;
+            a.href = lookup.closest('#graph') ? '#graph=' + encodeURIComponent(href) : href;
             a.textContent = label;
             const info = document.createElement('small');
             info.textContent = href.includes('#') ? href.split('.html')[0] : 'Module';
@@ -57,7 +57,10 @@ function setupSearch(lookup, modules, open) {
         document.head.append(script);
     }, {once: true});
     search.oninput = filter;
-    search.onkeydown = e => { if (e.key === 'Enter') results.querySelector('a')?.click(); };
+    search.onkeydown = e => {
+        if (e.key === 'Enter') results.querySelector('a')?.click();
+        if (e.key === 'Escape') search.blur();
+    };
     document.addEventListener('keydown', e => {
         if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
             e.preventDefault();
@@ -78,7 +81,13 @@ if (document.getElementById('lookup')) {
     function loadGraph() {
         if (location.hash !== '#graph' && !location.hash.startsWith('#graph=')) return;
         window.removeEventListener('hashchange', loadGraph);
-        for (const src of ['modules.js', 'graph.js']) {
+        const style = document.createElement('link');
+        style.id = 'graph-style';
+        style.rel = 'stylesheet';
+        style.onerror = () => { document.getElementById('explore').textContent = 'Graph unavailable'; };
+        style.href = 'graph.css';
+        document.head.append(style);
+        for (const src of ['modules.js', 'graph-layout.js', 'graph.js']) {
             const script = document.createElement('script');
             script.async = false; // Fetch together, execute in order.
             script.src = src;

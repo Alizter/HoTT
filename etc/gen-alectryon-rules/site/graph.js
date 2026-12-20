@@ -1,16 +1,19 @@
-// Both graphs use page-relative URLs as identities. A selection is a normal
-// fragment URL, so Back and Forward retrace the exploration.
-const graph = document.getElementById('graph');
-const canvas = document.getElementById('canvas');
-const diagram = document.getElementById('diagram');
-const picker = document.getElementById('picker');
-const core = document.getElementById('core');
-const current = document.getElementById('current');
-const trace = document.getElementById('trace');
-const destination = document.getElementById('destination');
-const route = document.getElementById('route');
+// Page-relative URLs identify nodes. Only a change of focus navigates;
+// inspection, filtering and expansion are local to this neighbourhood.
+const byId = id => document.getElementById(id);
+const graph = byId('graph');
+const workspace = byId('workspace');
+const canvas = byId('canvas');
+const diagram = byId('diagram');
+const picker = byId('picker');
+const core = byId('core');
+const trace = byId('trace');
+const destination = byId('destination');
+const route = byId('route');
+const inspector = byId('inspector');
+const zoom = byId('zoom');
 const homeModule = 'HoTT.Basics.PathGroupoids.html';
-let moduleNodes, declarationNodes, nodes;
+let moduleNodes, declarationNodes, nodes, root, selected, scene;
 
 function reverseEdges(nodes) {
     for (const [url, node] of nodes) {
@@ -22,7 +25,7 @@ function loadModules() {
     // Match CORE_VFILES in Makefile.coq.local-late.
     const included = name => !core.checked || !/^HoTT\.(Categories|Contrib)(\.|$)/.test(name);
     moduleNodes = new Map();
-    picker.replaceChildren(new Option('Switch to the imports of a module…', ''));
+    picker.replaceChildren(new Option('Module imports…', ''));
     picker.firstChild.disabled = true;
     for (const name of Object.keys(imports).filter(included)) {
         const deps = new Map(imports[name].filter(included).map(dep => [dep + '.html', 0]));
@@ -41,31 +44,45 @@ function loadDeclarations(rows) {
         qualified: url.split('.html')[0] + '.' + name
     }]));
     reverseEdges(declarationNodes);
-    if (canvas.hidden) navigate();
+    if (workspace.hidden) navigate();
 }
 
 function graphLink(url) {
     return '#graph=' + encodeURIComponent(url);
 }
 
-const metric = document.getElementById('metric');
-const metricStatus = document.getElementById('metric-status');
+function element(tag, text) {
+    const el = document.createElement(tag);
+    if (text != null) el.textContent = text;
+    return el;
+}
+
+function link(text, href) {
+    const a = element('a', text);
+    a.href = href;
+    return a;
+}
+
+const metric = byId('metric');
+const metricStatus = byId('metric-status');
 let totals, request;
-function colour(a, node) {
+function colour(card, node) {
+    const caption = card.querySelector(':scope > div small');
     if (!metric.checked) {
-        delete a.dataset.metric;
+        caption.textContent = card.dataset.kind;
+        delete card.dataset.metric;
         return;
     }
     // Time is the sum of Rocq command durations, not the job's wall time.
     const [digest, seconds] = totals?.[node.name] || [];
     const value = node.kind ? node.count : digest === digests[node.name] ? seconds : null;
     if (value == null) {
-        a.dataset.metric = 'Unavailable';
-        a.style.removeProperty('--intensity');
+        caption.textContent = card.dataset.metric = 'Unavailable';
+        card.style.removeProperty('--intensity');
         return;
     }
-    a.dataset.metric = node.kind ? `${value} assumptions` : `${value.toFixed(3)} s`;
-    a.style.setProperty('--intensity', Math.min(1, Math.log2(1 + value) / 4));
+    caption.textContent = card.dataset.metric = node.kind ? `${value} assumptions` : `${value.toFixed(3)} s`;
+    card.style.setProperty('--intensity', Math.min(1, Math.log2(1 + value) / 4));
 }
 
 async function updateColours() {
@@ -76,75 +93,291 @@ async function updateColours() {
     }
     metricStatus.textContent = metric.checked && nodes === moduleNodes && !Object.keys(totals || {}).length
         ? 'No timed build available' : '';
-    if (!canvas.hidden) {
-        for (const a of diagram.querySelectorAll('a[data-node]')) colour(a, nodes.get(a.dataset.node));
+    if (!workspace.hidden) {
+        for (const [url, card] of scene.cards) colour(card.el, nodes.get(url));
     }
 }
 metric.onchange = updateColours;
 
-function label(a, url) {
-    const node = nodes.get(url);
-    a.href = a === current ? url : graphLink(url);
-    a.textContent = node.name + (a === current ? ' ↗' : '');
-    a.title = node.qualified || node.name;
-    a.dataset.kind = node.kind || '';
-    a.dataset.node = url;
-    colour(a, node);
-    a.classList.toggle('on-path', selectedPath.has(a.hash));
+const typeEdges = byId('type-edges'), bodyEdges = byId('body-edges');
+const provenance = ['Import', 'Type', 'Body', 'Both'];
+function included(flags) {
+    return !flags || (flags & 1 && typeEdges.checked) || (flags & 2 && bodyEdges.checked);
 }
 
-// Never render an entire high-fanout neighbourhood (e.g. users of paths).
-// Each branch owns its page and creates its children only on expansion.
-function branch(list, urls, direction, start = 0) {
-    const size = 8;
-    list.replaceChildren();
-    if (urls.length > size) {
-        const pager = document.createElement('div');
-        const previous = document.createElement('button');
-        const next = document.createElement('button');
-        previous.textContent = 'Previous';
-        next.textContent = 'Next';
-        previous.disabled = !start;
-        next.disabled = start + size >= urls.length;
-        const page = document.createElement('input');
-        page.type = 'number';
-        page.ariaLabel = 'Page';
-        page.min = 1;
-        page.max = Math.ceil(urls.length / size);
-        page.value = start / size + 1;
-        page.onchange = () => {
-            if (page.value && page.checkValidity()) branch(list, urls, direction, (page.value - 1) * size);
-        };
-        previous.onclick = () => branch(list, urls, direction, start - size);
-        next.onclick = () => branch(list, urls, direction, start + size);
-        pager.append(previous, page, ` of ${page.max} `, next);
-        list.append(pager);
-    }
-    for (const url of urls.slice(start, start + size)) {
-        const row = document.createElement('div');
-        const a = document.createElement('a');
-        label(a, url);
-        row.append(a);
-        const children = [...nodes.get(url)[direction].keys()];
-        if (children.length) {
-            const toggle = document.createElement('button');
-            const subtree = document.createElement('div');
-            subtree.className = 'branch';
-            toggle.title = `${direction === 'users' ? 'Users' : 'Dependencies'} of ${a.title}`;
-            toggle.textContent = '+' + children.length;
-            toggle.ariaExpanded = 'false';
-            toggle.onclick = () => {
-                const open = !subtree.childElementCount;
-                if (open) branch(subtree, children, direction);
-                else subtree.replaceChildren();
-                toggle.ariaExpanded = String(open);
-                toggle.textContent = (open ? '−' : '+') + children.length;
-                row.scrollIntoView({block: 'nearest', inline: 'nearest'});
-            };
-            row.append(toggle, subtree);
+// Store only open pages. A page filter is local; the provenance mask is
+// global and also applies to shortest paths and reverse edges.
+const pages = new Map();
+const pageSize = 8;
+function pageKey(url, side) { return side + ':' + url; }
+function sideName(side) {
+    if (nodes === moduleNodes) return side === 'users' ? 'Imported by' : 'Imports';
+    return side === 'users' ? 'Used by' : 'Uses';
+}
+function filtered(url, side, query = '') {
+    const q = query.toLowerCase().trim();
+    return [...nodes.get(url)[side]].filter(([other, flags]) => {
+        const node = nodes.get(other);
+        return included(flags) && (!q || (node.qualified || node.name).toLowerCase().includes(q));
+    });
+}
+function children(url, side) {
+    const page = pages.get(pageKey(url, side));
+    if (!page) return [];
+    return filtered(url, side, page.query).slice(page.start, page.start + page.size);
+}
+function openPage(url, side, query = '') {
+    const page = {start: 0, size: pageSize, query};
+    pages.set(pageKey(url, side), page);
+    return page;
+}
+function toggle(url, side) {
+    if (!pages.delete(pageKey(url, side))) openPage(url, side);
+    draw();
+    showNeighbours();
+}
+
+function makeCard(url) {
+    const node = nodes.get(url);
+    const card = element('div');
+    card.className = 'card';
+    card.dataset.node = url;
+    card.dataset.kind = node.kind || 'module';
+    if (url === root) card.id = 'current';
+    const name = element('button');
+    name.className = 'name';
+    name.title = node.qualified || node.name;
+    name.ariaLabel = 'Inspect ' + name.title;
+    const parts = url.split('.html')[0].split('.');
+    const label = node.kind ? node.name : parts.pop();
+    name.append(element('strong', label), element('small', parts.join('.')));
+    name.onclick = () => inspect(url);
+    name.onkeydown = event => {
+        if (event.key === 'Enter' && event.shiftKey) {
+            event.preventDefault();
+            location.hash = graphLink(url);
         }
-        list.append(row);
+    };
+    name.ondblclick = () => { location.hash = graphLink(url); };
+    const counts = element('div');
+    for (const side of ['users', 'deps']) {
+        const count = filtered(url, side).length;
+        const open = pages.has(pageKey(url, side));
+        const button = element('button', `${open && count ? '−' : '+'} ${count}`);
+        button.title = `${sideName(side)}: ${count} · ${name.title}`;
+        button.ariaLabel = button.title;
+        button.ariaExpanded = String(open && !!count);
+        button.disabled = !count;
+        button.dataset.side = side;
+        button.onclick = () => {
+            toggle(url, side);
+            scene.cards.get(url).el.querySelector(`[data-side=${side}]`).focus({preventScroll: true});
+        };
+        if (side === 'deps') counts.append(element('small'));
+        counts.append(button);
     }
+    card.append(name, counts);
+    colour(card, node);
+    return card;
+}
+
+function drawEdges(width, height) {
+    const svg = tag => document.createElementNS('http://www.w3.org/2000/svg', tag);
+    const wires = svg('svg');
+    wires.setAttribute('viewBox', `${-width} ${-height} ${2 * width} ${2 * height}`);
+    wires.setAttribute('aria-hidden', 'true');
+    for (const kind of provenance) {
+        const marker = svg('marker');
+        marker.id = 'arrow-' + kind;
+        marker.dataset.edge = kind;
+        marker.setAttribute('orient', 'auto');
+        marker.setAttribute('markerWidth', 6);
+        marker.setAttribute('markerHeight', 6);
+        marker.setAttribute('refX', 6);
+        marker.setAttribute('refY', 3);
+        const tip = svg('path');
+        tip.setAttribute('d', 'M0 0 L6 3 L0 6 Z');
+        marker.append(tip);
+        wires.append(marker);
+    }
+    for (const edge of scene.edges) {
+        const {from, to, flags} = edge;
+        const path = edge.el = svg('path');
+        path.dataset.edge = provenance[flags];
+        path.setAttribute('marker-end', `url(#arrow-${provenance[flags]})`);
+        path.setAttribute('d', connector(scene.cards.get(from), scene.cards.get(to), scene.height, edge.reciprocal));
+        const title = svg('title');
+        title.textContent = `${nodes.get(from).name} → ${nodes.get(to).name} · ${provenance[flags]}`;
+        path.append(title);
+        wires.append(path);
+    }
+    return wires;
+}
+
+const selectedPath = new Set();
+function highlight() {
+    for (const [url, card] of scene.cards) {
+        card.el.classList.toggle('selected', url === selected);
+        card.el.classList.toggle('on-path', selectedPath.has(url));
+    }
+    const connections = byId('connections');
+    connections.replaceChildren(element('summary', 'Visible connections'));
+    for (const {from, to, el, flags} of scene.edges) {
+        const connected = from === selected || to === selected;
+        el.classList.toggle('connected', connected);
+        if (!connected) continue;
+        el.parentNode.append(el);
+        const row = element('div');
+        row.append(link(nodes.get(from).name, graphLink(from)), ' → ',
+            link(nodes.get(to).name, graphLink(to)), ` · ${provenance[flags]}`);
+        connections.append(row);
+    }
+    connections.hidden = connections.childElementCount === 1;
+}
+
+function centre() {
+    canvas.scrollLeft = (diagram.scrollWidth - canvas.clientWidth) / 2;
+    canvas.scrollTop = (diagram.scrollHeight - canvas.clientHeight) / 2;
+}
+
+function draw(reset = false) {
+    // Symmetric room to pan around the origin. Preserve the focus's screen
+    // position when adding/removing columns or changing the active page.
+    const dx = canvas.scrollLeft - diagram.offsetWidth / 2;
+    const dy = canvas.scrollTop - diagram.offsetHeight / 2;
+    scene = neighbourhood(root, children);
+    if (!scene.cards.has(selected)) inspect(root, false);
+    const width = scene.width + columnStep, height = scene.height + rowStep;
+    const em = n => n / 16 + 'em';
+    diagram.style.fontSize = zoom.value + '%';
+    diagram.style.width = `calc(100% + ${em(2 * width)})`;
+    diagram.style.height = `calc(100% + max(50vh, ${em(2 * height)}))`;
+    const layer = element('div');
+    layer.style.width = em(2 * width);
+    layer.style.height = em(2 * height);
+    layer.append(drawEdges(width, height));
+    for (const [url, card] of scene.cards) {
+        const el = card.el = makeCard(url);
+        el.style.left = em(width + card.x - cardWidth / 2);
+        el.style.top = em(height + card.y - cardHeight / 2);
+        el.style.width = em(cardWidth);
+        el.style.height = em(cardHeight);
+        layer.append(el);
+    }
+    diagram.replaceChildren(layer);
+    highlight();
+    byId('summary').textContent = scene.limited ? '120-node limit · collapse a branch or refocus' :
+        `${nodes.get(root).name} · ${scene.cards.size} nodes · ${scene.edges.length} arrows`;
+    if (reset) centre();
+    else canvas.scrollTo(diagram.offsetWidth / 2 + dx, diagram.offsetHeight / 2 + dy);
+}
+
+// Only the inspected node gets paging and search controls. Never create a
+// DOM list of all the users of a foundational declaration such as paths.
+function showNeighbours() {
+    const container = byId('neighbours');
+    container.replaceChildren();
+    const url = selected;
+    for (const side of ['users', 'deps']) {
+        const total = nodes.get(url)[side].size;
+        const active = filtered(url, side);
+        const title = sideName(side);
+        const section = element('section');
+        const heading = element('strong', `${title} · ${active.length}`);
+        if (active.length !== total) heading.append(` of ${total}`);
+        section.append(heading);
+        container.append(section);
+        if (!active.length) continue;
+        if (nodes === declarationNodes) {
+            const modules = new Set(active.map(([u]) => u.split('.html')[0]));
+            section.append(` in ${modules.size} module${modules.size === 1 ? '' : 's'}`);
+        }
+        const key = pageKey(url, side);
+        let page = pages.get(key);
+        const search = element('input');
+        search.type = 'search';
+        search.placeholder = 'Filter by module or name';
+        search.ariaLabel = `${title}: filter by module or name`;
+        search.value = page?.query || '';
+        const label = element('div');
+        const jump = element('input');
+        jump.type = 'number';
+        jump.min = 1;
+        jump.ariaLabel = `${title}: page`;
+        const controls = element('div');
+        const expand = element('button');
+        expand.onclick = () => toggle(url, side);
+        const previous = element('button', 'Previous');
+        const next = element('button', 'Next');
+        const all = element('button', 'Show all');
+        controls.append(expand, previous, jump, next, all);
+        if (active.length > pageSize || search.value) section.append(search);
+        section.append(label, controls);
+        function update() {
+            const matches = filtered(url, side, search.value);
+            const n = matches.length;
+            const start = page?.start || 0;
+            const end = Math.min(start + (page?.size || 0), n);
+            const range = page && n ? `${start + 1}–${end} of ${n}` : page ? 'No matches' : 'Collapsed';
+            label.textContent = range + (search.value ? ' · filtered' : '');
+            previous.hidden = next.hidden = jump.hidden = !page || n <= page.size;
+            if (!jump.hidden) {
+                jump.max = Math.ceil(n / page.size);
+                jump.value = start / page.size + 1;
+                jump.title = `Page ${jump.value} of ${jump.max}`;
+            }
+            previous.disabled = !start;
+            next.disabled = end === n;
+            all.hidden = n > 40 || n <= (page?.size || pageSize);
+            expand.textContent = page ? 'Collapse' : 'Expand';
+        }
+        search.oninput = () => { page = openPage(url, side, search.value); update(); draw(); };
+        jump.onchange = () => {
+            if (jump.value && jump.checkValidity()) page.start = (jump.value - 1) * page.size;
+            update();
+            draw();
+        };
+        previous.onclick = () => { page.start -= page.size; update(); draw(); };
+        next.onclick = () => { page.start += page.size; update(); draw(); };
+        all.onclick = () => { page = openPage(url, side, search.value); page.size = 40; update(); draw(); };
+        update();
+    }
+}
+
+const inspectorToggle = byId('inspect-toggle');
+function showInspector(open) {
+    inspector.hidden = !open;
+    inspectorToggle.ariaExpanded = String(open);
+}
+inspectorToggle.onclick = () => showInspector(inspector.hidden);
+
+async function inspect(url, open = true) {
+    selected = url;
+    if (open && inspector.hidden) {
+        const {clientWidth, clientHeight} = canvas;
+        showInspector(true);
+        canvas.scrollBy((canvas.clientWidth - clientWidth) / 2, (canvas.clientHeight - clientHeight) / 2);
+    }
+    const node = nodes.get(url);
+    const [page, anchor] = url.split('#');
+    const panel = byId('selection');
+    const preview = element('div');
+    panel.replaceChildren(element('small', url === root ? 'FOCUS' : 'INSPECTING'), element('h2', node.name));
+    if (anchor) panel.append(link(page.slice(0, -5), graphLink(page)), element('div', node.kind));
+    if (url !== root) panel.append(link('Focus here', graphLink(url)), ' · ');
+    panel.append(link('Open source ↗', url), preview);
+    showNeighbours();
+    inspector.scrollTop = 0;
+    followSource();
+    if (open) highlight();
+    if (!anchor || location.protocol === 'file:') return;
+    // Use the same catalog as reader hover previews. Each selection owns its
+    // preview container, so a late fetch cannot overwrite a newer selection.
+    const path = page.replace(/\.html$/, '.previews.json');
+    const data = await fetch(path).then(r => r.ok ? r.json() : null).catch(() => null);
+    const entry = data?.[anchor];
+    if (entry?.signature) preview.append(element('pre', entry.signature));
+    if (entry?.doc) preview.append(element('p', entry.doc));
 }
 
 // Breadth first, recording one predecessor per visited node (including in
@@ -158,26 +391,18 @@ function shortestPath(from, to) {
             for (let u = to; u; u = parent.get(u)) path.push(u);
             return path.reverse();
         }
-        for (const dep of nodes.get(url).deps.keys()) {
-            if (parent.has(dep)) continue;
+        for (const [dep, flags] of nodes.get(url).deps) {
+            if (!included(flags) || parent.has(dep)) continue;
             parent.set(dep, url);
             queue.push(dep);
         }
     }
 }
 
-// Keep the full chain visible even if some branches are collapsed or paged.
-const selectedPath = new Set();
-function highlight(path = []) {
-    selectedPath.clear();
-    for (const url of path) selectedPath.add(graphLink(url));
-    for (const a of diagram.querySelectorAll('a'))
-        a.classList.toggle('on-path', selectedPath.has(a.hash));
-}
-
 destination.oninput = () => {
+    selectedPath.clear();
     highlight();
-    const targets = document.getElementById('targets');
+    const targets = byId('targets');
     const query = destination.value.trim().toLowerCase();
     targets.replaceChildren();
     route.replaceChildren();
@@ -196,44 +421,36 @@ trace.onsubmit = event => {
         route.textContent = matches.length ? 'Choose a fully qualified name.' : 'Unknown declaration.';
         return;
     }
-    const from = current.getAttribute('href');
     const to = matches[0][0];
-    const path = shortestPath(from, to) || shortestPath(to, from);
-    highlight(path);
-    route.textContent = path ? 'Shortest path: ' : 'No directed path in the available declarations.';
+    const path = shortestPath(root, to) || shortestPath(to, root);
+    selectedPath.clear();
+    route.textContent = path ? 'Shortest path: ' : 'No directed path with these dependency filters.';
     for (const url of path || []) {
-        const a = document.createElement('a');
-        label(a, url);
+        selectedPath.add(url);
         if (url !== path[0]) route.append(' → ');
-        route.append(a);
+        route.append(link(nodes.get(url).name, graphLink(url)));
     }
+    highlight();
 };
-
-function centre() {
-    canvas.scrollLeft = current.offsetLeft + (current.offsetWidth - canvas.clientWidth) / 2;
-    canvas.scrollTop = current.offsetTop + (current.offsetHeight - canvas.clientHeight) / 2;
-}
 
 // Optional same-origin source reader. Keep the top-level fragment as the
 // single history entry and leave modified clicks and proof controls alone.
-const sync = document.getElementById('sync');
-const sourceView = document.getElementById('source-view');
+const sync = byId('sync');
+const sourceView = byId('source-view');
 sync.parentElement.hidden = location.protocol === 'file:';
 function followSource() {
-    sourceView.hidden = !sync.checked || canvas.hidden;
-    if (!sourceView.hidden) {
-        sourceView.contentWindow.location.replace(current.href);
-        canvas.scrollIntoView();
-    }
+    sourceView.hidden = !sync.checked || workspace.hidden;
+    if (!sourceView.hidden) sourceView.contentWindow.location.replace(selected);
 }
 function requestDeclarations() {
-    if (document.getElementById('declarations')) return;
-    const script = document.createElement('script');
+    if (byId('declarations')) return;
+    const script = element('script');
     script.id = 'declarations';
     script.src = 'declarations.js';
     script.onerror = () => {
         script.remove();
-        document.getElementById('graph-status').textContent = 'Declaration graph unavailable.';
+        if (workspace.hidden) byId('graph-status').firstChild.textContent = 'Declaration graph unavailable. ';
+        else byId('graph-status').textContent = 'Declaration links open in the source viewer only.';
     };
     document.head.append(script);
 }
@@ -264,19 +481,30 @@ sourceView.onload = () => {
 
 function navigate() {
     const deepLink = location.hash.startsWith('#graph=');
-    if (!deepLink && location.hash !== '#graph') return;
-    graph.hidden = false;
-    graph.scrollIntoView();
-    let url = picker.value || homeModule;
+    graph.hidden = !deepLink && location.hash !== '#graph';
+    byId(graph.hidden ? 'home-search' : 'graph-search').append(byId('lookup'));
+    byId('search').value = '';
+    byId('results').replaceChildren();
+    if (graph.hidden) {
+        if (location.hash === '#browse') byId('browse').scrollIntoView();
+        return;
+    }
+    let url = homeModule;
     if (deepLink) {
         try { url = decodeURIComponent(location.hash.slice(7)); }
         catch { url = ''; }
     }
     const declaration = url.includes('#');
-    const status = document.getElementById('graph-status');
-    canvas.hidden = trace.hidden = sourceView.hidden = true;
+    const status = byId('graph-status');
+    workspace.hidden = inspectorToggle.hidden = true;
+    function fallback(message) {
+        status.textContent = message + ' ';
+        const page = url.split('#')[0];
+        if (page.endsWith('.html') && Object.hasOwn(imports, page.slice(0, -5)))
+            status.append(link('Open source ↗', url));
+    }
     if (declaration && !declarationNodes) {
-        status.textContent = 'Loading declaration dependencies…';
+        fallback('Loading declaration dependencies…');
         requestDeclarations();
         return;
     }
@@ -285,43 +513,63 @@ function navigate() {
         loadModules();
     }
     nodes = declaration ? declarationNodes : moduleNodes;
-    const node = nodes.get(url);
     picker.value = declaration ? '' : url;
-    if (!node) {
-        status.textContent = 'No dependency data for this selection.';
+    if (!nodes.has(url)) {
+        fallback('No dependency data for this selection.');
         return;
     }
-    const mode = declaration ? 'declaration' : 'module';
+    status.replaceChildren();
+    const mode = declaration ? 'Kernel dependencies' : 'Module imports';
     if (metric.dataset.mode !== mode) metric.checked = false;
     metric.dataset.mode = mode;
-    trace.hidden = !declaration;
-    document.getElementById('metric-name').textContent = declaration ? 'Colour by assumptions' : 'Colour by command time';
-    metricStatus.textContent = '';
+    byId('mode').textContent = mode;
+    trace.hidden = byId('provenance').hidden = !declaration;
+    core.parentElement.hidden = declaration;
+    byId('metric-name').textContent = declaration ? 'Assumptions' : 'Command time';
     selectedPath.clear();
     trace.reset();
-    document.getElementById('targets').replaceChildren();
+    byId('targets').replaceChildren();
     route.replaceChildren();
-    canvas.hidden = false;
-    label(current, url);
-    const [left, right] = declaration ? ['Used by', 'Uses'] : ['Imported by', 'Imports'];
-    status.textContent = `${left}: ${node.users.size} · ${right}: ${node.deps.size}`;
-    branch(document.getElementById('users'), [...node.users.keys()], 'users');
-    branch(document.getElementById('dependencies'), [...node.deps.keys()], 'deps');
-    followSource();
-    centre();
+    workspace.hidden = inspectorToggle.hidden = false;
+    pages.clear();
+    root = url;
+    openPage(url, 'users');
+    openPage(url, 'deps');
+    inspect(url, false);
+    // Start with three readable columns on a laptop. On phones allow
+    // horizontal panning rather than shrinking the text to fit all three.
+    if (!scene) {
+        const scale = parseFloat(getComputedStyle(canvas).fontSize) / 16;
+        zoom.value = Math.min(100, Math.max(70, 100 * canvas.clientWidth / (880 * scale)));
+    }
+    draw(true);
+    updateColours();
+    canvas.focus({preventScroll: true});
 }
 
 loadModules();
-picker.value = homeModule;
 picker.onchange = () => { location.hash = graphLink(picker.value); };
 core.onchange = () => {
-    const url = picker.value;
     loadModules();
-    if (url && !moduleNodes.has(url)) location.hash = graphLink(homeModule);
+    if (!moduleNodes.has(root)) location.hash = graphLink(homeModule);
     else navigate();
 };
-window.addEventListener('hashchange', navigate);
-navigate();
+typeEdges.onchange = bodyEdges.onchange = () => {
+    for (const page of pages.values()) page.start = 0;
+    selectedPath.clear();
+    route.replaceChildren();
+    draw();
+    showNeighbours();
+};
+showInspector(!matchMedia('(max-width: 52rem)').matches);
+// The initial scale and centre depend on the lazy stylesheet's dimensions.
+function startExplorer() {
+    window.addEventListener('hashchange', navigate);
+    navigate();
+}
+const graphStyle = byId('graph-style');
+if (graphStyle.sheet) startExplorer();
+else graphStyle.onload = startExplorer;
 
 // Use native scrolling for wheels and touch, and allow dragging the canvas.
 let drag;
@@ -334,8 +582,5 @@ canvas.onpointermove = e => {
     if (drag) canvas.scrollTo(drag.x - e.clientX, drag.y - e.clientY);
 };
 canvas.onlostpointercapture = () => { drag = null; };
-document.getElementById('zoom').oninput = e => {
-    diagram.style.fontSize = e.target.value + '%';
-    centre();
-};
-document.getElementById('centre').onclick = centre;
+zoom.oninput = () => draw(true);
+byId('centre').onclick = centre;

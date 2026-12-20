@@ -251,13 +251,16 @@ let () =
     ; pygments_rule
     ; site_asset "library.css"
     ; site_asset "search.js"
+    ; site_asset "graph.css"
+    ; site_asset "graph-layout.js"
     ; site_asset "graph.js" ]
   in
   let umbrella =
     `Alias_stanza ("alectryon",
       ["alectryon.css"; "alectryon.js"; "pygments.css";
        "index.html"; "toc.html"; "symbols.html"; "symbols.js"; "modules.js";
-       "library.css"; "search.js"; "graph.js"; "declarations.js"; "browser.js";
+       "library.css"; "search.js"; "graph.css"; "graph-layout.js"; "graph.js";
+       "declarations.js"; "browser.js";
        "preferences.css"; "preferences.js"]
       @ List.map (fun vfile -> v_to_module vfile ^ ".html") files)
   in
