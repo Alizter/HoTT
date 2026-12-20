@@ -1,1 +1,1 @@
-{"variants":[{"Without notation":0}],"values":[["forall _ : ",["Empty","HoTT.Basics.Overture.html#Empty"],", let X0 := ",["tt","HoTT.Basics.Overture.html#tt"]," in forall _ : ",["Empty","HoTT.Basics.Overture.html#Empty"],", ",["Unit","HoTT.Basics.Overture.html#Unit"]]]}
+{"variants":[{"Without notation":0}],"values":[["forall _ : ",0,", let X0 := ",1," in forall _ : ",0,", ",2]],"refs":[["Empty","HoTT.Basics.Overture.html#Empty"],["tt","HoTT.Basics.Overture.html#tt"],["Unit","HoTT.Basics.Overture.html#Unit"]]}

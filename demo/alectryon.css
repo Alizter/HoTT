@@ -734,8 +734,9 @@ In any case, make an exception for comments:
     .alectryon-standalone .alectryon-windowed .alectryon-sentence:is(:hover, .alectryon-target) .alectryon-output {
         inset: 0 calc(100% - var(--reading-width, 44%)) 0 0;
     }
+    /* A pinned statement uses its own pane; keep the original output for inline and hover. */
     .alectryon-standalone .alectryon-windowed .alectryon-sentence.alectryon-target .alectryon-output {
-        bottom: var(--proof-controls-height);
+        display: none;
     }
 }
 
@@ -755,7 +756,7 @@ In any case, make an exception for comments:
     display: none;
 }
 
-.hott-mouse .alectryon-sentence:hover .alectryon-output:not(:hover) {
+.hott-mouse .alectryon-sentence:where(:not(.alectryon-target)):hover .alectryon-output:not(:hover) {
     display: block;
     z-index: 2;
 }
@@ -844,12 +845,12 @@ html { font-size: var(--reading-size, 100%) }
 .hott-dark :is(body, .highlight, .alectryon-banner, .alectryon-output, #canvas, #results, input, select) {
     background: #171d26; color: #e2e8f0;
 }
-.hott-dark :is(#diagram a:not([data-metric]), #reference-preview, .alectryon-goal, .alectryon-message),
+.hott-dark :is(#reference-preview, .alectryon-goal, .alectryon-message),
 .hott-dark .alectryon-sentence:hover .alectryon-output { background: #263345; color: #e2e8f0 }
 .hott-dark .alectryon-io :is(.goal-hyps > span, .goal-conclusion) { background: #192534 }
 .hott-dark :is(p, #results small, .alectryon-banner) { color: #bccbda }
 .hott-dark :is(main a, .alectryon-banner a, #reference-preview a) { color: #8cdced }
-.hott-dark :is(#results a:hover, #diagram a:hover, .alectryon-input :target),
+.hott-dark :is(#results a:hover, .alectryon-input :target),
 .hott-dark .alectryon-io .alectryon-sentence.alectryon-target .alectryon-input { background: #374e65 }
 .hott-dark .highlight [class^="k"] { color: #8cdfab }
 .hott-dark .highlight [class^="n"] { color: #a4caff }
@@ -859,9 +860,14 @@ html { font-size: var(--reading-size, 100%) }
 .hott-dark .show-timings [data-timing]::after { color: #ffd18c }
 
 /* Generated control glyphs don't become part of copied Rocq source. */
-.proof-cursor, .proof-controls { display: none; }
+.proof-cursor, .proof-pane { display: none; }
 @media screen {
-    .alectryon-root .alectryon-io { padding-left: calc(var(--line-width) + .75em); }
+    /* Reserve a gutter for folds so Proof. and Section keep their source indentation. */
+    .alectryon-root .alectryon-io { padding-left: calc(var(--line-width) + 1.25em); }
+    .proof-fold:not([data-excerpt]), .proof-fold[aria-expanded=true] {
+        position: absolute;
+        left: var(--line-width);
+    }
     .source-line {
         position: absolute;
         left: 0;
@@ -892,27 +898,79 @@ html { font-size: var(--reading-size, 100%) }
     .proof-cursor::before { content: '▶'; }
     .alectryon-sentence:hover > .proof-cursor { opacity: .65; }
     .alectryon-target > .proof-cursor { opacity: 1; color: #168cbb; z-index: 1; }
-    /* End the pinned goal's scrollport above the fixed controls. */
-    .alectryon-windowed { --proof-controls-height: 3rem; }
-    .alectryon-windowed .proof-controls:not([hidden]) {
-        height: var(--proof-controls-height);
+    .alectryon-windowed span.alectryon-input [data-snapshot] { cursor: pointer; }
+    /* Give the scrollport only the space between the two control bars,
+       even when the toolbar wraps at a small pane width or large text size. */
+    .alectryon-windowed .proof-pane:not([hidden]) {
+        display: flex;
+        flex-direction: column;
+        position: fixed;
+        inset: 0 auto 0 0;
+        width: var(--reading-width, 44%);
+        --accent: #00695f;
+        --border: color-mix(in srgb, CanvasText 22%, Canvas);
+        background: Canvas;
+        color: CanvasText;
+        border-right: 1px solid var(--border);
+        z-index: 3;
+    }
+    .proof-tools, .proof-controls {
         display: flex;
         align-items: center;
         gap: .35rem;
-        position: fixed;
-        bottom: 0;
-        left: 0;
-        width: var(--reading-width, 44%);
-        box-sizing: border-box;
         padding: .4rem;
-        border-top: 1px solid #91a9b7;
-        background: Canvas;
-        color: CanvasText;
-        z-index: 3;
+        font: .9rem/1.4 system-ui, sans-serif;
+        overflow: auto;
+        flex: none;
     }
+    .hott-dark .alectryon-windowed .proof-pane:not([hidden]) { --accent: #69e1cf; }
+    .proof-controls { border-top: 1px solid var(--border); }
+    .proof-tools { flex-wrap: wrap; max-height: 28vh; border-bottom: 1px solid var(--border); }
+    .proof-pane :is(.proof-tools, .proof-controls) :is(button, select) {
+        border: 1px solid var(--border);
+        border-radius: .35em;
+        padding: .28em .55em;
+        background: Canvas;
+        color: inherit;
+        cursor: pointer;
+        font: inherit;
+    }
+    .proof-tools [role=group] { display: flex; gap: .15em; }
+    .proof-tools label { white-space: nowrap; margin-left: auto; cursor: pointer; accent-color: var(--accent); }
+    .proof-pane :is(.proof-tools, .proof-controls) button:is([aria-pressed=true], :enabled:hover) {
+        background: color-mix(in srgb, var(--accent) 12%, Canvas);
+        border-color: var(--accent);
+        color: var(--accent);
+    }
+    .proof-pane .proof-controls button:disabled { opacity: .45; cursor: default; }
+    .proof-pane .proof-state .alectryon-goal { background: color-mix(in srgb, var(--accent) 5%, Canvas); }
+    .proof-pane .proof-state :is(.goal-hyps > span, .goal-conclusion) { background: Canvas; }
+    .proof-tools :focus-visible, .proof-state var button:focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
+    .proof-pane .proof-state.alectryon-io {
+        flex: 1;
+        overflow: auto;
+        overflow-wrap: anywhere;
+        padding: .35em;
+    }
+    .proof-state .goal-hyps > span { max-width: calc(100% - .5em); box-sizing: border-box; }
+    .proof-state var button {
+        font: inherit;
+        color: inherit;
+        cursor: pointer;
+        background: transparent;
+        border: none;
+        padding: 0;
+        text-decoration: underline dotted;
+        text-underline-offset: .2em;
+    }
+    .proof-state var button:hover { text-decoration-style: solid; }
+    .proof-state var [aria-pressed=true], .proof-state .proof-use {
+        background: rgb(40 170 200 / 40%);
+        outline: 1px solid currentColor;
+    }
+    .proof-state .proof-implicit { text-decoration: underline dotted; text-underline-offset: .2em; }
     .proof-controls a { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font: .9em monospace; color: inherit; text-decoration: none; }
     .proof-controls a:hover { text-decoration: underline; }
-    .proof-controls button { cursor: pointer; font: inherit; }
 }
 
 .proof-fold {
@@ -960,6 +1018,14 @@ html { font-size: var(--reading-size, 100%) }
 :is(#hott-navigation, #hott-browser, #hott-catalog) button {
     font: inherit;
     cursor: pointer;
+    padding: .25em .5em;
+    border: 1px solid color-mix(in srgb, CanvasText 22%, Canvas);
+    border-radius: .35em;
+    color: inherit;
+    background: Canvas;
+}
+:is(#hott-navigation, #hott-browser, #hott-catalog) button:hover {
+    background: color-mix(in srgb, CanvasText 8%, Canvas);
 }
 #hott-navigation, :is(#hott-browser, #hott-catalog) header {
     display: flex;
@@ -973,14 +1039,16 @@ html { font-size: var(--reading-size, 100%) }
     z-index: 3;
 }
 #hott-navigation { container-type: inline-size; overflow-x: auto; gap: .3rem; }
-#hott-navigation button[aria-pressed=true] { background: Highlight; color: HighlightText; }
+#hott-navigation button[aria-expanded=true] { background: Highlight; color: HighlightText; }
 #hott-navigation .crumbs {
     flex: 1;
     overflow: auto;
     white-space: nowrap;
     text-align: right;
-    scrollbar-width: thin;
+    scrollbar-width: none;
 }
+#hott-navigation .crumbs a { color: inherit; text-underline-offset: .2em; }
+#hott-navigation .crumbs a:not(:hover, :focus-visible) { text-decoration: none; }
 #hott-browser, #hott-catalog {
     padding: 0 1rem 1rem;
     border: 1px solid #91a9b7;
