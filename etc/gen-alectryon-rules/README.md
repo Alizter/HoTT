@@ -101,6 +101,19 @@ report assumptions or every source-level reference. The declaration graph
 is loaded only when selected. Follow a neighbour to refocus, use browser
 Back to return and select the middle node to open the source.
 
+## Command timings
+
+The Timings button requests `timings/<module>.json` and shows elapsed
+seconds from CI's existing timed Rocq build. Colour intensity is relative
+to the slowest command on the page. This is not a measurement of `fcc`.
+The overlay requires an identical source digest and exact command byte
+ranges. It is optional: local builds have no timings by default.
+
+CI runs `python3 etc/gen-alectryon-rules/site/timings.py` from the timed
+Make workspace. Its `alectryon-html/timings` directory is combined with
+the static site at deployment, without making either build wait for the
+other. To try timings locally, copy that directory into the served site.
+
 ## Generated Files
 
 For each `.v` file, the rules produce:

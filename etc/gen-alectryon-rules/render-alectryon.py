@@ -4,7 +4,7 @@ from bisect import bisect_right
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 from functools import cache
-from hashlib import md5
+from hashlib import md5, sha256
 from html import escape, unescape
 import json
 from pathlib import Path
@@ -235,6 +235,10 @@ class LinkedHtml(html.HtmlGenerator):
             chunks[i] = ''.join(links.link_text(data, offset))
             offset += len(data)
         highlighted.text = ''.join(chunks)
+        if 'source_offset' in code.props:
+            start = code.props['source_offset']
+            highlighted.text = (f'<span id="step-{start}" data-range="{start}:{offset}">'
+                                f'{highlighted.text}</span>')
         return highlighted
 
 
@@ -291,6 +295,7 @@ def render(deps, document, output):
     # directives or move comments into inputs. Keep fcc's sentence boundaries.
     snippets = renderer.gen([transforms.group_hypotheses(enriched)])
     html.ADDITIONAL_HEADS.append('<meta name="viewport" content="width=device-width, initial-scale=1">')
+    html.ADDITIONAL_HEADS.append(f'<meta name="hott-source" content="{sha256(source).hexdigest()}">')
     page = cli.dump_html_standalone(
         snippets, document.name, 'centered', html_minification=False,
         include_banner=True, assets=[], html_classes=[], body_only=False,

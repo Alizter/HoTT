@@ -1,5 +1,6 @@
 """Smoke-test extraction and linking using documents already built by @alectryon."""
 
+from hashlib import sha256
 import json
 import sys
 from pathlib import Path
@@ -48,6 +49,14 @@ def read_page(path):
 # Preserve sentence boundaries, even when highlighting and linking Unicode.
 page = read_page(hartogs_html)
 assert [tag.get_text() for tag in page.select('.alectryon-input')] == [s['contents'] for s in sentences]
+# The timing overlay is keyed by the source digest and exact byte ranges.
+raw = source.read_bytes()
+assert page.find('meta', attrs={'name': 'hott-source'})['content'] == sha256(raw).hexdigest()
+ranges = page.select('.alectryon-input [data-range]')
+assert len(ranges) == len(sentences)
+for span in ranges:
+    start, stop = map(int, span['data-range'].split(':'))
+    assert raw[start:stop] == span.get_text().encode()
 visible = page.select('.alectryon-input, .alectryon-txt, .alectryon-wsp')
 assert ''.join(tag.get_text() for tag in visible).encode() == source.read_bytes()
 # An anonymous instance binder and its class reference share a byte offset.

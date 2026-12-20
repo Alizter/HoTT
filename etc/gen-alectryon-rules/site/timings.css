@@ -1,0 +1,8 @@
+
+.show-timings [data-timing] { background: rgb(245 133 20 / var(--heat)) }
+.show-timings [data-timing]::after {
+    content: attr(data-timing);
+    font: .8em monospace;
+    color: #714300;
+    padding: 0 .4em;
+}
