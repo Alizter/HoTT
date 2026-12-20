@@ -22,7 +22,11 @@ let describe env sigma ~expected typ body =
                               implicits_explicit_args = true; notations = false;
                               projections = false; coercions = true } }
     in
-    let text, links = Goal_links.render (Goal_links.tagged ~value ~flags env sigma term) in
+    (* Externalization can expand a compact term into a huge printable
+       tree. Bound this separately from the kernel traversal above. *)
+    let pp = Goal_links.tagged ~limit:2048 ~value ~flags env sigma term in
+    let text, links = Goal_links.render pp in
+    if String.length text > 65536 then raise Not_found;
     `List [`String text; links]
   in
   let typ_text = print false typ in

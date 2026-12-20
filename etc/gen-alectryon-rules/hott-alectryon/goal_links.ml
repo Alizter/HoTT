@@ -18,10 +18,12 @@ let destination r =
 
 (* The externalizer chooses the shortest unambiguous name in this context.
    Track the actual qualid objects returned, not other uses of the same text. *)
-let tagged ?(value=false) ~flags env sigma term =
-  let refs = ref [] in
+let tagged ?(value=false) ?(limit=max_int) ~flags env sigma term =
+  let refs = ref [] and remaining = ref limit in
   let original = Constrextern.get_extern_reference () in
   let remember ?loc vars r =
+    decr remaining;
+    if !remaining < 0 then raise Not_found;
     let q = original ?loc vars r in
     refs := (q, r) :: !refs;
     q
@@ -39,6 +41,7 @@ let tagged ?(value=false) ~flags env sigma term =
     let text = Ppconstr.modular_constr_pr ~flags print sep after level expr in
     match expr.CAst.v with
     | Constrexpr.CRef (q, _) ->
+      if Hashtbl.length destinations >= limit then raise Not_found;
       (try
          let file, name = destination (List.assq q !refs) in
          let tag = "hott:" ^ string_of_int (Hashtbl.length destinations) in
