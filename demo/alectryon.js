@@ -201,12 +201,6 @@ window.addEventListener('DOMContentLoaded', () => {
         if ((event.ctrlKey || event.metaKey) && event.target.closest('a[href]'))
             event.stopPropagation();
     }, true);
-    // Some browsers report any-hover: none even with a working mouse.
-    // Use actual pointer input without turning a touch tap into sticky hover.
-    const root = document.querySelector('.alectryon-root');
-    root.addEventListener('pointerover', event => {
-        root.classList.toggle('hott-mouse', event.pointerType === 'mouse');
-    });
 
     // Pin a single goal in the side panel without moving the source.
     document.addEventListener('change', event => {
@@ -258,19 +252,23 @@ window.addEventListener('DOMContentLoaded', () => {
     const occurrences = new Map();
     document.addEventListener('goal-display', hide);
     document.addEventListener('goal-printing', () => occurrences.clear());
+    function indexLinks(scope) {
+        for (const a of scope.querySelectorAll('a[href*="#"]:not(.source-line), [data-decl]')) {
+            const url = a.href || new URL('#' + a.id, location.href).href;
+            if (!occurrences.has(url)) occurrences.set(url, []);
+            occurrences.get(url).push(a);
+        }
+    }
+    document.addEventListener('goal-ready', event => {
+        if (occurrences.size) indexLinks(event.target.querySelector('.alectryon-output'));
+    });
     function highlight(target) {
         // Compare resolved destinations, not tokens with the same spelling.
-        if (!occurrences.size) {
-            for (const a of document.querySelectorAll('pre.alectryon-io a[href*="#"]:not(.source-line), [data-decl]')) {
-                const url = a.href || new URL('#' + a.id, location.href).href;
-                if (!occurrences.has(url)) occurrences.set(url, []);
-                occurrences.get(url).push(a);
-            }
-        }
-        // Only the pinned copy changes when stepping through a proof.
+        if (!occurrences.size) indexLinks(document.querySelector('pre.alectryon-io'));
+        // The pinned and hover copies change independently of the source.
         const url = target.href || new URL('#' + target.id, location.href).href;
         highlighted = [...(occurrences.get(url) || [])];
-        for (const a of document.querySelectorAll('.proof-state a[href]'))
+        for (const a of document.querySelectorAll('.proof-state a[href], .proof-hover a[href]'))
             if (a.href === url) highlighted.push(a);
         for (const a of highlighted) a.classList.add('same-reference');
     }
@@ -353,13 +351,14 @@ window.addEventListener('DOMContentLoaded', () => {
         const page = url.pathname.split('/').pop();
         const anchor = target.id || (target.href && decodeURIComponent(url.hash.slice(1)));
         if (url.origin !== location.origin || !page.endsWith('.html')) return;
+        // Fetch the declaration and the calling module's inference data in parallel.
+        const catalog = anchor && previewCatalog(page);
         if (target.dataset.inferred) {
-            // The arguments belong to the calling module, not the target.
             const file = location.pathname.replace(/\.html$/, '.inferred.json');
             loading ??= fetch(file + readerVersion).then(r => r.ok ? r.json() : null).catch(() => null);
             inference = await loading;
         }
-        const preview = anchor && (await previewCatalog(page))?.[anchor];
+        const preview = catalog && (await catalog)?.[anchor];
         if (target !== active) return;
         panel.replaceChildren();
         if (preview?.name) declaration(preview, page, anchor);
@@ -385,8 +384,8 @@ window.addEventListener('DOMContentLoaded', () => {
         hide();
         active = target;
         timer = setTimeout(() => {
-            highlight(target);
             show(target);
+            highlight(target);
         }, 300);
     }
     function leave(event) {
@@ -729,18 +728,30 @@ window.addEventListener('DOMContentLoaded', () => {
         if (doc.textContent.length > 320 || doc.textContent.split('\n').length > 5)
             fold(doc, doc, 'documentation: ' + compact(doc.textContent.replace(/^\(\*+\s*\**/, '')).slice(0, 50));
     }
-    // Render each diff once, on hover, inline expansion or slideshow selection.
+    // Only parse the two snapshots needed for Before, After and Diff. The
+    // noscript text is the renderer's escaped HTML, not Rocq source or JSON.
+    let applyPrinting;
+    function materialise(sentence) {
+        const stored = sentence?.querySelector('.alectryon-output noscript');
+        if (!stored) return;
+        stored.outerHTML = stored.textContent;
+        applyPrinting?.(sentence);
+        sentence.dispatchEvent(new Event('goal-ready', {bubbles: true}));
+    }
     const pending = new Set(), inspected = new Set();
     function inspect(sentence) {
+        const previous = sentences[sentence.alectryon_index - 1];
+        materialise(sentence);
+        materialise(previous);
         if (!pending.delete(sentence)) return;
         inspected.add(sentence);
-        compare(sentences[sentence.alectryon_index - 1], sentence);
+        compare(previous, sentence);
     }
 
     // Alternate printouts are separate from the initial page. Keep the
     // default syntax-highlighted nodes so switching back is lossless.
     const settings = document.querySelector('.reading-settings');
-    if (settings && root.querySelector('[data-goal-modes]')) {
+    if (settings && root.querySelector('.alectryon-output noscript, [data-goal-modes]')) {
         const label = document.createElement('label');
         const select = document.createElement('select');
         select.name = 'goals';
@@ -750,6 +761,21 @@ window.addEventListener('DOMContentLoaded', () => {
         settings.append(label);
         const originals = new Map();
         let forms;
+        function print(scope) {
+            for (const node of scope.querySelectorAll('[data-goal-modes]')) {
+                const id = forms.variants[node.dataset.goalModes][select.value];
+                if (id !== undefined) {
+                    if (!originals.has(node)) originals.set(node, [...node.childNodes]);
+                    node.replaceChildren();
+                    appendTerm(node, forms, id);
+                    node.dataset.alternate = '';
+                } else if (originals.has(node)) {
+                    node.replaceChildren(...originals.get(node));
+                    delete node.dataset.alternate;
+                    originals.delete(node);
+                }
+            }
+        }
         select.onchange = async () => {
             if (!forms) {
                 select.disabled = true;
@@ -767,20 +793,10 @@ window.addEventListener('DOMContentLoaded', () => {
             document.dispatchEvent(new Event('goal-display'));
             document.dispatchEvent(new Event('goal-printing'));
             clearDiff(sourceBlock);
-            for (const node of sourceBlock.querySelectorAll('[data-goal-modes]')) {
-                const id = forms.variants[node.dataset.goalModes][select.value];
-                if (id !== undefined) {
-                    if (!originals.has(node)) originals.set(node, [...node.childNodes]);
-                    node.replaceChildren();
-                    appendTerm(node, forms, id);
-                    node.dataset.alternate = '';
-                } else if (originals.has(node)) {
-                    node.replaceChildren(...originals.get(node));
-                    delete node.dataset.alternate;
-                    originals.delete(node);
-                }
-            }
+            applyPrinting = select.selectedIndex ? print : null;
+            print(sourceBlock);
             for (const sentence of inspected) compare(sentences[sentence.alectryon_index - 1], sentence);
+            preview();
             renderPane();
         };
     }
@@ -810,7 +826,22 @@ window.addEventListener('DOMContentLoaded', () => {
         <button title="Previous statement" aria-label="Previous statement">▲</button>
         <button title="Next statement" aria-label="Next statement">▼</button>
         <a aria-live="polite"></a><small title="CI real time"></small><button title="Unpin statement" aria-label="Unpin statement">×</button></div>`;
-    root.append(pane);
+    // Showing an output inside the long source <pre> makes the browser
+    // reflow the whole module on every hover and pin. Keep a single inert
+    // preview beside it instead. Inline mode still uses the real output.
+    const hover = document.createElement('aside');
+    hover.className = 'proof-hover alectryon-io highlight';
+    hover.inert = true;
+    root.append(pane, hover);
+    let hovered;
+    function preview() {
+        hover.replaceChildren();
+        if (!hovered || pinned || !root.classList.contains('alectryon-windowed')) return;
+        inspect(hovered);
+        const copy = hovered.querySelector('.alectryon-output').cloneNode(true);
+        for (const node of copy.querySelectorAll('[id]')) node.removeAttribute('id');
+        hover.append(copy);
+    }
     const contents = pane.querySelector('.proof-state');
     const modes = pane.querySelectorAll('.proof-tools button');
     const picker = pane.querySelector('select');
@@ -856,16 +887,27 @@ window.addEventListener('DOMContentLoaded', () => {
         const needed = new Set(uses(conclusion));
         const rows = [...goal.querySelectorAll('.goal-hyps > span')];
         relevant.parentElement.hidden = !rows.length;
-        function select(button, name) {
-            const active = button.getAttribute('aria-pressed') !== 'true';
-            for (const other of goal.querySelectorAll('var button'))
-                other.setAttribute('aria-pressed', active && other === button);
+        // A local occurrence selects its binder. Plain text in a shared
+        // type selects the whole row, not an arbitrary one of its names.
+        let selected = new Set();
+        goal.onclick = event => {
+            if (event.target.closest('a') || event.ctrlKey || event.metaKey || event.shiftKey ||
+                event.altKey || (event.detail && !getSelection().isCollapsed)) return;
+            const local = event.target.closest('[data-local]')?.dataset.local;
+            const name = local || event.target.closest('var button')?.textContent;
+            const row = event.target.closest('.goal-hyps > span');
+            if (!name && !row) return;
+            const ids = name ? [name] : Array.from(row.querySelectorAll('var button'), b => b.textContent);
+            const same = ids.length === selected.size && ids.every(id => selected.has(id));
+            selected = new Set(same ? [] : ids);
+            for (const button of goal.querySelectorAll('var button'))
+                button.setAttribute('aria-pressed', selected.has(button.textContent));
             for (const ref of goal.querySelectorAll('[data-local]'))
-                ref.classList.toggle('proof-use', active && ref.dataset.local === name);
+                ref.classList.toggle('proof-use', selected.has(ref.dataset.local));
             // Hidden arguments and section dependencies may have no token.
             for (const field of goal.querySelectorAll('[data-uses]'))
-                field.classList.toggle('proof-implicit', active && uses(field).includes(name) && !field.querySelector('.proof-use'));
-        }
+                field.classList.toggle('proof-implicit', uses(field).some(id => selected.has(id)) && !field.querySelector('.proof-use'));
+        };
         let total = 0, shown = 0;
         for (const row of rows.reverse()) {
             const names = row.querySelector('var');
@@ -883,7 +925,6 @@ window.addEventListener('DOMContentLoaded', () => {
                 button.textContent = id;
                 button.title = `Highlight uses of ${id} (dotted underline for dependencies without a tagged occurrence)`;
                 button.setAttribute('aria-pressed', 'false');
-                button.onclick = () => select(button, id);
                 if (names.childNodes.length) names.append(', ');
                 names.append(button);
             }
@@ -941,6 +982,7 @@ window.addEventListener('DOMContentLoaded', () => {
         if (current === pinned && !saved) return;
         pinned = current;
         pane.hidden = !current;
+        preview();
         if (!current) {
             document.dispatchEvent(new Event('goal-display'));
             contents.replaceChildren();
@@ -1005,10 +1047,18 @@ window.addEventListener('DOMContentLoaded', () => {
             fold(start.sentence, sentence, 'section ' + start.name);
         }
         if (/^Proof(?:\s|\.)/.test(command)) proof = sentence;
-        const goals = sentence.querySelector('.alectryon-goals');
-        if (proof && sentence !== proof && goals) {
-            pending.add(sentence);
-            sentence.addEventListener('mouseenter', () => inspect(sentence), {once: true});
+        if (sentence.querySelector('.alectryon-output')) {
+            if (proof && sentence !== proof && sentence.querySelector('noscript, .alectryon-goals')) pending.add(sentence);
+            sentence.addEventListener('pointerenter', event => {
+                if (event.pointerType === 'touch') return;
+                hovered = sentence;
+                preview();
+            });
+            sentence.addEventListener('pointerleave', () => {
+                if (hovered !== sentence) return;
+                hovered = null;
+                hover.replaceChildren();
+            });
             sentence.addEventListener('change', () => inspect(sentence), {once: true});
         }
         if (proof && /^(Qed|Defined|Admitted|Abort|Save)\b/.test(command)) {
@@ -1039,7 +1089,10 @@ window.addEventListener('DOMContentLoaded', () => {
             return rect && rect.top >= 0 && rect.top < innerHeight && rect.height;
         };
         const target = root.querySelector('.alectryon-input :target');
-        anchor = visible(target) ? target : commands.find(visible);
+        // A step often leaves the viewport unchanged. Reuse a visible anchor
+        // instead of measuring every preceding command on each selection.
+        if (visible(target)) anchor = target;
+        else if (!visible(anchor)) anchor = commands.find(visible);
         top = anchor?.getBoundingClientRect().top;
     }
     wide.addEventListener('change', () => {
@@ -1074,7 +1127,9 @@ window.addEventListener('DOMContentLoaded', () => {
     }
 
     // Keep the page and pinned goal positions in the history entry.
-    const checked = () => root.querySelectorAll('.alectryon-sentence input:checked');
+    // This live collection includes extra-goal toggles parsed on demand.
+    const toggles = sourceBlock.getElementsByTagName('input');
+    const checked = () => Array.from(toggles).filter(input => input.checked && input.closest('.alectryon-sentence'));
     const source = document.querySelector('meta[name="hott-source"]')?.content;
     let timer;
     function save() {
@@ -1118,7 +1173,8 @@ window.addEventListener('DOMContentLoaded', () => {
     document.addEventListener('change', event => {
         if (event.target.closest('.alectryon-sentence')) save();
     });
-    document.addEventListener('scroll', () => {
+    document.addEventListener('scroll', event => {
+        if (event.target !== document && event.target !== contents) return;
         clearTimeout(timer);
         timer = setTimeout(save, 200);
     }, true);
