@@ -4,7 +4,7 @@ html { font-size: var(--reading-size, 100%) }
 .reading-settings summary { cursor: pointer; width: fit-content }
 .reading-settings label { display: inline-flex; align-items: center; gap: .5rem; margin-right: 1em }
 .reading-settings :is(input, select) { font: inherit; width: 7rem; padding: 0 }
-@media (max-width: 79.99rem) { .reading-settings .pane-width { display: none } }
+.alectryon-root:not(.alectryon-windowed) .reading-settings .pane-width { display: none }
 
 .hott-dark { color-scheme: dark; background: #171d26; color: #e2e8f0 }
 .hott-dark :is(body, .highlight, .alectryon-banner, .alectryon-output, #canvas, #results, input, select) {

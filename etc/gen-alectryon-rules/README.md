@@ -106,9 +106,11 @@ identify headings from arbitrary historical versions. The script also
 writes `HoTT_Contrib.…` redirects to the canonical `HoTT.Contrib.…` pages
 (JavaScript preserves the fragment). It does not modify the Rocqdoc site.
 
-Use Ctrl/Cmd+K on the home page to search. On wide screens, click a command
-to pin its goal on the left. Hover over a declaration or focus a reference
-to read its discharged type and any adjacent documentation. This is a
+Use Ctrl/Cmd+K on the home page to search. Hover over a command to see its
+goals and click to pin them. The left pane opens automatically from 60rem
+(normally 960px); on narrower screens choose **windowed** in the page
+banner to use it instead of inline goals. Hover over a declaration or focus
+a reference to read its discharged type and any adjacent documentation. This is a
 separate preview, not the proof state. Ambiguous or unknown names have no
 preview. Source and index links work without JavaScript.
 
