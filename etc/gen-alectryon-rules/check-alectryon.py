@@ -7,7 +7,7 @@ from pathlib import Path
 
 from bs4 import BeautifulSoup
 
-source, hartogs, deps, yoneda, overture, hartogs_html, abel, terms, integers, group = map(Path, sys.argv[1:])
+source, hartogs, deps, yoneda, overture, hartogs_html, abel, terms, integers, group, equiv, pos = map(Path, sys.argv[1:])
 fragments, = json.loads(hartogs.read_bytes())
 
 # Initialization feedback must not duplicate the first command.
@@ -35,6 +35,14 @@ assert 'HoTT.Basics.Overture.path_forall' not in lemma['type']
 # Axioms behind an opaque proof, not just its immediate dependencies.
 assert 'HoTT.Basics.Overture.isequiv_apD10' in lemma['assumptions']
 assert 'HoTT.Basics.Overture.path_forall' not in lemma['assumptions']
+
+# No proof state survives a direct definition. Check an argument of a
+# constructor and the complete body of a named instance.
+for path, prefix, solution in [(equiv, 'Definition equiv_idmap ', 'isequiv_idmap'),
+                               (pos, 'Instance ishset_pos ', 'hset_pathcoll')]:
+    command = next(f for f in json.loads(path.read_bytes())[0] if f['contents'].startswith(prefix))
+    (_, _, _, item), = command['hott_inferred']
+    assert item['expected'] and item['class'] and solution in item['term'][0]
 
 # Printing some coyoneda terms requires the raw printer fallback.
 for path in (hartogs, yoneda):

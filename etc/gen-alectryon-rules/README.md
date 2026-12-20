@@ -141,9 +141,12 @@ hole filled by typeclass inference. In a proof, the extractor examines
 retained evars immediately after each sentence, not the finished proof.
 It shows either the expected type of an open hole or the type of a solved
 term, and distinguishes implicit arguments from typeclass arguments.
-No tactics or inference are replayed. Missing or ambiguous locations,
-unsupported binders, nested holes without retained evars and oversized
-terms are skipped. A signature selector offers implicit arguments,
+For transparent definitions and instances, positional holes in a direct
+application can also be matched to the checked arguments when the resolved
+head and arity agree. The expected type is the corresponding product domain
+instantiated with the preceding arguments. No tactics or inference are
+replayed. Missing or ambiguous locations, unsupported binders, applications
+with inserted or named arguments and oversized terms are skipped. A signature selector offers implicit arguments,
 universes and notation-free printing when these change the printed type.
 
 Additional links use the parsed Ltac calls, tactic notation productions,

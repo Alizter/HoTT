@@ -79,7 +79,39 @@ let definition id binders =
     | Constrexpr.CLocalAssum (names, _, Default _, _) -> List.fold_left peel acc names
     | _ -> raise Not_found) (env, body, cb.const_type) binders in
   let sigma = Evd.from_env env in
-  `Null, describe env sigma ~expected:true (EConstr.of_constr typ) (Some (EConstr.of_constr body))
+  env, sigma, body, typ
+
+(* In a direct application the checked arguments also identify positional
+   holes, provided the head survived elaboration and no arguments were
+   inserted or reordered. Use its instantiated product, not the inferred
+   type of the solution: the two need not be syntactically identical. *)
+let direct add id binders (expr : Constrexpr.constr_expr) =
+  let open Constrexpr in
+  let application q args =
+    List.iteri (fun i arg -> match arg.CAst.v with
+      | CHole None -> add arg.loc (fun () ->
+          let env, sigma, body, _ = definition id binders in
+          let head, actual = Constr.decompose_app body in
+          if not (Constr.isRef head && Array.length actual = List.length args &&
+                  GlobRef.UserOrd.equal (fst (Constr.destRef head)) (Nametab.locate q))
+          then raise Not_found;
+          let typ = Retyping.get_type_of env sigma (EConstr.of_constr head) in
+          let preceding = Array.map EConstr.of_constr (Array.sub actual 0 i) in
+          let typ = Reductionops.hnf_prod_appvect env sigma typ preceding in
+          match EConstr.kind sigma (Reductionops.whd_all env sigma typ) with
+          | Prod (_, domain, _) ->
+            `Null, describe env sigma ~expected:true domain (Some (EConstr.of_constr actual.(i)))
+          | _ -> raise Not_found)
+      | _ -> ()) args
+  in
+  match expr.v with
+  | CHole None -> add expr.loc (fun () ->
+      let env, sigma, body, typ = definition id binders in
+      `Null, describe env sigma ~expected:true (EConstr.of_constr typ) (Some (EConstr.of_constr body)))
+  | CAppExpl ((q, _), args) -> application q args
+  | CApp ({v = CRef (q, _); _}, args) when List.for_all (fun (_, arg) -> Option.is_empty arg) args ->
+    application q (List.map fst args)
+  | _ -> ()
 
 let extract ~token source (node : Doc.Node.t) ast =
   let ast = Coq.Ast.to_coq ast in
@@ -101,8 +133,9 @@ let extract ~token source (node : Doc.Node.t) ast =
   let run () =
     (match ast.v with
      | { control = []; expr = VernacSynPure (VernacDefinition ((NoDischarge, _),
-         ({v = Name id; _}, _), DefineBody (binders, None, {v = CHole None; loc}, Some _))); _ } ->
-       add loc (fun () -> definition id binders)
+         ({v = Name id; _}, _), DefineBody (binders, None, expr, Some _))); _ }
+     | { control = []; expr = VernacSynPure (VernacInstance (({v = Name id; _}, _),
+         binders, _, Some (false, expr), _)); _ } -> direct add id binders expr
      | _ -> ());
     Option.iter (fun lemmas ->
         let top = Vernacstate.LemmaStack.get_top (Coq.State.Proof.to_coq lemmas) in
