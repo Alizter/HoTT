@@ -1,0 +1,87 @@
+/* Give the source the full width on smaller screens. */
+.alectryon-standalone .alectryon-centered {
+    margin: 0;
+    max-width: none;
+}
+
+/* The reader selects windowed mode automatically at 60rem. The explicit
+   windowed style also works on smaller displays. */
+@media screen {
+    .alectryon-standalone .alectryon-windowed {
+        /* Scroll the document, not a separate right-hand viewport. Wheel
+           events over a short goal or preview can then scroll the source. */
+        position: static;
+        overflow: visible;
+        margin-left: var(--reading-width, 44%);
+        border-width: 0 0 0 1px;
+        border-color: #ccd4df;
+    }
+    .alectryon-standalone .alectryon-windowed .alectryon-sentence:is(:hover, .alectryon-target) .alectryon-output {
+        inset: 0 calc(100% - var(--reading-width, 44%)) 0 0;
+    }
+    .alectryon-standalone .alectryon-windowed .alectryon-sentence.alectryon-target .alectryon-output {
+        bottom: var(--proof-controls-height);
+    }
+}
+
+/* The gutter and selection replace Alectryon's end-of-command bubbles. */
+.alectryon-io label.alectryon-input { padding-right: 0; }
+.alectryon-io label.alectryon-input::after { display: none; }
+.alectryon-windowed .goal-hint, .alectryon-root:not(.alectryon-windowed) .windowed-hint { display: none; }
+
+/* In inline mode a transient goal would obscure subsequent source, even
+   immediately after clicking to close the same goal. */
+.alectryon-centered .alectryon-io .alectryon-sentence:not(.alectryon-target):hover > .alectryon-toggle:not(:checked) ~ .alectryon-output {
+    display: none;
+}
+
+/* Hover must not cover the pinned statement as the source scrolls. */
+.alectryon-windowed:has(.alectryon-target) .alectryon-sentence:not(.alectryon-target):hover .alectryon-output:not(:hover) {
+    display: none;
+}
+
+.hott-mouse .alectryon-sentence:hover .alectryon-output:not(:hover) {
+    display: block;
+    z-index: 2;
+}
+
+.hott-doc { font-family: system-ui, sans-serif; white-space: pre-wrap; }
+.hott-doc .hott-marker { opacity: .6; }
+.hott-doc code { font-family: monospace; }
+.hott-doc .hott-verbatim { display: block; white-space: pre; overflow-x: auto; }
+.hott-doc [role=heading] { font-weight: bold; }
+.hott-doc :target { scroll-margin-top: 4em; }
+.hott-doc [aria-level="1"] { font-size: 1.4em; }
+.hott-doc [aria-level="2"] { font-size: 1.2em; }
+
+/* Preserve syntax highlighting, including in proof states. */
+.alectryon-io a[href] {
+    color: inherit;
+    text-decoration: none;
+}
+
+.alectryon-io a[href]:is(:hover, :focus-visible) {
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
+    background: rgb(60 130 210 / 12%);
+    border-radius: 0.15em;
+}
+
+.alectryon-io .same-reference { background: rgb(72 172 165 / 28%); }
+
+.alectryon-input :target {
+    background: #ffe599;
+    scroll-margin-top: 4em;
+}
+
+/* Leave enough context above a linked name to see its declaration. */
+.alectryon-input [data-range] :target {
+    scroll-margin-top: max(5rem, 30vh);
+    outline: 2px solid #b07c10;
+    outline-offset: 2px;
+}
+
+/* Keep the hover layout when pinning one or all proof states. */
+.alectryon-io .alectryon-sentence .alectryon-output .alectryon-goals .alectryon-goal .goal-hyps {
+    flex-flow: column nowrap;
+}

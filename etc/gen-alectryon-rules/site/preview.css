@@ -1,0 +1,21 @@
+
+/* The small reference card must not alter the layout of a pinned goal. */
+#reference-preview {
+    position: fixed;
+    z-index: 10;
+    box-sizing: border-box;
+    width: min(36rem, calc(100vw - 1.5rem));
+    max-height: 40vh;
+    overflow: auto;
+    overflow-wrap: anywhere;
+    padding: .85rem 1rem;
+    background: #fff;
+    border: 1px solid #b9cdda;
+    border-radius: .4rem;
+    color: #192d40;
+    box-shadow: 0 .3rem 1rem #192d4030;
+    font: .95rem/1.5 system-ui, sans-serif;
+}
+#reference-preview pre { margin: .5rem 0; white-space: pre-wrap }
+#reference-preview p { margin: .5rem 0 }
+#reference-preview a { color: #075d78 }

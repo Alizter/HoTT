@@ -1,0 +1,11 @@
+
+.show-timings [data-timing] { background: rgb(245 133 20 / var(--heat)) }
+.show-timings [data-timing]::after {
+    content: attr(data-timing);
+    font: bold .85em monospace;
+    white-space: nowrap;
+    color: #714300;
+    padding: 0 .4em;
+}
+#hott-catalog .hotspots a { display: block; padding: .35em; margin: 0; }
+#hott-catalog .hotspots code { display: block; color: CanvasText; overflow-wrap: anywhere; }

@@ -1,42 +1,38 @@
-(* An fcc completion hook for Alectryon's coq.io.json frontend.  Emit only
-   the source fragments and focused goals, without serializing Rocq ASTs. *)
+(* An fcc completion hook for Alectryon's coq.io.json frontend and HoTT's
+   declaration metadata. Keep the original source without serializing ASTs. *)
 open Fleche
 
 module Goal = Coq.Goals.Reified_goal
 
 let optional f = function None -> `Null | Some x -> f x
 let string s = `String s
-let pp p = string (Coq.Pp_t.to_string p)
+let pp (text, _) = string text
 
-let hypothesis (h : Coq.Pp_t.t Goal.hyp) =
+let hypothesis (h : _ Goal.hyp) =
   `Assoc [ "_type", `String "hypothesis";
            "names", `List (List.map string h.names);
            "body", optional pp h.def;
            "type", pp h.ty ]
 
-let goal (g : Coq.Pp_t.t Goal.t) =
+let goal (g : _ Goal.t) =
+  let fields select =
+    let get t = select (snd t) in
+    let hyp (h : _ Goal.hyp) = `List [optional get h.def; get h.ty] in
+    `List (get g.ty :: List.map hyp g.hyps)
+  in
   `Assoc [ "_type", `String "goal";
+           "hott_links", fields fst;
+           "hott_modes", fields snd;
            "name", optional (fun n -> string (Libnames.string_of_path n)) g.info.name;
            "conclusion", pp g.ty;
            "hypotheses", `List (List.map hypothesis g.hyps) ]
-
-(* Flèche's interactive printer substitutes "printer failed!" on error.
-   Retry without notation instead, e.g. for some terms in Categories.Yoneda.
-   The enclosing Info.Goals.goals protects the fallback printer. *)
-let print_term ~token env sigma term =
-  match Coq.Print.pr_letype_env ~token ~goal_concl_style:true env sigma term with
-  | { r = Completed (Ok p); _ } -> p
-  | { r = Completed (Error _); _ } ->
-    let flags = PrintingFlags.make_raw (PrintingFlags.current ()) in
-    Printer.pr_letype_env ~flags env sigma term
-  | { r = Interrupted; _ } -> failwith "Goal printing interrupted"
 
 let goals ~token ~uri (node : Doc.Node.t) =
   let error msg =
     failwith (Format.asprintf "%a:%a: %s" Lang.LUri.File.pp uri
                 Lang.Range.pp node.range msg)
   in
-  let result = Info.Goals.goals ~token ~pr:print_term ~compact:true ~st:node.state in
+  let result = Info.Goals.goals ~token ~pr:Goal_links.print ~compact:true ~st:node.state in
   match result.r with
   | Completed (Ok None) -> []
   | Completed (Ok (Some gs)) -> List.map goal gs.goals
@@ -59,13 +55,21 @@ let document ~token (doc : Doc.t) =
        overlap the first command. Neither it nor EOF is a sentence. *)
     match node.ast with
     | None -> pos, acc
-    | Some _ ->
+    | Some ast ->
       let start = node.range.start.offset in
       let stop = node.range.end_.offset in
+      (* Flèche measures the delta in Gc.major_words, not live heap size. *)
+      let allocated = match node.info.stats with
+        | Some { cache_hit = false; stats; _ } ->
+          `Int (int_of_float stats.memory * (Sys.word_size / 8))
+        | _ -> `Null
+      in
       let sentence =
         `Assoc [ "_type", `String "sentence";
+                 "hott_allocated", allocated;
                  "contents", slice start stop;
                  "messages", `List [];
+                 "hott_inferred", `List (Inferred.extract ~token source node ast.v);
                  "goals", `List (goals ~token ~uri:doc.uri node) ]
       in
       stop, sentence :: text pos start acc
@@ -78,7 +82,10 @@ let completed ~io:_ ~token ~(doc : Doc.t) =
      Leave reporting those errors to fcc; do not publish partial output. *)
   match doc.completed with
   | Yes _ when not (List.exists Lang.Diagnostic.is_error (Doc.diags doc)) ->
+    Yojson.Basic.to_file (Sys.getenv "HOTT_DEPS_OUTPUT") (Declaration_graph.graph ~token doc);
     Yojson.Basic.to_file (Sys.getenv "ALECTRYON_OUTPUT") (document ~token doc)
   | _ -> ()
 
-let () = Theory.Register.Completed.add completed
+let () =
+  Declaration_graph.listen ();
+  Theory.Register.Completed.add completed

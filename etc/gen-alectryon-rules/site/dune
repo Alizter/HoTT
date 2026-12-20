@@ -1,0 +1,27 @@
+(rule
+ (alias alectryon)
+ (deps
+  ../../../alectryon-html/index.html
+  ../../../alectryon-html/modules.js
+  ../../../alectryon-html/symbols.js
+  ../../../alectryon-html/declarations.js
+  ../../../alectryon-html/HoTT.Algebra.AbGroups.Abelianization.html
+  ../../../alectryon-html/HoTT.Algebra.AbGroups.Abelianization.previews.json)
+ (action
+  (run python3 %{dep:check-site.py} %{deps})))
+
+(rule
+ (alias alectryon)
+ (deps
+  ../../../alectryon-html/HoTT.Algebra.AbGroups.Abelianization.html
+  ../../../theories/Algebra/AbGroups/Abelianization.v
+  ../../../alectryon-html/HoTT.Algebra.AbGroups.Abelianization.references.json
+  ../../../alectryon-html/HoTT.Basics.Overture.references.json)
+ (action
+  (run python3 %{dep:check-references.py} %{deps})))
+
+(rule
+ (alias alectryon)
+ (deps legacy.py)
+ (action
+  (run python3 %{dep:check-legacy.py} %{dep:../../../alectryon-html/HoTT.Homotopy.Wedge.html})))

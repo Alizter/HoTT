@@ -7,9 +7,18 @@
  (deps
   ../../theories/Sets/Hartogs.v
   ../../alectryon-html/HoTT.Sets.Hartogs.v.alectryon.json
+  ../../alectryon-html/HoTT.Sets.Hartogs.deps.json
   ../../alectryon-html/HoTT.Categories.Yoneda.v.alectryon.json
   ../../alectryon-html/HoTT.Basics.Overture.html
-  ../../alectryon-html/HoTT.Basics.PathGroupoids.html
-  ../../alectryon-html/HoTT.Sets.Hartogs.html)
+  ../../alectryon-html/HoTT.Sets.Hartogs.html
+  ../../alectryon-html/HoTT.Algebra.AbGroups.Abelianization.html
+  ../../alectryon-html/HoTT.Algebra.AbGroups.Abelianization.inferred.json
+  ../../alectryon-html/HoTT.Spaces.Int.html
+  ../../alectryon-html/HoTT.Algebra.Groups.Group.html
+  ../../alectryon-html/HoTT.Basics.Equivalences.v.alectryon.json
+  ../../alectryon-html/HoTT.Spaces.Pos.Core.v.alectryon.json
+  ../../alectryon-html/HoTT.Sets.Hartogs.goals.json
+  ../../alectryon-html/HoTT.Homotopy.Syllepsis.html
+  ../../alectryon-html/HoTT.Categories.Category.Core.html)
  (action
   (run python3 %{dep:check-alectryon.py} %{deps})))

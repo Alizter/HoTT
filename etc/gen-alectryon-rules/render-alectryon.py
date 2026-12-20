@@ -1,9 +1,10 @@
-"""Render an fcc document with Rocq .glob links in the source, not the goals."""
+"""Render fcc source occurrences and tagged proof terms with Alectryon."""
 
 from bisect import bisect_right
+from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 from functools import cache
-from hashlib import md5
+from hashlib import md5, sha256
 from html import escape, unescape
 import json
 from pathlib import Path
@@ -11,10 +12,13 @@ import re
 import sys
 
 sys.path.insert(0, str(Path(__file__).parent.parent / 'alectryon'))
-from alectryon import cli, core, html, pygments, transforms
+from alectryon import cli, core, html, literate, pygments, transforms
+from dominate import tags, util
+from docutils.utils.math import MathError
+from docutils.utils.math.latex2mathml import tex2mathml
 
 
-# Match Rocqdoc's sanitize_name so the copied index and our links agree.
+# Preserve existing Rocqdoc-compatible declaration URLs.
 @cache
 def anchor(name):
     if re.fullmatch(r'''[a-zA-Z0-9._:<>&'"-]+''', name):
@@ -26,102 +30,258 @@ def qualified(path, name):
     return '.'.join(part for part in (path, name) if part != '<>')
 
 
-def definitions(lines):
-    # Several names (e.g. automatically generated induction schemes) can
-    # refer to the same source location. Prefer declarations over sections.
-    result = {}
-    for line in lines:
-        if not line.startswith('R'):
-            kind, span, path, name = line.split()
-            key = qualified(path, name)
-            if key not in result or result[key][0] == 'sec':
-                result[key] = kind, span
-    return result
+def page_name(module):
+    return module.replace('HoTT_Contrib.', 'HoTT.Contrib.')
+
+
+UNQUALIFIED = {'scope', 'hintdb', 'rewritedb'}
+SYNTAX = UNQUALIFIED | {'ltac', 'ltac2', 'tacnot', 'not', 'abbrev'}
+
+
+def namespace(kind):
+    # Rocq reports e.g. 'prf' for a lemma definition and 'thm' for its uses.
+    if kind in ('sec', 'mod') or kind in SYNTAX:
+        return kind
+    if kind in ('binder', 'var'):
+        return 'var'
+    return 'global'
+
+
+class Targets:
+    """Map Rocq names to unique HTML IDs, keeping sections out of kernel names."""
+
+    def __init__(self, graph):
+        definitions = defaultdict(set)
+        for start, stop, kind, module, path, name in graph['occurrences']:
+            if module is None:
+                definitions[namespace(kind), qualified(path, name)].add((start, stop))
+
+        # In particular, a global axiom in an open section has a 'var' event
+        # with the section path, but is referenced by its kernel name.
+        prefix = graph['module'] + '.'
+        for full_name, node in graph['nodes'].items():
+            span = node.get('source')
+            if not span and 'parent' in node:
+                span = graph['nodes'][node['parent']].get('source')
+            if span:
+                definitions['global', full_name.removeprefix(prefix)].add(tuple(span))
+
+        self.unqualified = {key for key in definitions if key[0] in UNQUALIFIED}
+        namespaces = Counter(name for _, name in definitions)
+        self.ids = {}
+        self.spans = {}
+        for key, spans in definitions.items():
+            if len(spans) != 1:
+                continue  # Indistinguishable redefinitions: don't guess.
+            space, name = key
+            # Reserve the unadorned ID for a declaration, even if a section
+            # with that name precedes it. Keep unambiguous Rocqdoc IDs intact.
+            if space != 'global' and namespaces[name] > 1:
+                name = f'{space}:{name}'
+            ident = anchor(name)
+            if ident in self.spans:
+                raise ValueError(f'Duplicate anchor in {graph["module"]}: {ident}')
+            self.ids[key] = ident
+            self.spans[ident], = spans
 
 
 @cache
-def imported(module):
-    root, *parts = module.split('.')
-    directory = {'HoTT': 'theories', 'HoTT_Contrib': 'contrib'}.get(root)
-    if not directory:
-        return {}
-    path = Path(directory, *parts).with_suffix('.glob')
-    with path.open(encoding='utf-8') as f:
-        next(f)  # digest
-        next(f)  # module
-        return definitions(f)
+def targets(module):
+    path = Path('alectryon-html') / (page_name(module) + '.deps.json')
+    return Targets(json.loads(path.read_bytes()))
+
+
+def manual(version, tactic):
+    # Sphinx rocq:tacn targets in the versioned reference manual. Do not
+    # send a development build to documentation for a different release.
+    if version not in ('9.2', '9.3'):
+        return None
+    if tactic in ('apply', 'eapply', 'assert', 'eassert', 'intros', 'eintros'):
+        page = 'proof-engine/tactics'
+    elif tactic in ('destruct', 'edestruct', 'induction', 'einduction'):
+        page = 'proofs/writing-proofs/reasoning-inductives'
+    elif tactic in ('rewrite', 'erewrite'):
+        page = 'proofs/writing-proofs/equality'
+    else:
+        return None
+    return f'https://rocq-prover.org/doc/V{version}.0/refman/{page}.html#rocq:tacn.{tactic}'
+
+
+def href(module, space, name):
+    if not module.startswith(('HoTT.', 'HoTT_Contrib.')):
+        return None
+    page = page_name(module) + '.html'
+    if not name:
+        return page
+    ident = targets(module).ids.get((space, name))
+    return page + '#' + ident if ident else None
 
 
 @dataclass
 class Mark:
     stop: int
-    ids: list[str] = field(default_factory=list)
+    ids: list[tuple[str, bool]] = field(default_factory=list)
     href: str = ''
+    inferred: int | None = None
 
     def wrap(self, text, first):
+        attr = '' if self.inferred is None else f' data-inferred="{self.inferred}"'
         if self.href:
-            text = f'<a href="{escape(self.href)}">{text}</a>'
+            if self.href.startswith('https://rocq-prover.org/'):
+                attr += ' title="Rocq reference manual"'
+            text = f'<a href="{escape(self.href)}"{attr}>{text}</a>'
+        elif attr:
+            text = f'<span tabindex="0"{attr}>{text}</span>'
         if first:
-            for name in self.ids:
-                text = f'<span id="{escape(name)}">{text}</span>'
+            for name, preview in self.ids:
+                attr = ' data-decl tabindex="0"' if preview else ''
+                text = f'<span id="{escape(name)}"{attr}>{text}</span>'
         return text
 
 
-def target_name(targets, path, name, kind):
-    key = qualified(path, name)
-    if key not in targets and kind != 'var':
-        # References inside a declaration can carry a binder serial.
-        key = re.sub(r':\d+$', '', key)
-    if key not in targets and kind == 'constr' and name.startswith('Build_'):
-        # Rocq doesn't emit a declaration for implicit record constructors.
-        key = qualified(path, name.removeprefix('Build_'))
-    return key if key in targets else None
+def notation_literal(source, start):
+    # Rocq locates the opening quote. Include doubled quotes in the literal.
+    return re.compile(rb'"(?:[^"]|"")*"').match(source, start)
 
 
-def marks(glob, source):
-    _, header, *lines = glob.read_text(encoding='utf-8').splitlines()
-    current = header.removeprefix('F')
-    local = definitions(lines)
+def source_marks(graph, source, commands):
+    current = graph['module']
     result = {}
-    for name, (_, span) in local.items():
-        start, last = map(int, span.split(':'))
-        result.setdefault(start, Mark(last + 1)).ids.append(anchor(name))
+    local = targets(current)
+    for (space, name), ident in local.ids.items():
+        start, stop = local.spans[ident]
+        if space == 'not' and source[start:stop] == b'"':
+            literal = notation_literal(source, start)
+            if literal:
+                stop = literal.end()
+        preview = space in SYNTAX or (space == 'global' and current + '.' + name in graph['nodes'])
+        result.setdefault(start, Mark(stop)).ids.append((ident, preview))
 
-    for line in lines:
-        if not line.startswith('R'):
+    # Rocqdoc repeats IDs for e.g. a reopened section. Browsers navigate
+    # to the first occurrence. Preserve that incoming fragment, but don't
+    # put ambiguous names in Targets.ids (outgoing links and previews).
+    reserved = set(local.spans)
+    definitions = ((start, stop, anchor(qualified(path, name)))
+                   for start, stop, _, module, path, name in graph['occurrences']
+                   if module is None)
+    for start, stop, ident in sorted(definitions):
+        if ident not in reserved:
+            result.setdefault(start, Mark(stop)).ids.append((ident, False))
+            reserved.add(ident)
+
+    # Inside a recursive declaration Rocq emits e.g. Int:1 with no module
+    # path. Match only a declaration of that kind in the very same command,
+    # not a module (or another global) with the same basename.
+    def command(offset):
+        return bisect_right(commands, offset) - 1
+
+    recursive = defaultdict(set)
+    for start, _, kind, module, path, name in graph['occurrences']:
+        if module is None and kind in ('ind', 'def', 'proj'):
+            recursive[command(start), kind, name].add(qualified(path, name))
+
+    # Scopes, hint databases and rewrite databases each have their own
+    # unqualified names. Never choose between multiple declarations.
+    @cache
+    def owner(kind, name):
+        candidates = {m for m in [current, *graph['libraries']]
+                      if m.startswith(('HoTT.', 'HoTT_Contrib.')) and (kind, name) in targets(m).unqualified}
+        return candidates.pop() if len(candidates) == 1 else None
+
+    links = defaultdict(set)
+    for start, stop, kind, module, path, name in graph['occurrences']:
+        if kind in UNQUALIFIED and module == '':
+            module = owner(kind, name)
+        if not module:
             continue
-        span, module, path, name, kind = line.split()
-        if not module.startswith(('HoTT.', 'HoTT_Contrib.')):
-            continue
-        start, last = map(int, span[1:].split(':'))
         # Notation ranges may include whitespace, delimiters or even other
         # expressions. Link only an actual token of the notation.
-        token = source[start:last + 1].strip()
+        token = source[start:stop].strip()
         if not token or re.search(rb'\s', token):
             continue
         if kind == 'not' and f"'{token.decode()}'" not in name:
             continue
-        start = source.index(token, start, last + 1)
-        if start in result and result[start].href:
-            continue
-        page = module.replace('HoTT_Contrib.', 'HoTT.Contrib.') + '.html'
-        if path != '<>' or name != '<>':
-            targets = local if module == current else imported(module)
-            key = target_name(targets, path, name, kind)
-            if key is None:
+        key = qualified(path, name)
+        if module == current and kind in ('ind', 'def', 'meth') and ':' in name:
+            base, _, serial = name.rpartition(':')
+            decl = 'proj' if kind == 'meth' else kind
+            candidates = recursive[command(start), decl, base]
+            if not serial.isdecimal() or len(candidates) != 1:
                 continue
-            page += '#' + anchor(key)
-        # A class name can simultaneously introduce an anonymous binder.
-        stop = start + len(token)
-        mark = result.setdefault(start, Mark(stop))
-        mark.stop = stop
-        mark.href = page
+            key, = candidates
+        url = manual(path, name) if kind == 'primitive' else href(module, namespace(kind), key)
+        if url:
+            start = source.index(token, start, stop)
+            links[start].add((start + len(token), url))
+    for start, candidates in links.items():
+        if len(candidates) == 1:
+            # A class name can simultaneously introduce an anonymous binder.
+            (stop, url), = candidates
+            mark = result.setdefault(start, Mark(stop))
+            mark.stop, mark.href = stop, url
     return result
 
 
-class LinkedHtml(html.HtmlGenerator):
-    def __init__(self, module, links):
-        super().__init__(pygments.make_highlighter('html', 'coq'), module)
+class Terms:
+    """Intern repeated printed terms together with their resolved links."""
+
+    def __init__(self):
+        self.fields = {}
+        self.values = []
+
+    def field(self, data):
+        if data is None:
+            return None
+        text, spans = data
+        key = text, tuple(map(tuple, spans))
+        if key not in self.fields:
+            raw = text.encode()
+            parts = []
+            pos = 0
+            for start, stop, module, name in spans:
+                url = href(module, 'global', name)
+                if not url or not pos <= start < stop <= len(raw):
+                    continue
+                if pos < start:
+                    parts.append(raw[pos:start].decode())
+                parts.append([raw[start:stop].decode(), url])
+                pos = stop
+            if pos < len(raw):
+                parts.append(raw[pos:].decode())
+            self.fields[key] = len(self.values)
+            self.values.append(parts)
+        return self.fields[key]
+
+
+def inference_data(events, marks, source):
+    terms = Terms()
+    grouped = defaultdict(list)
+    for start, stop, arg, data in events:
+        grouped[start, stop, tuple(arg or ())].append(data)
+    entries = defaultdict(list)
+    for (start, stop, arg), candidates in grouped.items():
+        if len(candidates) != 1:
+            continue  # The same tactic may run in different local contexts.
+        mark = marks.get(start)
+        if arg:
+            module, name, _, binder = arg
+            # Only attach to the resolved source reference, never a notation
+            # or a merely similar name at an approximate location.
+            if not mark or mark.stop != stop or not mark.href or mark.href != href(module, 'global', name):
+                continue
+        elif not mark and source[start:stop] == b'_':
+            binder = None
+            mark = marks.setdefault(start, Mark(stop))
+        else:
+            continue
+        mark.inferred = start
+        data, = candidates
+        entries[start].append(dict(data, name=binder, type=terms.field(data['type']), term=terms.field(data['term'])))
+    return {'entries': entries, 'values': terms.values}
+
+
+class Links:
+    def __init__(self, links):
         self.links = links
         self.starts = sorted(links)
 
@@ -139,42 +299,208 @@ class LinkedHtml(html.HtmlGenerator):
             yield mark.wrap(text, offset == start) if active else text
             offset = stop
 
+
+class LinkedHtml(html.HtmlGenerator):
+    def __init__(self, module, links):
+        super().__init__(pygments.make_highlighter('html', 'coq'), module)
+        self.links = links
+        self.heading = 0
+        self.offset = 0
+
+    def gen_fragment(self, fr):
+        if isinstance(fr, core.RichSentence):
+            # Alectryon attaches whitespace on either side of a command.
+            self.offset = fr.input.props['source_offset'] + len(fr.input.contents.encode())
+            self.offset += sum(len(s.encode()) for s in fr.suffixes)
+            return super().gen_fragment(fr)
+        offset = self.offset
+        self.offset += len(fr.contents.encode())
+        # Partition only gaps between fcc sentences. In particular, (** ... *)
+        # in a string, command, or nested comment isn't a new documentation block.
+        if '(**' not in fr.contents:
+            return super().gen_fragment(fr)
+        for part in literate.partition_literate(literate.COQ, fr.contents, transforms.COQDOC_OPEN):
+            text = str(part.v)
+            if isinstance(part, literate.Comment) and not transforms.CoqdocFragment(text).special:
+                self.documentation(text, offset)
+            elif text:
+                super().gen_fragment(core.Text(text))
+            offset += len(text.encode())
+
+    def prose(self, text, offset):
+        # Dollar signs are common in HoTT notation. Only explicit TeX
+        # delimiters request MathML. Unsupported expressions stay verbatim.
+        data = text.encode()
+        pos = 0
+        inline = rb'\[(?:[^\[\]\n]|\[[^\[\]\n]*\])+\]'
+        for match in re.finditer(rb'\\\((.+?)\\\)|\\\[(.+?)\\\]|' + inline, data, re.S):
+            util.raw(''.join(self.links.link_text(data[pos:match.start()], offset + pos)))
+            if match[0].startswith(b'['):
+                with tags.code():
+                    util.raw(''.join(self.links.link_text(match[0], offset + match.start())))
+            else:
+                try:
+                    math = tex2mathml((match[1] or match[2]).decode(), as_block=bool(match[2]))
+                except (MathError, ValueError):
+                    util.text(match[0].decode())
+                else:
+                    with tags.span(title=match[0].decode()):
+                        util.raw(math)
+            pos = match.end()
+        util.raw(''.join(self.links.link_text(data[pos:], offset + pos)))
+
+    def documentation(self, text, offset):
+        # A single comment can contain several headings (e.g. Yoneda).
+        body = text[3:-2]
+        offset += 3
+        with tags.span(cls='alectryon-txt hott-doc'):
+            tags.span('(**', cls='hott-marker')
+            pos = 0
+            # Starred lines inside a Rocqdoc verbatim diagram are not headings.
+            blocks = r'^[ \t]*<<[ \t]*\r?\n.*?^[ \t]*>>|^[ \t]*(\*{1,4})[ \t]+([^\n]+)'
+            for heading in re.finditer(blocks, body, re.M | re.S):
+                before = body[pos:heading.start()]
+                self.prose(before, offset)
+                if not heading[1]:
+                    tags.code(heading[0], cls='hott-verbatim')
+                    offset += len((before + heading[0]).encode())
+                    pos = heading.end()
+                    continue
+                marker = body[heading.start():heading.start(2)]
+                tags.span(marker, cls='hott-marker')
+                self.heading += 1
+                offset += len((before + marker).encode())
+                with tags.span(role='heading', aria_level=len(heading[1]),
+                               id=f'doc-heading-{self.heading}'):
+                    self.prose(heading[2], offset)
+                offset += len(heading[2].encode())
+                pos = heading.end()
+            self.prose(body[pos:], offset)
+            tags.span('*)', cls='hott-marker')
+
     def highlight_enriched(self, code):
         highlighted = super().highlight_enriched(code)
-        if 'source_offset' not in code.props:
-            return highlighted
-        offset = code.props['source_offset']
-        # Pygments emits escaped text interleaved with syntax spans. Split
-        # only text nodes so a link can never cross a tag or wrap goal HTML.
-        chunks = re.split(r'(<[^>]+>)', highlighted.text)
-        for i in range(0, len(chunks), 2):
-            data = unescape(chunks[i]).encode()
-            chunks[i] = ''.join(self.link_text(data, offset))
-            offset += len(data)
-        highlighted.text = ''.join(chunks)
+        if 'source_offset' in code.props or 'links' in code.props:
+            self.link_highlighted(code, highlighted)
+        if 'modes' in code.props:
+            highlighted.text = f'<span data-goal-modes="{code.props["modes"]}">{highlighted.text}</span>'
         return highlighted
 
+    def link_highlighted(self, code, highlighted):
+        links = code.props.get('links', self.links)
+        offset = code.props.get('source_offset', 0)
+        # Split only text nodes so a link can never cross a syntax tag. If
+        # Pygments normalized text (e.g. CRLF), use the original, unstyled
+        # bytes rather than applying offsets to different text.
+        chunks = re.split(r'(<[^>]+>)', highlighted.text)
+        chunks[::2] = map(unescape, chunks[::2])
+        if ''.join(chunks[::2]) != code.contents:
+            chunks = [code.contents]
+        for i in range(0, len(chunks), 2):
+            data = chunks[i].encode()
+            chunks[i] = ''.join(links.link_text(data, offset))
+            offset += len(data)
+        highlighted.text = ''.join(chunks)
+        if 'source_offset' in code.props:
+            start = code.props['source_offset']
+            memory = f' data-allocated="{code.props["allocated"]}"' if 'allocated' in code.props else ''
+            highlighted.text = (f'<span id="step-{start}" data-range="{start}:{offset}" data-line="{code.props["line"]}"{memory}>'
+                                f'{highlighted.text}</span>')
 
-def render(glob, document, output):
-    fragments, = cli.decode_json(json.loads(document.read_bytes()))
+
+def attach(code, spans):
+    if not spans:
+        return
+    links = {}
+    for start, stop, module, name in spans:
+        url = href(module, 'global', name)
+        if url:
+            links[start] = Mark(stop, href=url)
+    code.props['links'] = Links(links)
+
+
+def catalog(graph, commands, sentences):
+    module = graph['module']
+    entries = {}
+    for (space, name), ident in targets(module).ids.items():
+        if space in ('var', 'sec'):
+            continue
+        entry = {'name': name}
+        if space in SYNTAX:
+            start, stop = targets(module).spans[ident]
+            i = bisect_right(commands, start) - 1
+            if i >= 0 and start < stop <= commands[i] + len(sentences[i].encode()):
+                entry['syntax'] = sentences[i]
+                if space == 'not':
+                    literal = notation_literal(sentences[i].encode(), start - commands[i])
+                    if literal:
+                        entry['name'] = literal[0].decode()
+        elif space == 'global':
+            node = graph['nodes'].get(module + '.' + name)
+            if node:
+                entry['signature'] = node['signature']
+                for field in ('doc', 'assumptions', 'variants'):
+                    if field in node:
+                        entry[field] = node[field]
+        entries[ident] = entry
+    return entries
+
+
+def render(deps, document, output):
+    graph = json.loads(deps.read_bytes())
+    data = json.loads(document.read_bytes())
+    metadata = [(g.pop('hott_links'), g.pop('hott_modes')) for f in data[0] for g in f.get('goals', [])]
+    inferred = [event for f in data[0] for event in f.pop('hott_inferred', [])]
+    allocations = [f.pop('hott_allocated', None) for f in data[0]]
+    fragments, = cli.decode_json(data)
     source = bytearray()
+    commands = []
     enriched = list(transforms.enrich_sentences(fragments))
-    for raw, fr in zip(fragments, enriched):
+    line = 1
+    for raw, fr, allocated in zip(fragments, enriched, allocations, strict=True):
         if isinstance(fr, core.RichSentence):
+            commands.append(len(source))
             fr.input.props['source_offset'] = len(source)
+            fr.input.props['line'] = line
+            if allocated is not None:
+                fr.input.props['allocated'] = allocated
+        line += raw.contents.count('\n')
         source.extend(raw.contents.encode())
-    renderer = LinkedHtml(output.stem, marks(glob, source))
-    snippets = renderer.gen(cli.apply_transforms([enriched], 'coq'))
-    html.ADDITIONAL_HEADS.append('''<style>
-.alectryon-input a { color: inherit; text-decoration: none; }
-.alectryon-input a:hover, .alectryon-input a:focus { text-decoration: underline; }
-.alectryon-input :target { background: #ffe599; scroll-margin-top: 4em; }
-</style>''')
+    terms = Terms()
+    variants = {}
+
+    def goal_field(code, spans, modes):
+        attach(code, spans)
+        if modes:
+            key = tuple((label, terms.field(data)) for label, data in modes.items())
+            code.props['modes'] = variants.setdefault(key, len(variants))
+
+    goals = (goal for fr in enriched for goal in transforms.fragment_goals(fr))
+    for goal, (spans, modes) in zip(goals, metadata, strict=True):
+        goal_field(goal.conclusion, spans[0], modes[0])
+        for hyp, links, forms in zip(goal.hypotheses, spans[1:], modes[1:], strict=True):
+            goal_field(hyp.body, links[0], forms[0])
+            goal_field(hyp.type, links[1], forms[1])
+    displays = {'variants': list(map(dict, variants)), 'values': terms.values}
+    output.with_suffix('.goals.json').write_text(json.dumps(displays, separators=(',', ':')))
+
+    marks = source_marks(graph, source, commands)
+    info = inference_data(inferred, marks, source)
+    # Inferred terms can outweigh all the visible text on a large page.
+    output.with_suffix('.inferred.json').write_text(json.dumps(info, separators=(',', ':')))
+    renderer = LinkedHtml(output.stem, Links(marks))
+    # Do not run literate transforms that strip Fail, interpret comments as
+    # directives or move comments into inputs. Keep fcc's sentence boundaries.
+    snippets = renderer.gen([transforms.group_hypotheses(enriched)])
+    html.ADDITIONAL_HEADS.append('<meta name="viewport" content="width=device-width, initial-scale=1">')
+    html.ADDITIONAL_HEADS.append(f'<meta name="hott-source" content="{sha256(source).hexdigest()}">')
     page = cli.dump_html_standalone(
         snippets, document.name, 'centered', html_minification=False,
         include_banner=True, assets=[], html_classes=[], body_only=False,
         ctx=dict(fpath=str(document), driver_configs={}, include_vernums=False))
     output.write_text(page, encoding='utf-8')
+    sentences = [fr.input.contents for fr in enriched if isinstance(fr, core.RichSentence)]
+    output.with_suffix('.previews.json').write_text(json.dumps(catalog(graph, commands, sentences)))
 
 
 if __name__ == '__main__':

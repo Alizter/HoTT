@@ -250,7 +250,10 @@ jobs:
         key: dune-alectryon-pr-${{ runner.os }}-${{ hashFiles('flake.lock') }}-${{ github.run_id }}-${{ github.run_attempt }}
     # Leave out the intermediate files, which are not part of the docs.
     - name: tar alectryon artifact
-      run: tar -cf alectryon-html.tar -C _build/default --exclude='*.v.alectryon.json' --exclude='*.v.fcc.log' alectryon-html
+      run: |
+        tar -cf alectryon-html.tar -C _build/default \
+          --exclude='*.v.alectryon.json' --exclude='*.deps.json' \
+          --exclude='*.v.fcc.log' --exclude='imports.txt' alectryon-html
     - name: upload alectryon artifact
       uses: actions/upload-artifact@v4
       with:
@@ -438,7 +441,9 @@ jobs:
       run: sudo chown -R 1001:116 .
     # Tar html files
     - name: 'Tar doc files'
-      run: tar -cf timing-html.tar timing-html
+      run: |
+        python3 etc/gen-alectryon-rules/site/timings.py
+        tar -cf timing-html.tar timing-html alectryon-html/timings
     # Upload timing-html artifact
     - name: 'Upload timing-html Artifact'
       uses: actions/upload-artifact@v4
@@ -573,6 +578,7 @@ jobs:
         tar -xf coqdoc-html.tar     -C deploy-doc
         tar -xf timing-html.tar     -C deploy-doc
         cp etc/doc-index.html deploy-doc/index.html
+        python3 etc/gen-alectryon-rules/site/legacy.py deploy-doc/coqdoc-html deploy-doc/alectryon-html
 
     - name: Deploy 🚀
       uses: JamesIves/github-pages-deploy-action@4.1.8
