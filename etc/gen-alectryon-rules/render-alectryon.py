@@ -372,9 +372,8 @@ def render(deps, document, output):
 
     marks = source_marks(graph, source, commands)
     info = inference_data(inferred, marks, source)
-    if info['entries']:
-        payload = json.dumps(info, separators=(',', ':')).replace('<', r'\u003c')
-        html.ADDITIONAL_HEADS.append(f'<script type="application/json" id="inference">{payload}</script>')
+    # Inferred terms can outweigh all the visible text on a large page.
+    output.with_suffix('.inferred.json').write_text(json.dumps(info, separators=(',', ':')))
     renderer = LinkedHtml(output.stem, Links(marks))
     # Do not run literate transforms that strip Fail, interpret comments as
     # directives or move comments into inputs. Keep fcc's sentence boundaries.

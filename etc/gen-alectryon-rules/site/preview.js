@@ -38,7 +38,7 @@ window.addEventListener('DOMContentLoaded', () => {
         active = null;
     }
 
-    let inference;
+    let inference, loading;
     function field(id) {
         const pre = document.createElement('pre');
         for (const part of inference.values[id]) {
@@ -59,8 +59,8 @@ window.addEventListener('DOMContentLoaded', () => {
     }
 
     function inferred(offset) {
-        inference ??= JSON.parse(document.getElementById('inference').textContent);
-        const items = inference.entries[offset];
+        const items = inference?.entries[offset];
+        if (!items) return;
         if (items[0].name) panel.append('Inferred arguments');
         for (const item of items) {
             const label = document.createElement('strong');
@@ -116,6 +116,12 @@ window.addEventListener('DOMContentLoaded', () => {
         const page = url.pathname.split('/').pop();
         const anchor = target.id || (target.href && decodeURIComponent(url.hash.slice(1)));
         if (url.origin !== location.origin || !page.endsWith('.html')) return;
+        if (target.dataset.inferred) {
+            // The arguments belong to the calling module, not the target.
+            const file = location.pathname.replace(/\.html$/, '.inferred.json');
+            loading ??= fetch(file).then(r => r.ok ? r.json() : null).catch(() => null);
+            inference = await loading;
+        }
         const preview = anchor && (await previewCatalog(page))?.[anchor];
         if (target !== active) return;
         panel.replaceChildren();

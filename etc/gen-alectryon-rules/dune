@@ -12,6 +12,7 @@
   ../../alectryon-html/HoTT.Basics.Overture.html
   ../../alectryon-html/HoTT.Sets.Hartogs.html
   ../../alectryon-html/HoTT.Algebra.AbGroups.Abelianization.html
+  ../../alectryon-html/HoTT.Algebra.AbGroups.Abelianization.inferred.json
   ../../alectryon-html/HoTT.Spaces.Int.html)
  (action
   (run python3 %{dep:check-alectryon.py} %{deps})))

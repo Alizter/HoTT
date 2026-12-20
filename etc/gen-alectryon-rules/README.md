@@ -106,6 +106,36 @@ from both the assumptions query and source-level references. The declaration gra
 is loaded only when selected. Follow a neighbour to refocus, use browser
 Back to return and select the middle node to open the source.
 
+The module toolbar offers signature browsing, a persistent module tree,
+Ctrl/Cmd+K fuzzy search and GitHub links (CI repository and revision;
+upstream master by default locally). Find all references lists commands
+with source links, not goals or every use introduced by elaboration.
+Use the paragraph links to share proof steps. Step IDs use byte offsets
+and can change when the source changes. Folds and the selected proof state
+are restored on history navigation. Goal diffs compare successive first
+focused goals and identify hypotheses by name, not proof-term identity.
+
+The Appearance controls store local preferences for colour scheme, text
+size and pane width. In the graph, expand either side, trace a shortest
+directed path or open the linked source viewer over HTTP.
+
+## Inference and syntax
+
+Hover over an underscore in `istrunc_abel` for an example of a whole-body
+hole filled by typeclass inference. In a proof, the extractor examines
+retained evars immediately after each sentence, not the finished proof.
+It shows either the expected type of an open hole or the type of a solved
+term, and distinguishes implicit arguments from typeclass arguments.
+No tactics or inference are replayed. Missing or ambiguous locations,
+unsupported binders, nested holes without retained evars and oversized
+terms are skipped. A signature selector offers implicit arguments,
+universes and notation-free printing when these change the printed type.
+
+Additional links use the parsed Ltac calls, tactic notation productions,
+scope declarations and delimiters. This does not cover every tactic
+expression, redefinition or Ltac2. A syntax preview shows the original
+declaration rather than inventing a type.
+
 ## Command timings
 
 The Timings button requests `timings/<module>.json` and shows elapsed
@@ -126,6 +156,8 @@ For each `.v` file, the rules produce:
 - `<name>.v.alectryon.json` - Source fragments and proof states
 - `<name>.deps.json` - Declaration metadata and source occurrences
 - `<name>.previews.json` - Search and hover data keyed by HTML anchor
+- `<name>.inferred.json` - Occurrence-specific terms fetched on demand
+- `<name>.references.json` - Reverse source links grouped by declaration
 - `<name>.v.fcc.log` - Log output from fcc (useful for debugging)
 
 Files are output to `alectryon-html/` with flattened names (e.g.,

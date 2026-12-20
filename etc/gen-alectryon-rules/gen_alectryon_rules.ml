@@ -176,7 +176,7 @@ let rendering_rule closure vfile : stanza =
      imported indirectly through Require Export. *)
   let imports = List.map (fun vo -> `Local (deps vo)) (SSet.elements (closure vfile)) in
   `Rule (
-    [m ^ ".html"; m ^ ".previews.json"],
+    [m ^ ".html"; m ^ ".previews.json"; m ^ ".inferred.json"],
     [ `Local (m ^ ".v.alectryon.json")
     ; `Local (deps vfile)
     ; `File "etc/gen-alectryon-rules/render-alectryon.py"
