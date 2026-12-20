@@ -10,6 +10,14 @@
 :is(#hott-navigation, #hott-browser, #hott-catalog) button {
     font: inherit;
     cursor: pointer;
+    padding: .25em .5em;
+    border: 1px solid color-mix(in srgb, CanvasText 22%, Canvas);
+    border-radius: .35em;
+    color: inherit;
+    background: Canvas;
+}
+:is(#hott-navigation, #hott-browser, #hott-catalog) button:hover {
+    background: color-mix(in srgb, CanvasText 8%, Canvas);
 }
 #hott-navigation, :is(#hott-browser, #hott-catalog) header {
     display: flex;
@@ -23,14 +31,16 @@
     z-index: 3;
 }
 #hott-navigation { container-type: inline-size; overflow-x: auto; gap: .3rem; }
-#hott-navigation button[aria-pressed=true] { background: Highlight; color: HighlightText; }
+#hott-navigation button[aria-expanded=true] { background: Highlight; color: HighlightText; }
 #hott-navigation .crumbs {
     flex: 1;
     overflow: auto;
     white-space: nowrap;
     text-align: right;
-    scrollbar-width: thin;
+    scrollbar-width: none;
 }
+#hott-navigation .crumbs a { color: inherit; text-underline-offset: .2em; }
+#hott-navigation .crumbs a:not(:hover, :focus-visible) { text-decoration: none; }
 #hott-browser, #hott-catalog {
     padding: 0 1rem 1rem;
     border: 1px solid #91a9b7;

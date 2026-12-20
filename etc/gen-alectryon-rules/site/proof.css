@@ -47,8 +47,11 @@
         position: fixed;
         inset: 0 auto 0 0;
         width: var(--reading-width, 44%);
+        --accent: #00695f;
+        --border: color-mix(in srgb, CanvasText 22%, Canvas);
         background: Canvas;
         color: CanvasText;
+        border-right: 1px solid var(--border);
         z-index: 3;
     }
     .proof-tools, .proof-controls {
@@ -60,12 +63,28 @@
         overflow: auto;
         flex: none;
     }
-    .proof-controls { border-top: 1px solid #91a9b7; }
-    .proof-tools { flex-wrap: wrap; max-height: 28vh; border-bottom: 1px solid #91a9b7; }
-    .proof-tools :is(button, select), .proof-tools label { cursor: pointer; font: inherit; }
-    .proof-tools [role=group] { display: flex; }
-    .proof-tools label { white-space: nowrap; margin-left: auto; }
-    .proof-tools [aria-pressed=true] { background: Highlight; color: HighlightText; }
+    .hott-dark .alectryon-windowed .proof-pane:not([hidden]) { --accent: #69e1cf; }
+    .proof-controls { border-top: 1px solid var(--border); }
+    .proof-tools { flex-wrap: wrap; max-height: 28vh; border-bottom: 1px solid var(--border); }
+    .proof-pane :is(.proof-tools, .proof-controls) :is(button, select) {
+        border: 1px solid var(--border);
+        border-radius: .35em;
+        padding: .28em .55em;
+        background: Canvas;
+        color: inherit;
+        cursor: pointer;
+        font: inherit;
+    }
+    .proof-tools [role=group] { display: flex; gap: .15em; }
+    .proof-tools label { white-space: nowrap; margin-left: auto; cursor: pointer; accent-color: var(--accent); }
+    .proof-pane :is(.proof-tools, .proof-controls) button:is([aria-pressed=true], :enabled:hover) {
+        background: color-mix(in srgb, var(--accent) 12%, Canvas);
+        border-color: var(--accent);
+        color: var(--accent);
+    }
+    .proof-pane .proof-controls button:disabled { opacity: .45; cursor: default; }
+    .proof-pane .proof-state .alectryon-goal { background: color-mix(in srgb, var(--accent) 5%, Canvas); }
+    .proof-pane .proof-state :is(.goal-hyps > span, .goal-conclusion) { background: Canvas; }
     .proof-tools :focus-visible, .proof-state var button:focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
     .proof-pane .proof-state.alectryon-io {
         flex: 1;
@@ -92,7 +111,6 @@
     .proof-state .proof-implicit { text-decoration: underline dotted; text-underline-offset: .2em; }
     .proof-controls a { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font: .9em monospace; color: inherit; text-decoration: none; }
     .proof-controls a:hover { text-decoration: underline; }
-    .proof-controls button { cursor: pointer; font: inherit; }
 }
 
 .proof-fold {
