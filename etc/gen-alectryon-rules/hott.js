@@ -1,4 +1,16 @@
 
+// A versioned URL avoids reusing stale cached data. Integrity also protects
+// an already-open page when a deployment replaces the file at that path.
+async function proofData(kind) {
+    const integrity = document.querySelector(`meta[name="hott-${kind}"]`)?.content;
+    if (!/^sha256-[A-Za-z0-9+/]{43}=$/.test(integrity) || !('integrity' in Request.prototype))
+        throw new Error('Cannot verify proof data');
+    const path = location.pathname.replace(/\.html$/, `.${kind}.json`);
+    const response = await fetch(`${path}?v=${encodeURIComponent(integrity)}`, {integrity});
+    if (!response.ok) throw new Error('Proof data unavailable');
+    return response.json();
+}
+
 window.addEventListener('DOMContentLoaded', () => {
     const banner = document.querySelector('.alectryon-banner');
     if (banner) {

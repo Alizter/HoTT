@@ -123,15 +123,17 @@ window.addEventListener('DOMContentLoaded', () => {
         if (url.origin !== location.origin || !page.endsWith('.html')) return;
         if (target.dataset.inferred) {
             // The arguments belong to the calling module, not the target.
-            const file = location.pathname.replace(/\.html$/, '.inferred.json');
-            loading ??= fetch(file).then(r => r.ok ? r.json() : null).catch(() => null);
+            loading ??= proofData('inferred').catch(() => null);
             inference = await loading;
         }
         const preview = anchor && (await previewCatalog(page))?.[anchor];
         if (target !== active) return;
         panel.replaceChildren();
         if (preview?.name) declaration(preview, page, anchor);
-        if (target.dataset.inferred) inferred(target.dataset.inferred);
+        if (target.dataset.inferred) {
+            if (inference) inferred(target.dataset.inferred);
+            else panel.append('Matching inferred terms unavailable. Refresh the page.');
+        }
         if (!panel.childNodes.length) return;
         panel.hidden = false;
         panel.scrollTop = 0;
