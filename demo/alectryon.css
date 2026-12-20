@@ -799,10 +799,13 @@ In any case, make an exception for comments:
 .show-timings [data-timing] { background: rgb(245 133 20 / var(--heat)) }
 .show-timings [data-timing]::after {
     content: attr(data-timing);
-    font: .8em monospace;
+    font: bold .85em monospace;
+    white-space: nowrap;
     color: #714300;
     padding: 0 .4em;
 }
+#hott-catalog .hotspots a { display: block; padding: .35em; margin: 0; }
+#hott-catalog .hotspots code { display: block; color: CanvasText; overflow-wrap: anywhere; }
 
 html { font-size: var(--reading-size, 100%) }
 .reading-settings { font: .9rem/1.5 system-ui, sans-serif; white-space: normal; margin-bottom: .5rem }
@@ -930,6 +933,8 @@ html { font-size: var(--reading-size, 100%) }
     background: Canvas;
     z-index: 3;
 }
+#hott-navigation { container-type: inline-size; overflow-x: auto; gap: .3rem; }
+#hott-navigation button[aria-pressed=true] { background: Highlight; color: HighlightText; }
 #hott-navigation .crumbs {
     flex: 1;
     overflow: auto;
@@ -967,9 +972,13 @@ html { font-size: var(--reading-size, 100%) }
 #hott-catalog summary { cursor: pointer; font-weight: 600; padding: .3rem 0 }
 #hott-catalog details a[href*="#step-"] { margin-left: 1rem }
 #hott-catalog pre { white-space: pre-wrap; margin: .25rem 0 1.2rem }
-@media (max-width: 50rem) {
+@container (max-width: 36rem) {
     #hott-navigation kbd { display: none }
-    #hott-navigation { gap: .2rem; font-size: .8rem }
+    #hott-navigation button { font-size: .8rem; padding-inline: .25rem }
+}
+@container (max-width: 23rem) {
+    #hott-navigation button { flex: 1; padding-inline: .1rem; font-size: .72rem }
+    #hott-navigation .crumbs { display: none }
 }
 @media print {
     #hott-navigation, #hott-browser, #hott-catalog { display: none }
