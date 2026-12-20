@@ -1,0 +1,40 @@
+
+/* Generated control glyphs don't become part of copied Rocq source. */
+.proof-fold, .proof-link {
+    display: inline-block;
+    cursor: pointer;
+    user-select: none;
+    text-align: center;
+    width: 1.25em;
+}
+.proof-fold {
+    font: inherit;
+    color: inherit;
+    background: transparent;
+    border: 0;
+    padding: 0;
+}
+.proof-fold::before { content: '▾'; }
+.proof-fold[aria-expanded=false]::before { content: '▸'; }
+.proof-fold[aria-expanded=false] { background: rgb(60 130 210 / 15%); }
+.proof-fold[aria-expanded=false][data-excerpt] {
+    width: auto;
+    max-width: 100%;
+    white-space: normal;
+}
+.proof-fold[aria-expanded=false][data-excerpt]::after { content: ' ' attr(data-excerpt); }
+.proof-link::before { content: '¶'; }
+.proof-link { opacity: .55; }
+.alectryon-sentence:hover .proof-link, .proof-link:focus-visible { opacity: 1; }
+.proof-fold:hover, .proof-fold:focus-visible { background: rgb(60 130 210 / 20%); }
+
+.proof-diff {
+    font: .95em/1.45 system-ui, sans-serif;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    padding: .25em .5em;
+}
+.proof-diff summary { cursor: pointer; }
+.proof-new { box-shadow: inset .2em 0 #23804a; }
+.proof-changed { box-shadow: inset .2em 0 #986000; }
+.goal-conclusion mark { color: inherit; background: rgb(255 191 0 / 35%); }

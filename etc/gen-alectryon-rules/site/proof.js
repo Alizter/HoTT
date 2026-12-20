@@ -1,0 +1,229 @@
+
+window.addEventListener('DOMContentLoaded', () => {
+    const root = document.querySelector('.alectryon-root');
+    const {slideshow} = Alectryon;
+    const {sentences} = slideshow;
+    const step = sentence => sentence.querySelector('.alectryon-input [data-range]');
+    const compact = text => text.replace(/\s+/g, ' ').trim();
+
+    // Alectryon groups consecutive names of the same type. Compare each
+    // independently, so that introducing y alongside x doesn't change x.
+    function context(goal) {
+        const result = new Map();
+        for (const row of goal.querySelectorAll('.goal-hyps > span')) {
+            const names = row.querySelector('var').textContent;
+            const type = compact(row.textContent.slice(names.length)); // includes local definitions
+            for (const name of names.split(', ')) result.set(name, {row, type});
+        }
+        return result;
+    }
+
+    // Mark the changed span between common token prefixes and suffixes.
+    // Wrap text nodes individually to preserve syntax colouring and links.
+    function highlight(before, conclusion) {
+        const tokens = text => Array.from(text.matchAll(/[\p{L}\p{N}_']+|\S/gu));
+        const a = tokens(before), b = tokens(conclusion.textContent);
+        let i = 0, j = b.length, k = a.length;
+        while (i < j && i < k && a[i][0] === b[i][0]) i++;
+        while (j > i && k > i && a[k - 1][0] === b[j - 1][0]) { j--; k--; }
+        if (i === j) return; // pure deletion: visible in the previous conclusion
+        const start = b[i].index, end = b[j - 1].index + b[j - 1][0].length;
+        const walker = document.createTreeWalker(conclusion, NodeFilter.SHOW_TEXT);
+        const ranges = [];
+        let offset = 0;
+        while (offset < end && walker.nextNode()) {
+            const node = walker.currentNode;
+            if (offset + node.length > start) {
+                const range = new Range();
+                range.setStart(node, Math.max(0, start - offset));
+                range.setEnd(node, Math.min(node.length, end - offset));
+                ranges.push(range);
+            }
+            offset += node.length;
+        }
+        for (const range of ranges) range.surroundContents(document.createElement('mark'));
+    }
+
+    // fcc records focused goals, not persistent goal identities. Compare
+    // adjacent first goals only; never reach across a gap with no goals.
+    function compare(previous, sentence) {
+        const old = previous.querySelectorAll('.alectryon-goal');
+        const goals = sentence.querySelectorAll('.alectryon-goal');
+        if (!old.length || !goals.length) return;
+        const was = context(old[0]), now = context(goals[0]);
+        const changes = [], before = [];
+        if (old.length !== goals.length) changes.push(`Goals: ${old.length} → ${goals.length}`);
+        for (const [name, {row, type}] of now) {
+            if (was.get(name)?.type === type) continue;
+            const kind = was.has(name) ? 'Changed' : 'New';
+            row.classList.add(kind === 'New' ? 'proof-new' : 'proof-changed');
+            changes.push(`${kind}: ${name}`);
+        }
+        for (const [name, {type}] of was) {
+            if (!now.has(name)) changes.push(`Removed: ${name}`);
+            if (now.get(name)?.type !== type) before.push(name + ' ' + type);
+        }
+        const prior = old[0].querySelector('.goal-conclusion').textContent;
+        const conclusion = goals[0].querySelector('.goal-conclusion');
+        if (compact(prior) !== compact(conclusion.textContent)) {
+            changes.push('Conclusion changed');
+            before.push('⊢ ' + prior);
+            conclusion.classList.add('proof-changed');
+            highlight(prior, conclusion);
+        }
+        if (!changes.length) return;
+        const diff = document.createElement(before.length ? 'details' : 'div');
+        diff.className = 'proof-diff';
+        if (before.length) {
+            const summary = document.createElement('summary');
+            summary.textContent = changes.join(' · ');
+            diff.append(summary, 'Previously:\n' + before.join('\n'));
+        } else diff.textContent = changes.join(' · ');
+        goals[0].before(diff);
+    }
+
+    // Keep the original nodes (including Alectryon's handlers and indexes).
+    // Nested folds retain their own state when an enclosing section reopens.
+    const folds = new Map();
+    function fold(opener, last, label) {
+        const body = document.createElement('span');
+        body.id = `proof-fold-${folds.size}`;
+        const range = new Range();
+        if (opener === last) range.setStartBefore(opener);
+        else range.setStartAfter(opener);
+        range.setEndAfter(last);
+        range.surroundContents(body);
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'proof-fold';
+        button.setAttribute('aria-controls', body.id);
+        if (opener === last) button.dataset.excerpt = label + '…';
+        function set(hidden) {
+            body.hidden = hidden;
+            button.setAttribute('aria-expanded', String(!hidden));
+            button.title = (hidden ? 'Expand ' : 'Collapse ') + label;
+            button.setAttribute('aria-label', button.title);
+        }
+        set(false);
+        folds.set(body, set);
+        button.onclick = () => { set(!body.hidden); save(); };
+        (opener === last ? body : opener).before(button);
+    }
+
+    for (const doc of root.querySelectorAll('.hott-doc')) {
+        if (doc.textContent.length > 320 || doc.textContent.split('\n').length > 5)
+            fold(doc, doc, 'documentation: ' + compact(doc.textContent.replace(/^\(\*+\s*\**/, '')).slice(0, 50));
+    }
+    // Render each diff once, on hover, inline expansion or slideshow selection.
+    const pending = new Set();
+    function inspect(sentence) {
+        if (pending.delete(sentence)) compare(sentences[sentence.alectryon_index - 1], sentence);
+    }
+    const observer = new MutationObserver(records => {
+        for (const {target} of records) if (target.classList.contains('alectryon-target')) inspect(target);
+    });
+    const sections = [];
+    let proof;
+    for (const sentence of sentences) {
+        const input = step(sentence);
+        const command = compact(input.textContent);
+        const section = command.match(/^Section (\S+)\.$/);
+        if (section) sections.push({name: section[1], sentence});
+        if (sections.length && command === `End ${sections.at(-1).name}.`) {
+            const start = sections.pop();
+            fold(start.sentence, sentence, 'section ' + start.name);
+        }
+        if (/^Proof(?:\s|\.)/.test(command)) proof = sentence;
+        const goals = sentence.querySelector('.alectryon-goals');
+        if (proof || goals) {
+            const link = document.createElement('a');
+            link.className = 'proof-link';
+            link.href = '#' + input.id;
+            link.title = 'Link to step: ' + command.slice(0, 80);
+            link.setAttribute('aria-label', link.title);
+            input.parentElement.after(link);
+        }
+        if (proof && sentence !== proof && goals) {
+            pending.add(sentence);
+            observer.observe(sentence, {attributeFilter: ['class']});
+            sentence.addEventListener('mouseenter', () => inspect(sentence), {once: true});
+            sentence.addEventListener('change', () => inspect(sentence), {once: true});
+        }
+        if (proof && /^(Qed|Defined|Admitted|Abort|Save)\b/.test(command)) {
+            fold(proof, sentence, 'proof');
+            proof = null;
+        }
+    }
+
+    function reveal() {
+        // popstate can precede the browser's update of :target.
+        let target;
+        try { target = document.getElementById(decodeURIComponent(location.hash.slice(1))); }
+        catch { return; }
+        if (!target) return;
+        let hidden = false;
+        for (let node = target; node; node = node.parentElement) {
+            if (node.hidden && folds.has(node)) {
+                folds.get(node)(false);
+                hidden = true;
+            }
+        }
+        if (target.matches('[data-range]')) {
+            const sentence = target.closest('.alectryon-sentence');
+            slideshow.navigate(sentence.alectryon_index, true);
+        }
+        if (hidden) target.scrollIntoView();
+    }
+
+    // Windowed mode scrolls the article and pinned output independently of
+    // the window. Store these in the history entry, not a page-wide cache.
+    const pinned = () => sentences[slideshow.pos]?.querySelector('.alectryon-output');
+    const checked = () => root.querySelectorAll('.alectryon-sentence input:checked');
+    const source = document.querySelector('meta[name="hott-source"]')?.content;
+    let timer;
+    function save() {
+        clearTimeout(timer);
+        const proof = {
+            source, pos: slideshow.pos, top: root.scrollTop, y: scrollY, output: pinned()?.scrollTop,
+            open: Array.from(checked(), input => input.id),
+            folded: Array.from(folds.keys()).filter(body => body.hidden).map(body => body.id)
+        };
+        history.replaceState({...history.state, proof}, '');
+    }
+    function restore() {
+        clearTimeout(timer);
+        const state = history.state?.proof;
+        if (!state || state.source !== source) { reveal(); save(); return; }
+        for (const [body, set] of folds) set(state.folded.includes(body.id));
+        for (const input of checked()) input.checked = false;
+        for (const id of state.open) {
+            const input = document.getElementById(id);
+            if (input) {
+                input.checked = true;
+                inspect(input.closest('.alectryon-sentence'));
+            }
+        }
+        if (state.pos < 0) slideshow.end();
+        else slideshow.navigate(state.pos, true);
+        root.scrollTop = state.top;
+        window.scrollTo(scrollX, state.y);
+        inspect(sentences[state.pos]);
+        if (pinned()) pinned().scrollTop = state.output || 0;
+    }
+    document.addEventListener('click', event => {
+        const link = event.target.closest('a[href]');
+        if (!link) return;
+        if (link.hash && link.href === location.href) reveal();
+        save();
+    }, true);
+    document.addEventListener('change', event => {
+        if (event.target.closest('.alectryon-sentence')) save();
+    });
+    document.addEventListener('scroll', () => {
+        clearTimeout(timer);
+        timer = setTimeout(save, 200);
+    }, true);
+    window.addEventListener('pagehide', save);
+    window.addEventListener('pageshow', restore);
+    window.addEventListener('popstate', restore);
+});

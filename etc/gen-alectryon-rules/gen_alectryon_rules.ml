@@ -238,8 +238,8 @@ let () =
   in
   let asset_rules =
     index_rules files direct @
-    [ styled_asset "css" [site_file "preview.css"; site_file "timings.css"; site_file "preferences.css"]
-    ; styled_asset "js" [site_file "preview.js"; site_file "timings.js"; site_file "preferences.js"]
+    [ styled_asset "css" [site_file "preview.css"; site_file "timings.css"; site_file "preferences.css"; site_file "proof.css"]
+    ; styled_asset "js" [site_file "preview.js"; site_file "timings.js"; site_file "preferences.js"; site_file "proof.js"]
     ; site_asset "preferences.js"
     ; site_asset "preferences.css"
     ; pygments_rule
