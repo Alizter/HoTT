@@ -734,6 +734,9 @@ In any case, make an exception for comments:
     .alectryon-standalone .alectryon-windowed .alectryon-sentence:is(:hover, .alectryon-target) .alectryon-output {
         inset: 0 calc(100% - var(--reading-width, 44%)) 0 0;
     }
+    .alectryon-standalone .alectryon-windowed .alectryon-sentence.alectryon-target .alectryon-output {
+        bottom: var(--proof-controls-height);
+    }
 }
 
 /* The gutter and selection replace Alectryon's end-of-command bubbles. */
@@ -889,7 +892,10 @@ html { font-size: var(--reading-size, 100%) }
     .proof-cursor::before { content: '▶'; }
     .alectryon-sentence:hover > .proof-cursor { opacity: .65; }
     .alectryon-target > .proof-cursor { opacity: 1; color: #168cbb; z-index: 1; }
+    /* End the pinned goal's scrollport above the fixed controls. */
+    .alectryon-windowed { --proof-controls-height: 3rem; }
     .alectryon-windowed .proof-controls:not([hidden]) {
+        height: var(--proof-controls-height);
         display: flex;
         align-items: center;
         gap: .35rem;
@@ -907,7 +913,6 @@ html { font-size: var(--reading-size, 100%) }
     .proof-controls a { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font: .9em monospace; color: inherit; text-decoration: none; }
     .proof-controls a:hover { text-decoration: underline; }
     .proof-controls button { cursor: pointer; font: inherit; }
-    .alectryon-windowed .alectryon-sentence.alectryon-target .alectryon-output { padding-bottom: 3.5rem; }
 }
 
 .proof-fold {
