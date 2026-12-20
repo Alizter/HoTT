@@ -1,1 +1,1 @@
-{"Adjunction": {"name": "Adjunction", "syntax": "Abbreviation Adjunction := AdjunctionUnitCounit."}, "AdjointCoreNotations": {"name": "AdjointCoreNotations"}, "429fa44ea2422e33e9f148820f0ac87b": {"name": "AdjointCoreNotations.::type_scope:x_'-|'_x", "syntax": "Infix \"-|\" := Adjunction : type_scope."}}
+{"Adjunction": {"name": "Adjunction", "syntax": "Abbreviation Adjunction := AdjunctionUnitCounit."}, "AdjointCoreNotations": {"name": "AdjointCoreNotations"}, "429fa44ea2422e33e9f148820f0ac87b": {"name": "\"-|\"", "syntax": "Infix \"-|\" := Adjunction : type_scope."}}

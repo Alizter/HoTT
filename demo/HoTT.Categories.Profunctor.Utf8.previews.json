@@ -1,1 +1,1 @@
-{"ca5d1bae59028b38b3fac638fca97963": {"name": "::type_scope:x_'\u21f8'_x", "syntax": "Notation \"x \u21f8 y\" := (Profunctor x y) : type_scope."}}
+{"ca5d1bae59028b38b3fac638fca97963": {"name": "\"x \u21f8 y\"", "syntax": "Notation \"x \u21f8 y\" := (Profunctor x y) : type_scope."}}
