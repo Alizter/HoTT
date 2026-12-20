@@ -50,13 +50,14 @@ let document ~token (doc : Doc.t) =
        overlap the first command. Neither it nor EOF is a sentence. *)
     match node.ast with
     | None -> pos, acc
-    | Some _ ->
+    | Some ast ->
       let start = node.range.start.offset in
       let stop = node.range.end_.offset in
       let sentence =
         `Assoc [ "_type", `String "sentence";
                  "contents", slice start stop;
                  "messages", `List [];
+                 "hott_inferred", `List (Inferred.extract ~token source node ast.v);
                  "goals", `List (goals ~token ~uri:doc.uri node) ]
       in
       stop, sentence :: text pos start acc

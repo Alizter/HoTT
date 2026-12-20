@@ -13,6 +13,7 @@
   rocq-runtime.library
   rocq-runtime.pretyping
   rocq-runtime.printing
+  rocq-runtime.proofs
   rocq-runtime.vernac
   yojson))
 

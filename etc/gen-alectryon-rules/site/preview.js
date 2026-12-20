@@ -38,13 +38,45 @@ window.addEventListener('DOMContentLoaded', () => {
         active = null;
     }
 
-    async function show(target) {
-        const url = new URL(target.href || location.href);
-        const page = url.pathname.split('/').pop();
-        const anchor = target.id || decodeURIComponent(url.hash.slice(1));
-        if (!anchor || url.origin !== location.origin || !page.endsWith('.html')) return;
-        const preview = (await previewCatalog(page))?.[anchor];
-        if (target !== active || !preview?.name) return;
+    let inference;
+    function field(id) {
+        const pre = document.createElement('pre');
+        for (const part of inference.values[id]) {
+            if (typeof part === 'string') pre.append(part);
+            else {
+                const link = document.createElement('a');
+                link.textContent = part[0];
+                link.href = part[1];
+                pre.append(link);
+            }
+        }
+        if (pre.textContent.length <= 220) return pre;
+        const details = document.createElement('details');
+        const summary = document.createElement('summary');
+        summary.textContent = pre.textContent.slice(0, 80) + '…';
+        details.append(summary, pre);
+        return details;
+    }
+
+    function inferred(offset) {
+        inference ??= JSON.parse(document.getElementById('inference').textContent);
+        const items = inference.entries[offset];
+        if (items[0].name) panel.append('Inferred arguments');
+        for (const item of items) {
+            const label = document.createElement('strong');
+            label.textContent = item.name || (item.term === null ? 'Open at this step' : 'Inferred term');
+            if (item.class) label.append(' · Typeclass');
+            else if (item.name) label.append(' · Implicit');
+            const row = document.createElement('p');
+            row.append(label);
+            if (item.term !== null) row.append(field(item.term));
+            else if (item.name) row.append(' · Open at this step');
+            row.append(item.expected ? 'Expected type' : 'Type', field(item.type));
+            panel.append(row);
+        }
+    }
+
+    function declaration(preview, page, anchor) {
         const heading = document.createElement('strong');
         heading.textContent = preview.name;
         const type = document.createElement('pre');
@@ -77,6 +109,19 @@ window.addEventListener('DOMContentLoaded', () => {
         const references = window.referenceButton(page, anchor, preview.name);
         references.addEventListener('click', hide);
         panel.append(' ', references);
+    }
+
+    async function show(target) {
+        const url = new URL(target.href || location.href);
+        const page = url.pathname.split('/').pop();
+        const anchor = target.id || (target.href && decodeURIComponent(url.hash.slice(1)));
+        if (url.origin !== location.origin || !page.endsWith('.html')) return;
+        const preview = anchor && (await previewCatalog(page))?.[anchor];
+        if (target !== active) return;
+        panel.replaceChildren();
+        if (preview?.name) declaration(preview, page, anchor);
+        if (target.dataset.inferred) inferred(target.dataset.inferred);
+        if (!panel.childNodes.length) return;
         panel.hidden = false;
         panel.scrollTop = 0;
         const rect = target.getBoundingClientRect();
@@ -87,7 +132,7 @@ window.addEventListener('DOMContentLoaded', () => {
     }
 
     function enter(event) {
-        const target = event.target.closest('.alectryon-io a[href*="#"], [data-decl]');
+        const target = event.target.closest('.alectryon-io a[href*="#"], [data-decl], [data-inferred]');
         if (!target) return;
         if (target === active && !panel.hidden) {
             clearTimeout(timer);

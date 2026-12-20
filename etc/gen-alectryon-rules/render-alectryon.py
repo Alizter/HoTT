@@ -99,10 +99,14 @@ class Mark:
     stop: int
     ids: list[tuple[str, bool]] = field(default_factory=list)
     href: str = ''
+    inferred: int | None = None
 
     def wrap(self, text, first):
+        attr = '' if self.inferred is None else f' data-inferred="{self.inferred}"'
         if self.href:
-            text = f'<a href="{escape(self.href)}">{text}</a>'
+            text = f'<a href="{escape(self.href)}"{attr}>{text}</a>'
+        elif attr:
+            text = f'<span tabindex="0"{attr}>{text}</span>'
         if first:
             for name, preview in self.ids:
                 attr = ' data-decl tabindex="0"' if preview else ''
@@ -160,6 +164,60 @@ def source_marks(graph, source, commands):
             mark = result.setdefault(start, Mark(stop))
             mark.stop, mark.href = stop, url
     return result
+
+
+def inference_data(events, marks, source):
+    # Keep occurrence-specific terms on this page, not in the shared catalog
+    # for the declaration. Intern repeated fields (often the same instance).
+    fields = {}
+    values = []
+
+    def field(data):
+        if data is None:
+            return None
+        text, spans = data
+        key = text, tuple(map(tuple, spans))
+        if key not in fields:
+            raw = text.encode()
+            parts = []
+            pos = 0
+            for start, stop, module, name in spans:
+                url = href(module, 'global', name)
+                if not url or not pos <= start < stop <= len(raw):
+                    continue
+                if pos < start:
+                    parts.append(raw[pos:start].decode())
+                parts.append([raw[start:stop].decode(), url])
+                pos = stop
+            if pos < len(raw):
+                parts.append(raw[pos:].decode())
+            fields[key] = len(values)
+            values.append(parts)
+        return fields[key]
+
+    grouped = defaultdict(list)
+    for start, stop, arg, data in events:
+        grouped[start, stop, tuple(arg or ())].append(data)
+    entries = defaultdict(list)
+    for (start, stop, arg), candidates in grouped.items():
+        if len(candidates) != 1:
+            continue  # The same tactic may run in different local contexts.
+        mark = marks.get(start)
+        if arg:
+            module, name, _, binder = arg
+            # Only attach to the resolved source reference, never a notation
+            # or a merely similar name at an approximate location.
+            if not mark or mark.stop != stop or not mark.href or mark.href != href(module, 'global', name):
+                continue
+        elif not mark and source[start:stop] == b'_':
+            binder = None
+            mark = marks.setdefault(start, Mark(stop))
+        else:
+            continue
+        mark.inferred = start
+        data, = candidates
+        entries[start].append(dict(data, name=binder, type=field(data['type']), term=field(data['term'])))
+    return {'entries': entries, 'values': values}
 
 
 class Links:
@@ -275,6 +333,7 @@ def render(deps, document, output):
     graph = json.loads(deps.read_bytes())
     data = json.loads(document.read_bytes())
     metadata = [g.pop('hott_links') for f in data[0] for g in f.get('goals', [])]
+    inferred = [event for f in data[0] for event in f.pop('hott_inferred', [])]
     fragments, = cli.decode_json(data)
     source = bytearray()
     commands = []
@@ -291,7 +350,12 @@ def render(deps, document, output):
             attach(hyp.body, body)
             attach(hyp.type, typ)
 
-    renderer = LinkedHtml(output.stem, Links(source_marks(graph, source, commands)))
+    marks = source_marks(graph, source, commands)
+    info = inference_data(inferred, marks, source)
+    if info['entries']:
+        payload = json.dumps(info, separators=(',', ':')).replace('<', r'\u003c')
+        html.ADDITIONAL_HEADS.append(f'<script type="application/json" id="inference">{payload}</script>')
+    renderer = LinkedHtml(output.stem, Links(marks))
     # Do not run literate transforms that strip Fail, interpret comments as
     # directives or move comments into inputs. Keep fcc's sentence boundaries.
     snippets = renderer.gen([transforms.group_hypotheses(enriched)])

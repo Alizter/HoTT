@@ -80,6 +80,37 @@ for cls, name in [('hyp-type', 'abel_in_comm'), ('goal-conclusion', 'Abel')]:
     assert page.find(id=name) and sentence.select_one(f'.{cls} a[href="{href}"]'), href
 assert page.find(id='Abel').find_parent(class_='alectryon-input').get_text().startswith('Definition Abel')
 
+# Inference belongs to this occurrence, not the final global declaration.
+inference = json.loads(page.find(id='inference').string)
+
+
+def inferred(tag):
+    return inference['entries'][tag['data-inferred']]
+
+
+def printed(index):
+    return ''.join(p if isinstance(p, str) else p[0] for p in inference['values'][index])
+
+
+command = page.find(id='istrunc_abel').find_parent(class_='alectryon-input')
+hole = command.select_one('[data-inferred]')
+assert hole.get_text() == '_' and hole['tabindex'] == '0'
+instance, = inferred(hole)
+assert instance['class'] and instance['expected'] and printed(instance['type']) == 'IsHSet Abel'
+term = inference['values'][instance['term']]
+assert term[0] == ['istrunc_truncation', 'HoTT.Truncations.Core.html#Trunc.istrunc_truncation']
+assert 'group_type G' in printed(instance['term'])
+
+# A tactic can leave some explicit holes open and solve others immediately.
+command = next(c for c in page.select('.alectryon-input')
+               if c.get_text() == 'nrefine (transport_compose _ _ _ _ @ _).')
+holes = [inferred(t)[0] for t in command.select('[data-inferred]') if t.get_text() == '_']
+assert len(holes) == 5 and printed(holes[0]['term']) == 'P'
+assert holes[-1]['term'] is None and 'transport' in printed(holes[-1]['type'])
+args = inferred(page.select_one('a[data-inferred][href$="#surjinj_inv"]'))
+assert any(a['name'] == 'A' and not a['class'] for a in args)
+assert any(a['class'] and printed(a['term']).startswith('issurjinj_isabel') for a in args)
+
 # Module, section and inductive share a basename. In particular, recursive
 # references inside the inductive must not jump to the module or section.
 page = read_page(integers)

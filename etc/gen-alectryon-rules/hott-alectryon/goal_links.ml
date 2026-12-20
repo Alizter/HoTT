@@ -18,7 +18,7 @@ let destination r =
 
 (* The externalizer chooses the shortest unambiguous name in this context.
    Track the actual qualid objects returned, not other uses of the same text. *)
-let tagged ~flags env sigma term =
+let tagged ?(value=false) ~flags env sigma term =
   let refs = ref [] in
   let original = Constrextern.get_extern_reference () in
   let remember ?loc vars r =
@@ -29,7 +29,9 @@ let tagged ~flags env sigma term =
   let expr =
     Constrextern.set_extern_reference remember;
     Fun.protect ~finally:(fun () -> Constrextern.set_extern_reference original)
-      (fun () -> Constrextern.extern_type ~goal_concl_style:true ~flags env sigma term)
+      (fun () ->
+         if value then Constrextern.extern_constr ~flags env sigma term
+         else Constrextern.extern_type ~goal_concl_style:true ~flags env sigma term)
   in
   let flags = Ppconstr.of_printing_flags flags in
   let destinations = Hashtbl.create 16 in
