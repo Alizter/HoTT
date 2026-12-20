@@ -11,11 +11,14 @@ async function commandTimes() {
 function setupTimings(button, openCatalog) {
     const elapsed = s => s < 1 ? `${Math.round(s * 1000)} ms` : `${s.toFixed(3)} s`;
     const bytes = n => n < 1024 ? `${n} B` : n < 1048576 ? `${(n / 1024).toFixed(1)} KiB` : `${(n / 1048576).toFixed(1)} MiB`;
-    let rows, metric = 'time', overlay = true;
-    button.onclick = async () => {
-        const list = openCatalog('Command hotspots');
+    const settings = document.querySelector('.reading-settings');
+    settings.insertAdjacentHTML('beforeend', '<label><input type="checkbox" name="timings"> Show timings in source</label>');
+    const overlay = settings.querySelector('[name=timings]');
+    let rows, loading, metric = 'time';
+    async function load() {
+        loading ??= commandTimes().catch(() => null);
+        const times = await loading;
         if (!rows) {
-            const times = await commandTimes().catch(() => null);
             rows = Array.from(document.querySelectorAll('[data-range]'), span => {
                 const sample = times?.[span.dataset.range];
                 // Older timing artifacts have only elapsed seconds.
@@ -25,6 +28,31 @@ function setupTimings(button, openCatalog) {
             });
             if (!rows.some(row => row.time !== undefined)) metric = 'allocated';
         }
+    }
+    function showValues() {
+        document.body.classList.toggle('show-timings', overlay.checked);
+        if (!overlay.checked) return;
+        const format = metric === 'allocated' ? bytes : elapsed;
+        const max = rows.reduce((m, row) => Math.max(m, row[metric] || 0), 0) || 1;
+        for (const row of rows) {
+            const value = row[metric];
+            if (value === undefined) delete row.span.dataset.timing;
+            else {
+                row.span.dataset.timing = format(value);
+                row.span.style.setProperty('--heat', .55 * Math.sqrt(value / max));
+            }
+        }
+    }
+    overlay.onchange = async () => {
+        try { localStorage.setItem('hott.reading.timings', String(overlay.checked)); } catch {}
+        if (overlay.checked) await load();
+        showValues();
+    };
+    try { overlay.checked = localStorage.getItem('hott.reading.timings') === 'true'; } catch {}
+    if (overlay.checked) load().then(showValues);
+    button.onclick = async () => {
+        const list = openCatalog('Command hotspots');
+        await load();
         list.innerHTML = `<select aria-label="Rank commands by">
             <option value="time">Real time</option>
             <option value="user">User CPU time</option>
@@ -36,7 +64,7 @@ function setupTimings(button, openCatalog) {
         const ranking = list.querySelector('ol');
         for (const option of select.options) option.disabled = !rows.some(row => row[option.value] !== undefined);
         select.value = metric;
-        check.checked = overlay;
+        check.checked = overlay.checked;
         function render() {
             metric = select.value;
             const format = metric === 'allocated' ? bytes : elapsed;
@@ -46,15 +74,7 @@ function setupTimings(button, openCatalog) {
             list.querySelector('p').textContent = ranked.length
                 ? `${note}: ${format(sum)} across ${ranked.length} commands. Showing the top 20 nonzero values.`
                 : `No matching ${note} available.`;
-            const max = ranked[0]?.[metric] || 1;
-            for (const row of rows) {
-                const value = row[metric];
-                if (value === undefined) delete row.span.dataset.timing;
-                else {
-                    row.span.dataset.timing = format(value);
-                    row.span.style.setProperty('--heat', .55 * Math.sqrt(value / max));
-                }
-            }
+            showValues();
             ranking.replaceChildren();
             for (const row of ranked.slice(0, 20)) {
                 if (!row[metric]) break;
@@ -77,10 +97,9 @@ function setupTimings(button, openCatalog) {
         }
         select.onchange = render;
         check.onchange = () => {
-            overlay = check.checked;
-            document.body.classList.toggle('show-timings', overlay);
+            overlay.checked = check.checked;
+            overlay.onchange();
         };
         render();
-        check.onchange();
     };
 }
