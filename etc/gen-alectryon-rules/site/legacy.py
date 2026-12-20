@@ -40,6 +40,15 @@ def publish(legacy, site):
     # should not invalidate every module's highlighting and proof states.
     versions = {name: sha256((site / name).read_bytes()).hexdigest()[:16]
                 for name in ('alectryon.js', 'alectryon.css', 'pygments.css')}
+    # The graph loader and its packed edge format must be updated together.
+    explorer = sha256()
+    for name in ('search.js', 'graph.js', 'graph-layout.js', 'graph.css', 'modules.js', 'declarations.js'):
+        explorer.update((site / name).read_bytes())
+    for name in ('index.html', 'toc.html'):
+        page = site / name
+        updated = page.with_suffix('.tmp')
+        updated.write_text(page.read_text().replace('"search.js"', f'"search.js?v={explorer.hexdigest()[:16]}"'))
+        updated.replace(page)
     for source in legacy.glob('HoTT*.html'):
         if not re.fullmatch(r'HoTT(?:_Contrib)?\.[\w.]+\.html', source.name):
             continue  # Make also documents the test suite.

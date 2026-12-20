@@ -71,6 +71,8 @@ function setupSearch(lookup, modules, open) {
     });
 }
 
+// Carry the deployment's cache key to dynamically loaded explorer assets.
+const explorerVersion = new URL(document.currentScript.src).search;
 if (document.getElementById('lookup')) {
     const modules = Array.from(document.querySelectorAll('#browse a'), a => a.getAttribute('href').slice(0, -5));
     setupSearch(document.getElementById('lookup'), modules, () => {});
@@ -85,12 +87,12 @@ if (document.getElementById('lookup')) {
         style.id = 'graph-style';
         style.rel = 'stylesheet';
         style.onerror = () => { document.getElementById('explore').textContent = 'Graph unavailable'; };
-        style.href = 'graph.css';
+        style.href = 'graph.css' + explorerVersion;
         document.head.append(style);
         for (const src of ['modules.js', 'graph-layout.js', 'graph.js']) {
             const script = document.createElement('script');
             script.async = false; // Fetch together, execute in order.
-            script.src = src;
+            script.src = src + explorerVersion;
             script.onerror = () => {
                 document.getElementById('explore').textContent = 'Graph unavailable';
             };

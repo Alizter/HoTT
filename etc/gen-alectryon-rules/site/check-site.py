@@ -22,7 +22,7 @@ assert all(dep in imports for deps in imports.values() for dep in deps)
 assert 'HoTT.Basics' in imports[module.stem]
 assert 'HoTT.Basics.Overture' not in imports[module.stem]  # indirect import
 assert [module.name + '#Abel_ind', 'Abel_ind'] in entries
-nodes = json.loads(declarations.read_text().removeprefix('loadDeclarations(').removesuffix(');'))
+nodes = json.loads(declarations.read_text().removeprefix('loadDeclarationEdges(').removesuffix(');'))
 urls = {url for url, _ in entries}
 kinds = {url: kind for url, _, kind, _, _ in nodes}
 counts = {url: count for url, _, _, count, _ in nodes}

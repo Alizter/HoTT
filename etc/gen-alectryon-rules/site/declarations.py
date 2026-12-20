@@ -30,4 +30,4 @@ def write_graph(modules):
     for name, (url, label, kind, count, deps) in nodes.items():
         edges = sorted(4 * ids[d] + flags for d, flags in deps.items() if d != name and d in ids)
         rows.append((url, label, kind, count, edges))
-    Path('declarations.js').write_text('loadDeclarations(' + json.dumps(rows, separators=(',', ':')) + ');')
+    Path('declarations.js').write_text('loadDeclarationEdges(' + json.dumps(rows, separators=(',', ':')) + ');')

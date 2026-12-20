@@ -106,8 +106,12 @@ main:has(> #graph:not([hidden])) > :not(#graph) { display: none }
 #inspector > p { font-size: .91em }
 
 @media (max-width: 52rem) {
-    #workspace { flex-direction: column }
-    #inspector { width: 100%; max-height: 42%; border: 0; border-top: 1px solid var(--line) }
+    /* Let the page grow instead of squeezing the graph between panels. */
+    #workspace { flex-direction: column; flex: 1 0 auto }
+    #view { flex: 1 0 auto }
+    #canvas { flex: 1 0 max(12rem, 35dvh) }
+    #source-view { flex: none; height: max(10rem, 35dvh) }
+    #inspector { flex: none; width: 100%; max-height: 42dvh; border: 0; border-top: 1px solid var(--line) }
     #graph .toolbar { gap: .35rem .65rem; font-size: .83rem; padding: .4rem }
     #graph-search { order: 1; flex: 1 1 100% }
     #picker { flex: 1 1 5rem }

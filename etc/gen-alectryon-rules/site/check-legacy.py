@@ -24,9 +24,13 @@ with TemporaryDirectory() as tmp:
         f'<a id="lab{i}"></a><h{level} class="section">Title</h{level}>'
         for i, level in enumerate([1, 3, 2, 2], 80)))
     assets = ('alectryon.js', 'alectryon.css', 'pygments.css')
-    for name in assets:
+    for name in (*assets, 'search.js', 'graph.js', 'graph-layout.js', 'graph.css', 'modules.js', 'declarations.js'):
         (site / name).write_text(name)
+    for name in ('index.html', 'toc.html'):
+        (site / name).write_text('<script src="search.js"></script>')
     publish(old, site)
+    assert 'search.js?v=' in (site / 'index.html').read_text()
+    assert (site / 'index.html').read_text() == (site / 'toc.html').read_text()
     assert f'"{page.name}" + location.search + location.hash' in alias.read_text()
     restored = page.read_bytes()
     doc = BeautifulSoup(restored, 'html.parser', from_encoding='utf-8')

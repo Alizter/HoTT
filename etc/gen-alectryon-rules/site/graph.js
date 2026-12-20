@@ -36,7 +36,7 @@ function loadModules() {
 }
 
 // The much larger declaration graph loads only on demand.
-function loadDeclarations(rows) {
+function loadDeclarationEdges(rows) {
     declarationNodes = new Map(rows.map(([url, name, kind, count, edges]) => [url, {
         name, kind, count, users: new Map(),
         // Low bits: type (1), body (2), or both (3). Imports use 0.
@@ -446,7 +446,7 @@ function requestDeclarations() {
     if (byId('declarations')) return;
     const script = element('script');
     script.id = 'declarations';
-    script.src = 'declarations.js';
+    script.src = 'declarations.js' + explorerVersion;
     script.onerror = () => {
         script.remove();
         if (workspace.hidden) byId('graph-status').firstChild.textContent = 'Declaration graph unavailable. ';
@@ -467,7 +467,10 @@ sourceView.onload = () => {
         const link = event.target.closest('a[href], [data-decl]');
         if (!link) return;
         const url = new URL(link.href || doc.URL);
-        if (url.origin !== location.origin) return;
+        if (url.origin !== location.origin) {
+            link.target = '_blank';
+            return;
+        }
         const page = url.pathname.split('/').pop();
         if (page === 'index.html') link.target = '_top';
         if (!page.endsWith('.html') || !Object.hasOwn(imports, page.slice(0, -5))) return;
@@ -475,7 +478,8 @@ sourceView.onload = () => {
         // Until membership is known, let the source viewer follow the link.
         if (hash && !declarationNodes?.has(page + hash)) return;
         event.preventDefault();
-        location.hash = graphLink(page + hash);
+        if (page + hash === root) inspect(root);
+        else location.hash = graphLink(page + hash);
     });
 };
 
