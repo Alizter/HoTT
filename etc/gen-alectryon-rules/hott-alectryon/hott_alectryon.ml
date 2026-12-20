@@ -21,8 +21,9 @@ let goal (g : _ Goal.t) =
     `List (get g.ty :: List.map hyp g.hyps)
   in
   `Assoc [ "_type", `String "goal";
-           "hott_links", fields fst;
-           "hott_modes", fields snd;
+           "hott_links", fields (fun (links, _, _) -> links);
+           "hott_modes", fields (fun (_, modes, _) -> modes);
+           "hott_uses", fields (fun (_, _, uses) -> uses);
            "name", optional (fun n -> string (Libnames.string_of_path n)) g.info.name;
            "conclusion", pp g.ty;
            "hypotheses", `List (List.map hypothesis g.hyps) ]
@@ -34,8 +35,8 @@ let goals ~token ~uri (node : Doc.Node.t) =
   in
   let result = Info.Goals.goals ~token ~pr:Goal_links.print ~compact:true ~st:node.state in
   match result.r with
-  | Completed (Ok None) -> []
-  | Completed (Ok (Some gs)) -> List.map goal gs.goals
+  | Completed (Ok None) -> None
+  | Completed (Ok (Some gs)) -> Some (List.map goal gs.goals)
   | Completed (Error (Anomaly { msg; _ } | User { msg; _ })) ->
     error (Coq.Pp_t.to_string msg)
   | Interrupted -> error "Goal extraction interrupted"
@@ -64,13 +65,15 @@ let document ~token (doc : Doc.t) =
           `Int (int_of_float stats.memory * (Sys.word_size / 8))
         | _ -> `Null
       in
+      let focused = goals ~token ~uri:doc.uri node in
       let sentence =
         `Assoc [ "_type", `String "sentence";
                  "hott_allocated", allocated;
                  "contents", slice start stop;
                  "messages", `List [];
                  "hott_inferred", `List (Inferred.extract ~token source node ast.v);
-                 "goals", `List (goals ~token ~uri:doc.uri node) ]
+                 "hott_snapshot", `Bool (Stdlib.Option.is_some focused);
+                 "goals", `List (Stdlib.Option.value ~default:[] focused) ]
       in
       stop, sentence :: text pos start acc
   in

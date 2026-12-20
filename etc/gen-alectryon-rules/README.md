@@ -71,9 +71,13 @@ through Rocq's externalizer and measures their UTF-8 byte ranges after line
 breaking. Each goal has a `hott_links` array: conclusion spans, followed by a
 pair of body and type spans for each hypothesis (null for an absent body).
 Each span is `[start, stop, module, name]`, relative to that printed field.
-The renderer removes this extension before decoding with Alectryon. Locals,
-notation not printed as a global reference and raw-printer fallbacks are not
-linked. Source commands keep their original boundaries; literate transforms
+A null module denotes a local identifier in this goal, not a URL. `hott_uses`
+records each field's kernel dependencies, including implicit arguments and
+section dependencies that may have no visible token. `hott_snapshot` on a
+sentence distinguishes an empty focus from the absence of a proof state.
+The renderer removes these extensions before decoding with Alectryon. Notation
+not printed as a reference and raw-printer fallbacks are not linked.
+Source commands keep their original boundaries; literate transforms
 that move or strip text are not applied.
 
 Between commands, the renderer uses Alectryon's literate lexer to distinguish
@@ -145,8 +149,14 @@ upstream master by default locally). Find all references lists commands
 with source links, not goals or every use introduced by elaboration.
 Click a line number to link to its first command. For multiple commands on one line, the pinned statement in the goal pane links to the exact step. Step IDs use byte offsets
 and can change when the source changes. Folds and the selected proof state
-are restored on history navigation. Goal diffs compare successive first
-focused goals and identify hypotheses by name, not proof-term identity.
+are restored on history navigation. In the pinned pane, **Before** shows the
+immediately preceding command's state; **After** shows the pinned command's
+state. Pick a focused goal in either view. **Diff** compares the first goal
+in each position and identifies hypotheses by name, not proof-term identity.
+An empty focus does not imply that the proof is complete. Select a hypothesis
+name to highlight references in the current goal; dotted underlines on fields
+indicate dependencies without a tagged occurrence. **Relevant only** keeps
+the conclusion's transitive dependencies, including local definitions.
 Under Appearance, choose a proof-state display to show implicit arguments,
 universes or terms without notation. This loads a separate table of alternate
 printouts from the original sentence states and recalculates visible diffs.
@@ -213,7 +223,7 @@ The sticky Timings menu ranks the current module's 20 slowest commands or larges
 
 Allocation counts come from Flèche's per-command change in OCaml `Gc.major_words`, converted to bytes. These include promotions and exclude allocations that stay in the minor heap. They are neither peak nor retained memory. Cached or missing measurements are omitted.
 
-The Timings button requests `timings/<module>.json` and shows elapsed (real), user CPU and system CPU seconds from CI's timed Rocq build, in that order. These are not measurements of `fcc`. The graph uses the sum of elapsed times. Colour intensity is relative to the largest value on the page for the selected metric.
+Pinning a command or opening Timings requests `timings/<module>.json`. The pane shows elapsed time when available. The Timings button shows elapsed (real), user CPU and system CPU seconds from CI's timed Rocq build, in that order. These are not measurements of `fcc`. The graph uses the sum of elapsed times. Colour intensity is relative to the largest value on the page for the selected metric.
 The overlay requires an identical source digest and exact command byte
 ranges. It is optional: local builds have no timings by default.
 

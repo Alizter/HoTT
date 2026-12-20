@@ -8,16 +8,18 @@ async function commandTimes() {
     if (source === document.querySelector('meta[name="hott-source"]').content) return times;
 }
 
+let timingRequest;
+const loadTimes = () => timingRequest ??= commandTimes().catch(() => null);
+const elapsed = s => s < 1 ? `${Math.round(s * 1000)} ms` : `${s.toFixed(3)} s`;
+
 function setupTimings(button, openCatalog) {
-    const elapsed = s => s < 1 ? `${Math.round(s * 1000)} ms` : `${s.toFixed(3)} s`;
     const bytes = n => n < 1024 ? `${n} B` : n < 1048576 ? `${(n / 1024).toFixed(1)} KiB` : `${(n / 1048576).toFixed(1)} MiB`;
     const settings = document.querySelector('.reading-settings');
     settings.insertAdjacentHTML('beforeend', '<label><input type="checkbox" name="timings"> Show timings in source</label>');
     const overlay = settings.querySelector('[name=timings]');
-    let rows, loading, metric = 'time';
+    let rows, metric = 'time';
     async function load() {
-        loading ??= commandTimes().catch(() => null);
-        const times = await loading;
+        const times = await loadTimes();
         if (!rows) {
             rows = Array.from(document.querySelectorAll('[data-range]'), span => {
                 const sample = times?.[span.dataset.range];

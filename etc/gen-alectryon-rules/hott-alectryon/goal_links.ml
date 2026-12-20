@@ -18,7 +18,7 @@ let destination r =
 
 (* The externalizer chooses the shortest unambiguous name in this context.
    Track the actual qualid objects returned, not other uses of the same text. *)
-let tagged ?(value=false) ?(limit=max_int) ~flags env sigma term =
+let tagged ?(locals=Id.Set.empty) ?(value=false) ?(limit=max_int) ~flags env sigma term =
   let refs = ref [] and remaining = ref limit in
   let original = Constrextern.get_extern_reference () in
   let remember ?loc vars r =
@@ -37,13 +37,26 @@ let tagged ?(value=false) ?(limit=max_int) ~flags env sigma term =
   in
   let flags = Ppconstr.of_printing_flags flags in
   let destinations = Hashtbl.create 16 in
+  (* Goal-style detyping freshens bound variables away from all names in
+     the goal environment. Thus a bare variable CRef can be checked against
+     the actual Var nodes of this term. Never do this for inferred terms,
+     or use the printed text to resolve a reference. *)
+  let resolve q =
+    match List.assq_opt q !refs with
+    | Some (GlobRef.VarRef id) when Id.Set.mem id locals -> `Null, Id.to_string id
+    | Some r -> let file, name = destination r in `String file, name
+    | None ->
+      let id = Libnames.qualid_basename q in
+      if not (Libnames.qualid_is_ident q && Id.Set.mem id locals) then raise Not_found;
+      `Null, Id.to_string id
+  in
   let rec print sep after level expr =
     let text = Ppconstr.modular_constr_pr ~flags print sep after level expr in
     match expr.CAst.v with
     | Constrexpr.CRef (q, _) ->
       if Hashtbl.length destinations >= limit then raise Not_found;
       (try
-         let file, name = destination (List.assq q !refs) in
+         let file, name = resolve q in
          let tag = "hott:" ^ string_of_int (Hashtbl.length destinations) in
          Hashtbl.add destinations tag (Libnames.string_of_qualid q, file, name);
          Pp.tag tag text
@@ -70,7 +83,7 @@ let render (pp, destinations) =
       let stop = Buffer.length buf in
       let start = stop - String.length label in
       if start >= Hashtbl.find starts tag && Buffer.sub buf start (stop-start) = label then
-        spans := `List [`Int start; `Int stop; `String file; `String name] :: !spans;
+        spans := `List [`Int start; `Int stop; file; `String name] :: !spans;
       ""
     | _ -> ""
   in
@@ -86,8 +99,8 @@ let display_modes (flags : PrintingFlags.t) = [
   "Without notation", {flags with extern = {flags.extern with notations = false}};
 ]
 
-let print_default ~token env sigma term =
-  let f term = render (tagged ~flags:(PrintingFlags.current ()) env sigma term) in
+let print_default ~token ~locals env sigma term =
+  let f term = render (tagged ~locals ~flags:(PrintingFlags.current ()) env sigma term) in
   match Coq.Protect.eval ~token ~f term with
   | { r = Completed (Ok result); _ } -> result
   | { r = Completed (Error _); _ } ->
@@ -98,9 +111,10 @@ let print_default ~token env sigma term =
 (* Use the actual local context, even if the default text is identical to
    a previous goal. Deduplicate printed strings, never the input terms. *)
 let print ~token env sigma term =
-  let text, links = print_default ~token env sigma term in
+  let locals = Termops.collect_vars sigma term in
+  let text, links = print_default ~token ~locals env sigma term in
   let alternative (label, flags) =
-    let f term = render (tagged ~limit:512 ~flags env sigma term) in
+    let f term = render (tagged ~locals ~limit:512 ~flags env sigma term) in
     match Coq.Protect.eval ~token ~f term with
     | { r = Completed (Ok (s, refs)); _ } when s <> text && String.length s <= 16384 ->
       Some (label, `List [`String s; refs])
@@ -108,4 +122,7 @@ let print ~token env sigma term =
     | { r = Interrupted; _ } -> failwith "Goal printing interrupted"
   in
   let modes = List.filter_map alternative (display_modes (PrintingFlags.current ())) in
-  text, (links, `Assoc modes)
+  (* Include implicit dependencies of section constants, even if there is
+     no corresponding visible token in any of the printed forms. *)
+  let uses = Termops.global_vars_set env sigma term |> Id.Set.elements in
+  text, (links, `Assoc modes, `List (List.map (fun id -> `String (Id.to_string id)) uses))

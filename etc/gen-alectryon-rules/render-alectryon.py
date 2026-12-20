@@ -149,8 +149,11 @@ class Mark:
     ids: list[tuple[str, bool]] = field(default_factory=list)
     href: str = ''
     inferred: int | None = None
+    local: str | None = None
 
     def wrap(self, text, first):
+        if self.local is not None:
+            return f'<span data-local="{escape(self.local)}">{text}</span>'
         attr = '' if self.inferred is None else f' data-inferred="{self.inferred}"'
         if self.href:
             if self.href.startswith('https://rocq-prover.org/'):
@@ -265,12 +268,13 @@ class Terms:
             parts = []
             pos = 0
             for start, stop, module, name in spans:
-                url = href(module, 'global', name)
-                if not url or not pos <= start < stop <= len(raw):
+                url = href(module, 'global', name) if module is not None else None
+                if (module is not None and not url) or not pos <= start < stop <= len(raw):
                     continue
                 if pos < start:
                     parts.append(raw[pos:start].decode())
-                parts.append([raw[start:stop].decode(), url])
+                label = raw[start:stop].decode()
+                parts.append([label, url] if url else [label, None, name])
                 pos = stop
             if pos < len(raw):
                 parts.append(raw[pos:].decode())
@@ -408,8 +412,10 @@ class LinkedHtml(html.HtmlGenerator):
         highlighted = super().highlight_enriched(code)
         if 'source_offset' in code.props or 'links' in code.props:
             self.link_highlighted(code, highlighted)
-        if 'modes' in code.props:
-            highlighted.text = f'<span data-goal-modes="{code.props["modes"]}">{highlighted.text}</span>'
+        if 'uses' in code.props:
+            modes = f' data-goal-modes="{code.props["modes"]}"' if 'modes' in code.props else ''
+            uses = escape(' '.join(code.props['uses']))
+            highlighted.text = f'<span data-uses="{uses}"{modes}>{highlighted.text}</span>'
         return highlighted
 
     def link_highlighted(self, code, highlighted):
@@ -430,7 +436,8 @@ class LinkedHtml(html.HtmlGenerator):
         if 'source_offset' in code.props:
             start = code.props['source_offset']
             memory = f' data-allocated="{code.props["allocated"]}"' if 'allocated' in code.props else ''
-            highlighted.text = (f'<span id="step-{start}" data-range="{start}:{offset}" data-line="{code.props["line"]}"{memory}>'
+            snapshot = ' data-snapshot' if code.props['snapshot'] else ''
+            highlighted.text = (f'<span id="step-{start}" data-range="{start}:{offset}" data-line="{code.props["line"]}"{memory}{snapshot}>'
                                 f'{highlighted.text}</span>')
 
 
@@ -439,8 +446,9 @@ def attach(code, spans):
         return
     links = {}
     for start, stop, module, name in spans:
-        url = href(module, 'global', name)
-        if url:
+        if module is None:
+            links[start] = Mark(stop, local=name)
+        elif url := href(module, 'global', name):
             links[start] = Mark(stop, href=url)
     code.props['links'] = Links(links)
 
@@ -475,7 +483,9 @@ def catalog(graph, commands, sentences):
 def render(deps, document, output):
     graph = json.loads(deps.read_bytes())
     data = json.loads(document.read_bytes())
-    metadata = [(g.pop('hott_links'), g.pop('hott_modes')) for f in data[0] for g in f.get('goals', [])]
+    metadata = [(g.pop('hott_links'), g.pop('hott_modes'), g.pop('hott_uses'))
+                for f in data[0] for g in f.get('goals', [])]
+    snapshots = [f.pop('hott_snapshot', False) for f in data[0]]
     inferred = [event for f in data[0] for event in f.pop('hott_inferred', [])]
     allocations = [f.pop('hott_allocated', None) for f in data[0]]
     fragments, = cli.decode_json(data)
@@ -483,11 +493,12 @@ def render(deps, document, output):
     commands = []
     enriched = list(transforms.enrich_sentences(fragments))
     line = 1
-    for raw, fr, allocated in zip(fragments, enriched, allocations, strict=True):
+    for raw, fr, allocated, snapshot in zip(fragments, enriched, allocations, snapshots, strict=True):
         if isinstance(fr, core.RichSentence):
             commands.append(len(source))
             fr.input.props['source_offset'] = len(source)
             fr.input.props['line'] = line
+            fr.input.props['snapshot'] = snapshot
             if allocated is not None:
                 fr.input.props['allocated'] = allocated
         line += raw.contents.count('\n')
@@ -495,18 +506,21 @@ def render(deps, document, output):
     terms = Terms()
     variants = {}
 
-    def goal_field(code, spans, modes):
+    def goal_field(code, spans, modes, uses):
+        if code is None:
+            return
+        code.props['uses'] = uses
         attach(code, spans)
         if modes:
             key = tuple((label, terms.field(data)) for label, data in modes.items())
             code.props['modes'] = variants.setdefault(key, len(variants))
 
     goals = (goal for fr in enriched for goal in transforms.fragment_goals(fr))
-    for goal, (spans, modes) in zip(goals, metadata, strict=True):
-        goal_field(goal.conclusion, spans[0], modes[0])
-        for hyp, links, forms in zip(goal.hypotheses, spans[1:], modes[1:], strict=True):
-            goal_field(hyp.body, links[0], forms[0])
-            goal_field(hyp.type, links[1], forms[1])
+    for goal, (spans, modes, uses) in zip(goals, metadata, strict=True):
+        goal_field(goal.conclusion, spans[0], modes[0], uses[0])
+        for hyp, links, forms, deps in zip(goal.hypotheses, spans[1:], modes[1:], uses[1:], strict=True):
+            goal_field(hyp.body, links[0], forms[0], deps[0])
+            goal_field(hyp.type, links[1], forms[1], deps[1])
     displays = {'variants': list(map(dict, variants)), 'values': terms.values}
     output.with_suffix('.goals.json').write_text(json.dumps(displays, separators=(',', ':')))
 

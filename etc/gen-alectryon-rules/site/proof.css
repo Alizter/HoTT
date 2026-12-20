@@ -1,6 +1,6 @@
 
 /* Generated control glyphs don't become part of copied Rocq source. */
-.proof-cursor, .proof-controls { display: none; }
+.proof-cursor, .proof-pane { display: none; }
 @media screen {
     /* Reserve a gutter for folds so Proof. and Section keep their source indentation. */
     .alectryon-root .alectryon-io { padding-left: calc(var(--line-width) + 1.25em); }
@@ -38,24 +38,58 @@
     .proof-cursor::before { content: '▶'; }
     .alectryon-sentence:hover > .proof-cursor { opacity: .65; }
     .alectryon-target > .proof-cursor { opacity: 1; color: #168cbb; z-index: 1; }
-    /* End the pinned goal's scrollport above the fixed controls. */
-    .alectryon-windowed { --proof-controls-height: 3rem; }
-    .alectryon-windowed .proof-controls:not([hidden]) {
-        height: var(--proof-controls-height);
+    .alectryon-windowed span.alectryon-input [data-snapshot] { cursor: pointer; }
+    /* Give the scrollport only the space between the two control bars,
+       even when the toolbar wraps at a small pane width or large text size. */
+    .alectryon-windowed .proof-pane:not([hidden]) {
         display: flex;
-        align-items: center;
-        gap: .35rem;
+        flex-direction: column;
         position: fixed;
-        bottom: 0;
-        left: 0;
+        inset: 0 auto 0 0;
         width: var(--reading-width, 44%);
-        box-sizing: border-box;
-        padding: .4rem;
-        border-top: 1px solid #91a9b7;
         background: Canvas;
         color: CanvasText;
         z-index: 3;
     }
+    .proof-tools, .proof-controls {
+        display: flex;
+        align-items: center;
+        gap: .35rem;
+        padding: .4rem;
+        font: .9rem/1.4 system-ui, sans-serif;
+        overflow: auto;
+        flex: none;
+    }
+    .proof-controls { border-top: 1px solid #91a9b7; }
+    .proof-tools { flex-wrap: wrap; max-height: 28vh; border-bottom: 1px solid #91a9b7; }
+    .proof-tools :is(button, select), .proof-tools label { cursor: pointer; font: inherit; }
+    .proof-tools [role=group] { display: flex; }
+    .proof-tools label { white-space: nowrap; margin-left: auto; }
+    .proof-tools [aria-pressed=true] { background: Highlight; color: HighlightText; }
+    .proof-tools :focus-visible, .proof-state var button:focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
+    .proof-pane .proof-state.alectryon-io {
+        flex: 1;
+        overflow: auto;
+        overflow-wrap: anywhere;
+        padding: .35em;
+    }
+    .proof-state .goal-hyps > span { max-width: calc(100% - .5em); box-sizing: border-box; }
+    .proof-state var button {
+        font: inherit;
+        color: inherit;
+        cursor: pointer;
+        background: transparent;
+        border: none;
+        padding: 0;
+        text-decoration: underline dotted;
+        text-underline-offset: .2em;
+    }
+    .proof-state var button:hover { text-decoration-style: solid; }
+    .proof-state var [aria-pressed=true], .proof-state .proof-use {
+        background: rgb(40 170 200 / 40%);
+        outline: 1px solid currentColor;
+    }
+    .proof-state .proof-implicit { text-decoration: underline dotted; text-underline-offset: .2em; }
     .proof-controls a { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font: .9em monospace; color: inherit; text-decoration: none; }
     .proof-controls a:hover { text-decoration: underline; }
     .proof-controls button { cursor: pointer; font: inherit; }

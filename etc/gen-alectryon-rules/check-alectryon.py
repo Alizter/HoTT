@@ -83,7 +83,8 @@ for selector in ('.goal-hyps', '.goal-conclusion'):
             assert ''.join(p if isinstance(p, str) else p[0] for p in parts) != field.get_text()
             labels.add(label)
 assert labels == {'Universes', 'Implicit arguments', 'Without notation'}
-assert any(isinstance(p, list) for parts in forms['values'] for p in parts)
+assert any(isinstance(p, list) and p[1] for parts in forms['values'] for p in parts)
+assert any(isinstance(p, list) and p[1] is None for parts in forms['values'] for p in parts)
 
 # The timing overlay is keyed by the source digest and exact byte ranges.
 raw = source.read_bytes()
@@ -91,7 +92,10 @@ assert page.find('meta', attrs={'name': 'hott-source'})['content'] == sha256(raw
 ranges = page.select('.alectryon-input [data-range]')
 assert len(ranges) == len(sentences)
 assert any(int(span['data-allocated']) > 0 for span in ranges if 'data-allocated' in span.attrs)
-for span in ranges:
+# No open proof and an open proof with no focused goals are different states.
+assert {s['hott_snapshot'] for s in sentences if not s['goals']} == {False, True}
+for span, sentence in zip(ranges, sentences, strict=True):
+    assert span.has_attr('data-snapshot') == sentence['hott_snapshot']
     start, stop = map(int, span['data-range'].split(':'))
     assert raw[start:stop] == span.get_text().encode()
     assert int(span['data-line']) == 1 + raw[:start].count(b'\n')
@@ -128,6 +132,18 @@ if manual:
 
 # The open section Abel is not a module prefix in proof-state links.
 page = read_page(abel)
+# A local reference belongs to a checked dependency of this field, and
+# that dependency must already be in scope. Not all dependencies are visible.
+assert page.select_one('.hyp-body [data-local]') and page.select_one('.goal-conclusion [data-local]')
+for goal in page.select('.alectryon-goal'):
+    scope = set()
+    for row in goal.select('.goal-hyps > span, .goal-conclusion'):
+        for field in row.select('[data-uses]'):
+            uses = set(field['data-uses'].split())
+            assert uses <= scope
+            assert all(ref['data-local'] in uses for ref in field.select('[data-local]'))
+        if names := row.find('var'):
+            scope.update(names.get_text().split(', '))
 assert page.select_one('.hott-doc [role="heading"][aria-level="1"]').get_text().strip() == 'Abelianization'
 assert page.select_one('.hott-doc [aria-level="2"]').get_text().strip() == 'Definition of abelianization.'
 # Resolve prose in the preceding state. A mention before a local declaration

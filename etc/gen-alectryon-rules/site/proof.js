@@ -91,9 +91,13 @@ window.addEventListener('DOMContentLoaded', () => {
         const old = previous.querySelectorAll('.alectryon-goal');
         const goals = sentence.querySelectorAll('.alectryon-goal');
         if (!old.length || !goals.length) return;
-        const was = context(old[0]), now = context(goals[0]);
+        const counts = old.length !== goals.length ? `Goals: ${old.length} → ${goals.length}` : '';
+        compareFirst(old[0], goals[0], counts);
+    }
+
+    function compareFirst(old, goal, counts, expand = false) {
+        const was = context(old), now = context(goal);
         const changes = [], before = [];
-        if (old.length !== goals.length) changes.push(`Goals: ${old.length} → ${goals.length}`);
         for (const [name, {row, type}] of now) {
             if (was.get(name)?.type === type) continue;
             const kind = was.has(name) ? 'Changed' : 'New';
@@ -104,14 +108,16 @@ window.addEventListener('DOMContentLoaded', () => {
             if (!now.has(name)) changes.push(`Removed: ${name}`);
             if (now.get(name)?.type !== type) before.push(name + ' ' + type);
         }
-        const prior = old[0].querySelector('.goal-conclusion').textContent;
-        const conclusion = goals[0].querySelector('.goal-conclusion');
+        const prior = old.querySelector('.goal-conclusion').textContent;
+        const conclusion = goal.querySelector('.goal-conclusion');
         if (compact(prior) !== compact(conclusion.textContent)) {
             changes.push('Conclusion changed');
             before.push('⊢ ' + prior);
             conclusion.classList.add('proof-changed');
             highlight(prior, conclusion);
         }
+        if (!changes.length && expand) changes.push('No visible change to the first goal');
+        if (counts) changes.unshift(counts);
         if (!changes.length) return;
         const diff = document.createElement(before.length ? 'details' : 'div');
         diff.className = 'proof-diff';
@@ -119,8 +125,9 @@ window.addEventListener('DOMContentLoaded', () => {
             const summary = document.createElement('summary');
             summary.textContent = changes.join(' · ');
             diff.append(summary, 'Previously:\n' + before.join('\n'));
+            diff.open = expand;
         } else diff.textContent = changes.join(' · ');
-        goals[0].before(diff);
+        goal.before(diff);
     }
 
     // Keep the original nodes (including Alectryon's handlers and indexes).
@@ -191,11 +198,8 @@ window.addEventListener('DOMContentLoaded', () => {
                 select.disabled = false;
             }
             document.dispatchEvent(new Event('goal-display'));
-            for (const diff of root.querySelectorAll('.proof-diff')) diff.remove();
-            for (const mark of root.querySelectorAll('.goal-conclusion mark')) mark.replaceWith(...mark.childNodes);
-            for (const row of root.querySelectorAll('.proof-changed, .proof-new'))
-                row.classList.remove('proof-changed', 'proof-new');
-            for (const node of root.querySelectorAll('[data-goal-modes]')) {
+            clearDiff(sourceBlock);
+            for (const node of sourceBlock.querySelectorAll('[data-goal-modes]')) {
                 const id = forms.variants[node.dataset.goalModes][select.value];
                 if (id !== undefined) {
                     if (!originals.has(node)) originals.set(node, [...node.childNodes]);
@@ -207,32 +211,171 @@ window.addEventListener('DOMContentLoaded', () => {
                 }
             }
             for (const sentence of inspected) compare(sentences[sentence.alectryon_index - 1], sentence);
+            renderPane();
         };
     }
-    // Share Alectryon's selection with keyboard navigation and proof links.
-    const controls = document.createElement('div');
-    controls.className = 'proof-controls';
-    controls.hidden = true;
-    controls.innerHTML = `<button title="Previous statement" aria-label="Previous statement">▲</button>
+
+    function clearDiff(scope) {
+        for (const diff of scope.querySelectorAll('.proof-diff')) diff.remove();
+        for (const mark of scope.querySelectorAll('.goal-conclusion mark')) mark.replaceWith(...mark.childNodes);
+        for (const row of scope.querySelectorAll('.proof-changed, .proof-new'))
+            row.classList.remove('proof-changed', 'proof-new');
+    }
+
+    // The pane owns just one copy of a focused goal. Never move a sentence's
+    // output: it may also be expanded inline, folded or used as the next Before.
+    const pane = document.createElement('aside');
+    pane.className = 'proof-pane';
+    pane.hidden = true;
+    pane.setAttribute('aria-label', 'Pinned proof state');
+    pane.innerHTML = `<div class="proof-tools">
+        <div role="group" aria-label="Statement state">
+            <button>Before</button><button>After</button><button>Diff</button>
+        </div>
+        <select aria-label="Focused goal"></select>
+        <label title="Keep transitive dependencies of the conclusion, including implicit arguments"><input type="checkbox"> Relevant only</label>
+        </div>
+        <div class="proof-state alectryon-io highlight" tabindex="0" role="region" aria-label="Goal contents"></div>
+        <div class="proof-controls">
+        <button title="Previous statement" aria-label="Previous statement">▲</button>
         <button title="Next statement" aria-label="Next statement">▼</button>
-        <a title="Link to pinned statement"></a><button title="Unpin statement" aria-label="Unpin statement">×</button>`;
-    root.append(controls);
-    const [previous, next, unpin] = controls.querySelectorAll('button');
+        <a aria-live="polite"></a><small title="CI real time"></small><button title="Unpin statement" aria-label="Unpin statement">×</button></div>`;
+    root.append(pane);
+    const contents = pane.querySelector('.proof-state');
+    const modes = pane.querySelectorAll('.proof-tools button');
+    const picker = pane.querySelector('select');
+    const relevant = pane.querySelector('input');
+    const [previous, next, unpin] = pane.querySelectorAll('.proof-controls button');
     previous.onclick = slideshow.previous;
     next.onclick = slideshow.next;
     unpin.onclick = slideshow.end;
-    const observer = new MutationObserver(() => {
+    let pinned, view = 'After', index = 0;
+    for (const button of modes) button.onclick = () => {
+        view = button.textContent;
+        index = 0;
+        renderPane();
+    };
+    picker.onchange = () => { index = picker.selectedIndex; renderPane(); };
+    relevant.onchange = renderPane;
+
+    // IDs are scoped to this goal. Walk the telescope backwards to include
+    // the types and bodies needed by each retained name, without reordering.
+    function localContext(goal) {
+        const uses = field => field.dataset.uses.split(' ').filter(Boolean);
+        const conclusion = goal.querySelector('.goal-conclusion [data-uses]');
+        if (!conclusion) return; // Older pages have no checked dependency data.
+        const needed = new Set(uses(conclusion));
+        const rows = [...goal.querySelectorAll('.goal-hyps > span')];
+        relevant.parentElement.hidden = !rows.length;
+        function select(button, name) {
+            const active = button.getAttribute('aria-pressed') !== 'true';
+            for (const other of goal.querySelectorAll('var button'))
+                other.setAttribute('aria-pressed', active && other === button);
+            for (const ref of goal.querySelectorAll('[data-local]'))
+                ref.classList.toggle('proof-use', active && ref.dataset.local === name);
+            // Hidden arguments and section dependencies may have no token.
+            for (const field of goal.querySelectorAll('[data-uses]'))
+                field.classList.toggle('proof-implicit', active && uses(field).includes(name) && !field.querySelector('.proof-use'));
+        }
+        for (const row of rows.reverse()) {
+            const names = row.querySelector('var');
+            // Alectryon joins the declaration IDs from fcc with a literal comma and space.
+            const ids = names.textContent.split(', ').filter(id => !relevant.checked || needed.has(id));
+            if (!ids.length) { row.remove(); continue; }
+            for (const field of row.querySelectorAll('[data-uses]'))
+                for (const id of uses(field)) needed.add(id);
+            names.replaceChildren();
+            for (const id of ids) {
+                const button = document.createElement('button');
+                button.textContent = id;
+                button.title = `Highlight uses of ${id} (dotted underline for dependencies without a tagged occurrence)`;
+                button.setAttribute('aria-pressed', 'false');
+                button.onclick = () => select(button, id);
+                if (names.childNodes.length) names.append(', ');
+                names.append(button);
+            }
+        }
+    }
+
+    function snapshot(sentence) {
+        if (!sentence) return;
+        const goals = sentence.querySelectorAll('.alectryon-goal');
+        if (goals.length || step(sentence).hasAttribute('data-snapshot')) return goals;
+    }
+    function renderPane() {
+        if (!pinned) return;
+        document.dispatchEvent(new Event('goal-display'));
+        contents.replaceChildren();
+        contents.scrollTo(0, 0);
+        const before = snapshot(sentences[slideshow.pos - 1]), after = snapshot(pinned);
+        const goals = view === 'Before' ? before : after;
+        for (const button of modes) button.setAttribute('aria-pressed', button.textContent === view);
+        picker.hidden = view === 'Diff' || !(goals?.length > 1);
+        relevant.parentElement.hidden = true;
+        const describe = group => !group ? 'No snapshot recorded' : !group.length ? 'No focused goals' :
+            `${group.length} focused goal${group.length === 1 ? '' : 's'}`;
+        if (view === 'Diff' && (!before?.length || !after?.length)) {
+            contents.textContent = `Before: ${describe(before)}\nAfter: ${describe(after)}`;
+            return;
+        }
+        if (!goals?.length) { contents.textContent = describe(goals); return; }
+        if (!goals[index] || view === 'Diff') index = 0;
+        if (!picker.hidden) {
+            picker.replaceChildren(...Array.from(goals, (_, i) => new Option(`Goal ${i + 1} of ${goals.length}`)));
+            picker.selectedIndex = index;
+        }
+        const goal = goals[index].cloneNode(true);
+        // Alectryon's separator for extra goals toggles the original context.
+        const toggle = goal.querySelector('label.goal-separator');
+        if (toggle) {
+            const separator = document.createElement('span');
+            separator.className = 'goal-separator';
+            separator.append(...toggle.childNodes);
+            toggle.replaceWith(separator);
+        }
+        clearDiff(goal);
+        contents.append(goal);
+        if (view === 'Diff') {
+            const note = `First focused goals · ${before.length} → ${after.length}`;
+            compareFirst(before[0], goal, note, true);
+        }
+        localContext(goal);
+    }
+
+    function syncSelection(saved) {
         const current = sentences[slideshow.pos];
-        controls.hidden = !current;
-        if (!current) return;
+        if (current === pinned && !saved) return;
+        pinned = current;
+        pane.hidden = !current;
+        if (!current) {
+            document.dispatchEvent(new Event('goal-display'));
+            contents.replaceChildren();
+            view = 'After';
+            return;
+        }
         unfold(current);
         inspect(current);
         previous.disabled = slideshow.pos === 0;
         next.disabled = slideshow.pos === sentences.length - 1;
-        const link = controls.querySelector('a');
-        link.href = '#' + step(current).id;
-        link.textContent = compact(step(current).textContent);
-    });
+        const input = step(current), link = pane.querySelector('.proof-controls a');
+        link.href = '#' + input.id;
+        link.textContent = compact(input.textContent);
+        link.title = 'Link to pinned statement: ' + link.textContent;
+        const timing = pane.querySelector('small');
+        timing.textContent = '';
+        loadTimes().then(times => {
+            const sample = times?.[input.dataset.range];
+            const time = Array.isArray(sample) ? sample[0] : sample;
+            if (current === pinned && Number.isFinite(time)) timing.textContent = elapsed(time);
+        });
+        index = saved?.index ?? 0;
+        if (saved) {
+            view = saved.view ?? 'After';
+            relevant.checked = !!saved.relevant;
+        }
+        renderPane();
+    }
+    const observer = new MutationObserver(() => syncSelection());
     const sections = [];
     let proof;
     for (const sentence of sentences) {
@@ -248,6 +391,13 @@ window.addEventListener('DOMContentLoaded', () => {
             else selectStep(sentence);
             save();
         };
+        // Alectryon emits no toggle for a recorded empty focus.
+        if (input.hasAttribute('data-snapshot') && !sentence.querySelector('.alectryon-output')) {
+            input.onclick = event => {
+                if (root.classList.contains('alectryon-windowed') && !event.target.closest('a') &&
+                    !event.ctrlKey && !event.metaKey) cursor.click();
+            };
+        }
         sentence.prepend(cursor);
         observer.observe(sentence, {attributeFilter: ['class']});
         const section = command.match(/^Section (\S+)\.$/);
@@ -326,15 +476,16 @@ window.addEventListener('DOMContentLoaded', () => {
     }
 
     // Keep the page and pinned goal positions in the history entry.
-    const pinned = () => sentences[slideshow.pos]?.querySelector('.alectryon-output');
     const checked = () => root.querySelectorAll('.alectryon-sentence input:checked');
     const source = document.querySelector('meta[name="hott-source"]')?.content;
     let timer;
     function save() {
         clearTimeout(timer);
+        // A click can save before the selection observer has run.
+        syncSelection();
         rememberAnchor();
         const proof = {
-            source, pos: slideshow.pos, y: scrollY, output: pinned()?.scrollTop,
+            source, pos: slideshow.pos, y: scrollY, view, index, relevant: relevant.checked, output: contents.scrollTop,
             open: Array.from(checked(), input => input.id),
             folded: Array.from(folds.keys()).filter(body => body.hidden).map(body => body.id)
         };
@@ -355,8 +506,9 @@ window.addEventListener('DOMContentLoaded', () => {
         }
         if (state.pos < 0) slideshow.end();
         else selectStep(sentences[state.pos]);
+        syncSelection(state);
         window.scrollTo(scrollX, state.y);
-        if (pinned()) pinned().scrollTop = state.output || 0;
+        contents.scrollTop = state.output || 0;
         rememberAnchor();
     }
     document.addEventListener('click', event => {

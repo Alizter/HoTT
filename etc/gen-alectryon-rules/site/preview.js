@@ -13,7 +13,12 @@ function previewCatalog(page) {
 function appendTerm(element, parts) {
     for (const part of parts) {
         if (typeof part === 'string') element.append(part);
-        else {
+        else if (part[1] === null) {
+            const local = document.createElement('span');
+            local.textContent = part[0];
+            local.dataset.local = part[2];
+            element.append(local);
+        } else {
             const link = document.createElement('a');
             link.textContent = part[0];
             link.href = part[1];

@@ -19,8 +19,9 @@
     .alectryon-standalone .alectryon-windowed .alectryon-sentence:is(:hover, .alectryon-target) .alectryon-output {
         inset: 0 calc(100% - var(--reading-width, 44%)) 0 0;
     }
+    /* A pinned statement uses its own pane; keep the original output for inline and hover. */
     .alectryon-standalone .alectryon-windowed .alectryon-sentence.alectryon-target .alectryon-output {
-        bottom: var(--proof-controls-height);
+        display: none;
     }
 }
 
@@ -40,7 +41,7 @@
     display: none;
 }
 
-.hott-mouse .alectryon-sentence:hover .alectryon-output:not(:hover) {
+.hott-mouse .alectryon-sentence:where(:not(.alectryon-target)):hover .alectryon-output:not(:hover) {
     display: block;
     z-index: 2;
 }
