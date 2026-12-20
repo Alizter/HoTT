@@ -80,6 +80,16 @@ for cls, name in [('hyp-type', 'abel_in_comm'), ('goal-conclusion', 'Abel')]:
     assert page.find(id=name) and sentence.select_one(f'.{cls} a[href="{href}"]'), href
 assert page.find(id='Abel').find_parent(class_='alectryon-input').get_text().startswith('Definition Abel')
 
+# A local Ltac, imported Tactic Notation and two kinds of scope use.
+ltac = page.find(id='ltac:Abel_ind_hprop')
+assert ltac.has_attr('data-decl') and 'Local Ltac' in ltac.find_parent(class_='alectryon-input').get_text()
+assert 'Definition' in page.find(id='Abel_ind_hprop').find_parent(class_='alectryon-input').get_text()
+for token, target in [('Abel_ind_hprop', abel.name + '#ltac:Abel_ind_hprop'),
+                      ('snapply', 'HoTT.Basics.Tactics.html#'),
+                      ('mc_mult_scope', 'HoTT.Classes.interfaces.canonical_names.html#mc_mult_scope')]:
+    assert any(link.get_text() == token for link in page.select(f'a[href^="{target}"]')), token
+assert not any(a.get_text() == 'exact' for a in page.select('.alectryon-input a'))
+
 # Inference belongs to this occurrence, not the final global declaration.
 inference = json.loads(page.find(id='inference').string)
 
@@ -121,3 +131,5 @@ assert command.select_one(f'a[href="{integers.name}#Int.Int"]')
 assert not command.select_one(f'a[href="{integers.name}#Int"]')
 assert page.select_one(f'a[href="{integers.name}#sec:Int.Int"]')
 assert page.find(id='Int.int_pred_succ')
+assert page.select_one(f'a[href="{integers.name}#int_scope"]').get_text() == 'int_scope'
+assert page.select_one(f'a[href="{overture.name}#nat_scope"]').get_text() == 'nat'

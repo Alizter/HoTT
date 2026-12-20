@@ -32,9 +32,12 @@ def page_name(module):
     return module.replace('HoTT_Contrib.', 'HoTT.Contrib.')
 
 
+SYNTAX = {'scope', 'ltac', 'tacnot', 'not', 'abbrev'}
+
+
 def namespace(kind):
     # Rocq reports e.g. 'prf' for a lemma definition and 'thm' for its uses.
-    if kind in ('sec', 'mod', 'not', 'abbrev'):
+    if kind in ('sec', 'mod') or kind in SYNTAX:
         return kind
     if kind in ('binder', 'var'):
         return 'var'
@@ -60,6 +63,7 @@ class Targets:
             if span:
                 definitions['global', full_name.removeprefix(prefix)].add(tuple(span))
 
+        self.scopes = {name for space, name in definitions if space == 'scope'}
         namespaces = Counter(name for _, name in definitions)
         self.ids = {}
         self.spans = {}
@@ -120,7 +124,7 @@ def source_marks(graph, source, commands):
     local = targets(current)
     for (space, name), ident in local.ids.items():
         start, stop = local.spans[ident]
-        preview = space == 'global' and current + '.' + name in graph['nodes']
+        preview = space in SYNTAX or (space == 'global' and current + '.' + name in graph['nodes'])
         result.setdefault(start, Mark(stop)).ids.append((ident, preview))
 
     # Inside a recursive declaration Rocq emits e.g. Int:1 with no module
@@ -134,8 +138,19 @@ def source_marks(graph, source, commands):
         if module is None and kind in ('ind', 'def', 'proj'):
             recursive[command(start), kind, name].add(qualified(path, name))
 
+    # Unlike kernel objects, Rocq scopes have a global, unqualified identity.
+    # Search only the loaded project dependencies; never choose between
+    # multiple Declare Scope commands or use a delimiter as a scope name.
+    @cache
+    def scope_owner(name):
+        candidates = {m for m in [current, *graph['libraries']]
+                      if m.startswith(('HoTT.', 'HoTT_Contrib.')) and name in targets(m).scopes}
+        return candidates.pop() if len(candidates) == 1 else None
+
     links = defaultdict(set)
     for start, stop, kind, module, path, name in graph['occurrences']:
+        if kind == 'scope' and module == '':
+            module = scope_owner(name)
         if not module:
             continue
         # Notation ranges may include whitespace, delimiters or even other
@@ -311,14 +326,19 @@ def attach(code, spans):
     code.props['links'] = Links(links)
 
 
-def catalog(graph):
+def catalog(graph, commands, sentences):
     module = graph['module']
     entries = {}
     for (space, name), ident in targets(module).ids.items():
         if space in ('var', 'sec'):
             continue
         entry = {'name': name}
-        if space == 'global':
+        if space in SYNTAX:
+            start, stop = targets(module).spans[ident]
+            i = bisect_right(commands, start) - 1
+            if i >= 0 and start < stop <= commands[i] + len(sentences[i].encode()):
+                entry['syntax'] = sentences[i]
+        elif space == 'global':
             node = graph['nodes'].get(module + '.' + name)
             if node:
                 entry['signature'] = node['signature']
@@ -366,7 +386,8 @@ def render(deps, document, output):
         include_banner=True, assets=[], html_classes=[], body_only=False,
         ctx=dict(fpath=str(document), driver_configs={}, include_vernums=False))
     output.write_text(page, encoding='utf-8')
-    output.with_suffix('.previews.json').write_text(json.dumps(catalog(graph)))
+    sentences = [fr.input.contents for fr in enriched if isinstance(fr, core.RichSentence)]
+    output.with_suffix('.previews.json').write_text(json.dumps(catalog(graph, commands, sentences)))
 
 
 if __name__ == '__main__':

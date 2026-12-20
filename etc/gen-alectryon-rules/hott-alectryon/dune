@@ -11,12 +11,14 @@
   rocq-runtime.kernel
   rocq-runtime.lib
   rocq-runtime.library
+  rocq-runtime.plugins.ltac
   rocq-runtime.pretyping
   rocq-runtime.printing
   rocq-runtime.proofs
   rocq-runtime.vernac
   yojson))
 
-; fcc loads plugins by findlib name, not by .cmxs path. Keep this plugin private.
+; Link the same Ltac support that fcc uses, without executing a Rocq
+; Declare ML Module. The source still has to activate the Ltac grammar.
 (rule
- (write-file META "plugin(native) = \"hott_alectryon.cmxs\"\n"))
+ (write-file META "requires = \"coq-lsp.serlib.ltac\"\nplugin(native) = \"hott_alectryon.cmxs\"\n"))

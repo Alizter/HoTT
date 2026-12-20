@@ -130,7 +130,7 @@ let signatures env r typ =
     | _ -> None) variants in
   ("signature", `String normal) :: (if variants = [] then [] else ["variants", `Assoc variants])
 
-let declarations ~source_info ~opaque_access =
+let declarations ~syntax ~source_info ~opaque_access =
   let env = Global.env () in
   let file = Global.current_dirpath () in
   let local mp = DirPath.equal file (ModPath.dp mp) in
@@ -209,20 +209,22 @@ let declarations ~source_info ~opaque_access =
   let nodes = Environ.fold_constants constant env [] |> Environ.fold_inductives inductives env in
   `Assoc ["module", `String (DirPath.to_string file);
           "nodes", `Assoc (List.sort (fun (a,_) (b,_) -> String.compare a b) nodes);
-          "occurrences", `List (List.rev !occurrences)]
+          "libraries", `List (List.map (fun dp -> `String (DirPath.to_string dp)) (Library.loaded_libraries ()));
+          "occurrences", `List (List.rev_append !occurrences syntax)]
 
 (* Obtain access to opaque proofs through the vernacular API, in the checked
    document's state. This does not require loading a .vo for the document. *)
-let run source_info st =
+let run syntax source_info st =
   let open Vernactypes in
   let interp = (Coq.State.to_coq st).interp in
   let cmd = typed_vernac_gen {ignore_state with opaque_access = OpaqueAccess.Access}
-      (fun {opaque_access; _} -> no_state, declarations ~source_info ~opaque_access) in
+      (fun {opaque_access; _} -> no_state, declarations ~syntax ~source_info ~opaque_access) in
   snd (run cmd {no_state with prog = interp.program; proof = interp.lemmas})
 
 let graph ~token (doc : Doc.t) =
   let st = List.fold_left (fun _ node -> Doc.Node.state node) doc.root doc.nodes in
-  let result = Coq.State.in_state ~token ~st ~f:(run (source_info doc)) st in
+  let syntax = Vernacular.events ~token doc in
+  let result = Coq.State.in_state ~token ~st ~f:(run syntax (source_info doc)) st in
   match result.r with
   | Completed (Ok json) -> json
   | Completed (Error (Anomaly { msg; _ } | User { msg; _ })) ->

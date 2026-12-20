@@ -80,7 +80,7 @@ window.addEventListener('DOMContentLoaded', () => {
         const heading = document.createElement('strong');
         heading.textContent = preview.name;
         const type = document.createElement('pre');
-        type.textContent = preview.signature;
+        type.textContent = preview.signature || preview.syntax || '';
         const doc = document.createElement('p');
         doc.textContent = preview.doc || '';
         const graph = document.createElement('a');
@@ -95,7 +95,7 @@ window.addEventListener('DOMContentLoaded', () => {
             mode.onchange = () => { type.textContent = preview.variants[mode.value] || preview.signature; };
             panel.append(' ', mode);
         }
-        if (preview.signature) panel.append(type, doc);
+        if (preview.signature || preview.syntax) panel.append(type, doc);
         if (preview.assumptions) {
             const assumptions = document.createElement('details');
             const summary = document.createElement('summary');

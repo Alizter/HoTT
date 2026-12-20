@@ -82,12 +82,14 @@ let definition id binders =
   `Null, describe env sigma ~expected:true (EConstr.of_constr typ) (Some (EConstr.of_constr body))
 
 let extract ~token source (node : Doc.Node.t) ast =
+  let ast = Coq.Ast.to_coq ast in
   let entries = ref [] in
   let add loc make = match loc with
     | None -> ()
     | Some loc ->
       let start, stop = Loc.unloc loc in
-      if node.range.start.offset <= start && start < stop && stop <= node.range.end_.offset then
+      if Option.map (fun command -> command.Loc.fname) ast.loc = Some loc.fname &&
+         node.range.start.offset <= start && start < stop && stop <= node.range.end_.offset then
         match Coq.Protect.eval ~token ~f:make () with
         | { r = Completed (Ok (arg, data)); _ } ->
           if arg <> `Null || (stop = start + 1 && source.[start] = '_') then
@@ -97,7 +99,7 @@ let extract ~token source (node : Doc.Node.t) ast =
   in
   let open Vernacexpr in
   let run () =
-    (match (Coq.Ast.to_coq ast).v with
+    (match ast.v with
      | { control = []; expr = VernacSynPure (VernacDefinition ((NoDischarge, _),
          ({v = Name id; _}, _), DefineBody (binders, None, {v = CHole None; loc}, Some _))); _ } ->
        add loc (fun () -> definition id binders)
