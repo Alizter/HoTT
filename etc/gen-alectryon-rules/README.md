@@ -97,6 +97,13 @@ previews, e.g. after building, run:
 python3 -m http.server --bind 127.0.0.1 --directory _build/default/alectryon-html
 ```
 
+At deployment, [legacy.py](site/legacy.py) reads the matching Rocqdoc
+artifact and adds `#lab…` aliases alongside the page-local heading IDs.
+These numbers depend on the order of files in that build, so they cannot
+identify headings from arbitrary historical versions. The script also
+writes `HoTT_Contrib.…` redirects to the canonical `HoTT.Contrib.…` pages
+(JavaScript preserves the fragment). It does not modify the Rocqdoc site.
+
 Use Ctrl/Cmd+K on the home page to search. On wide screens, click a command
 to pin its goal on the left. Hover over a declaration or focus a reference
 to read its discharged type and any adjacent documentation. This is a

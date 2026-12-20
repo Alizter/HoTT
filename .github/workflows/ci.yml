@@ -578,6 +578,7 @@ jobs:
         tar -xf coqdoc-html.tar     -C deploy-doc
         tar -xf timing-html.tar     -C deploy-doc
         cp etc/doc-index.html deploy-doc/index.html
+        python3 etc/gen-alectryon-rules/site/legacy.py deploy-doc/coqdoc-html deploy-doc/alectryon-html
 
     - name: Deploy 🚀
       uses: JamesIves/github-pages-deploy-action@4.1.8

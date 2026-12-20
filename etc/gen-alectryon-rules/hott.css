@@ -19,7 +19,8 @@
 
 .hott-doc { font-family: system-ui, sans-serif; white-space: pre-wrap; }
 .hott-doc .hott-marker { opacity: .6; }
-.hott-doc [role=heading] { font-weight: bold; scroll-margin-top: 4em; }
+.hott-doc [role=heading] { font-weight: bold; }
+.hott-doc :target { scroll-margin-top: 4em; }
 .hott-doc [aria-level="1"] { font-size: 1.4em; }
 .hott-doc [aria-level="2"] { font-size: 1.2em; }
 
