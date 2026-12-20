@@ -188,9 +188,11 @@ let rendering_rule closure vfile : stanza =
        alectryon-html/%s alectryon-html/%s.v.alectryon.json alectryon-html/%s.html)"
       (deps vfile) m m)))
 
-let copy_asset src target : stanza =
-  `Rule ([target], [`File src],
-    `Atom (Printf.sprintf "(copy ../%s %%{target})" src))
+let styled_asset ext : stanza =
+  `Rule (["alectryon." ^ ext],
+    [`File ("etc/alectryon/alectryon/assets/alectryon." ^ ext);
+     `File ("etc/gen-alectryon-rules/hott." ^ ext)],
+    `Atom "(with-stdout-to %{target} (cat %{deps}))")
 
 let coqdoc_asset name : stanza =
   `Rule ([name], [`Alias "theories/doc"],
@@ -217,8 +219,8 @@ let () =
     ) files
   in
   let asset_rules =
-    [ copy_asset "etc/alectryon/alectryon/assets/alectryon.css" "alectryon.css"
-    ; copy_asset "etc/alectryon/alectryon/assets/alectryon.js" "alectryon.js"
+    [ styled_asset "css"
+    ; styled_asset "js"
     ; pygments_rule
     ; coqdoc_asset "index.html"
     ; coqdoc_asset "toc.html"

@@ -269,16 +269,7 @@ def render(deps, document, output):
     # Do not run literate transforms that strip Fail, interpret comments as
     # directives or move comments into inputs. Keep fcc's sentence boundaries.
     snippets = renderer.gen([transforms.group_hypotheses(enriched)])
-    html.ADDITIONAL_HEADS.append('''<style>
-.alectryon-io a { color: inherit; text-decoration: none; }
-.alectryon-io a:hover, .alectryon-io a:focus { text-decoration: underline; }
-.alectryon-input :target { background: #ffe599; scroll-margin-top: 4em; }
-.hott-doc { font-family: system-ui, sans-serif; white-space: pre-wrap; }
-.hott-doc .hott-marker { opacity: .6; }
-.hott-doc [role=heading] { font-weight: bold; scroll-margin-top: 4em; }
-.hott-doc [aria-level="1"] { font-size: 1.4em; }
-.hott-doc [aria-level="2"] { font-size: 1.2em; }
-</style>''')
+    html.ADDITIONAL_HEADS.append('<meta name="viewport" content="width=device-width, initial-scale=1">')
     page = cli.dump_html_standalone(
         snippets, document.name, 'centered', html_minification=False,
         include_banner=True, assets=[], html_classes=[], body_only=False,

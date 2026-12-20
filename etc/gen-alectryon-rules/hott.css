@@ -1,0 +1,47 @@
+/* Give the source the full width on smaller screens. */
+.alectryon-standalone .alectryon-centered {
+    margin: 0;
+    max-width: none;
+}
+
+@media screen and (min-width: 80rem) {
+    .alectryon-standalone .alectryon-windowed {
+        left: 44%;
+        right: 0;
+        border-width: 0 0 0 1px;
+        border-color: #ccd4df;
+    }
+    .alectryon-standalone .alectryon-windowed .alectryon-sentence:is(:hover, .alectryon-target) .alectryon-output {
+        left: 0;
+        right: 56%;
+    }
+}
+
+.hott-doc { font-family: system-ui, sans-serif; white-space: pre-wrap; }
+.hott-doc .hott-marker { opacity: .6; }
+.hott-doc [role=heading] { font-weight: bold; scroll-margin-top: 4em; }
+.hott-doc [aria-level="1"] { font-size: 1.4em; }
+.hott-doc [aria-level="2"] { font-size: 1.2em; }
+
+/* Preserve syntax highlighting, including in proof states. */
+.alectryon-io a[href] {
+    color: inherit;
+    text-decoration: none;
+}
+
+.alectryon-io a[href]:is(:hover, :focus-visible) {
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
+    background: rgb(60 130 210 / 12%);
+    border-radius: 0.15em;
+}
+
+.alectryon-input :target {
+    background: #ffe599;
+    scroll-margin-top: 4em;
+}
+
+/* Keep the hover layout when pinning one or all proof states. */
+.alectryon-io .alectryon-sentence .alectryon-output .alectryon-goals .alectryon-goal .goal-hyps {
+    flex-flow: column nowrap;
+}
