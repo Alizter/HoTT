@@ -221,9 +221,40 @@ let run syntax source_info st =
       (fun {opaque_access; _} -> no_state, declarations ~syntax ~source_info ~opaque_access) in
   snd (run cmd {no_state with prog = interp.program; proof = interp.lemmas})
 
+(* Look up standalone [ident] references in prose in the state before the
+   comment. Do not resolve a forward reference against a later declaration,
+   or mistake a proof-local variable for a global with the same name. *)
+let prose ~token (doc : Doc.t) =
+  let states = List.fold_left (fun states (node : Doc.Node.t) ->
+      Offsets.add node.range.end_.offset node.state states) Offsets.empty doc.nodes in
+  let pattern = Str.regexp "\\[\\([a-zA-Z_][a-zA-Z_0-9'.]*\\)\\]" in
+  List.concat_map (fun ((start, stop), _) ->
+    let text = String.sub doc.contents.raw start (stop - start) in
+    if not (String.starts_with ~prefix:"(**" text && String.contains text '[') then [] else
+    let st = match Offsets.find_last_opt (fun pos -> pos <= start) states with
+      | Some (_, st) -> st | None -> doc.root in
+    let rec lookup pos acc =
+      match Str.search_forward pattern text pos with
+      | exception Not_found -> acc
+      | _ ->
+        let word = Str.matched_group 1 text and next = Str.match_end () in
+        let a = start + Str.group_beginning 1 and b = start + Str.group_end 1 in
+        let acc = try
+          let r = Nametab.locate (Libnames.qualid_of_string word) in
+          let file, name = Goal_links.destination r in
+          `List [`Int a; `Int b; `String "docref"; `String file; `String "<>"; `String name] :: acc
+        with Not_found -> acc in
+        lookup next acc
+    in
+    if Option.has_some (Coq.State.lemmas ~st) then [] else
+    match Coq.State.in_state ~token ~st ~f:(lookup 0) [] with
+    | { r = Completed (Ok events); _ } -> events
+    | { r = Completed (Error _); _ } -> []
+    | { r = Interrupted; _ } -> failwith "Documentation lookup interrupted") doc.comments
+
 let graph ~token (doc : Doc.t) =
   let st = List.fold_left (fun _ node -> Doc.Node.state node) doc.root doc.nodes in
-  let syntax = Vernacular.events ~token doc in
+  let syntax = Vernacular.events ~token doc @ prose ~token doc in
   let result = Coq.State.in_state ~token ~st ~f:(run syntax (source_info doc)) st in
   match result.r with
   | Completed (Ok json) -> json

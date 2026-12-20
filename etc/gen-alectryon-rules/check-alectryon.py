@@ -74,6 +74,11 @@ for target, name in [(hartogs_html, 'power_inj'), (overture, 'PropResizing')]:
 page = read_page(abel)
 assert page.select_one('.hott-doc [role="heading"][aria-level="1"]').get_text().strip() == 'Abelianization'
 assert page.select_one('.hott-doc [aria-level="2"]').get_text().strip() == 'Definition of abelianization.'
+# Resolve prose in the preceding state. A mention before a local declaration
+# must not resolve to the declaration that is only introduced later.
+assert page.select_one(f'.hott-doc a[href="{abel.name}#Abel_ind"]')
+intro = next(tag for tag in page.select('.hott-doc') if 'We also derive [abel_in]' in tag.get_text())
+assert not intro.find('a', href=f'{abel.name}#abel_in')
 sentence = page.find(id='Abel_ind').find_parent(class_='alectryon-sentence')
 for cls, name in [('hyp-type', 'abel_in_comm'), ('goal-conclusion', 'Abel')]:
     href = f'{abel.name}#{name}'

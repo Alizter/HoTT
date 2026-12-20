@@ -16,6 +16,7 @@
   rocq-runtime.printing
   rocq-runtime.proofs
   rocq-runtime.vernac
+  str
   yojson))
 
 ; Link the same Ltac support that fcc uses, without executing a Rocq

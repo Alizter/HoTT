@@ -13,7 +13,9 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).parent.parent / 'alectryon'))
 from alectryon import cli, core, html, literate, pygments, transforms
-from dominate import tags
+from dominate import tags, util
+from docutils.utils.math import MathError
+from docutils.utils.math.latex2mathml import tex2mathml
 
 
 # Preserve existing Rocqdoc-compatible declaration URLs.
@@ -260,34 +262,64 @@ class LinkedHtml(html.HtmlGenerator):
         super().__init__(pygments.make_highlighter('html', 'coq'), module)
         self.links = links
         self.heading = 0
+        self.offset = 0
 
     def gen_fragment(self, fr):
+        if isinstance(fr, core.RichSentence):
+            # Alectryon attaches whitespace on either side of a command.
+            self.offset = fr.input.props['source_offset'] + len(fr.input.contents.encode())
+            self.offset += sum(len(s.encode()) for s in fr.suffixes)
+            return super().gen_fragment(fr)
+        offset = self.offset
+        self.offset += len(fr.contents.encode())
         # Partition only gaps between fcc sentences. In particular, (** ... *)
         # in a string, command, or nested comment isn't a new documentation block.
-        if not isinstance(fr, core.Text) or '(**' not in fr.contents:
+        if '(**' not in fr.contents:
             return super().gen_fragment(fr)
         for part in literate.partition_literate(literate.COQ, fr.contents, transforms.COQDOC_OPEN):
             text = str(part.v)
             if isinstance(part, literate.Comment) and not transforms.CoqdocFragment(text).special:
-                self.documentation(text)
+                self.documentation(text, offset)
             elif text:
                 super().gen_fragment(core.Text(text))
+            offset += len(text.encode())
 
-    def documentation(self, text):
-        # Retain markers, spaces and newlines for source selection. Only the
-        # first line of a multi-paragraph heading comment is its title.
+    def prose(self, text, offset):
+        # Dollar signs are common in HoTT notation. Only explicit TeX
+        # delimiters request MathML. Unsupported expressions stay verbatim.
+        data = text.encode()
+        pos = 0
+        for match in re.finditer(rb'\\\((.+?)\\\)|\\\[(.+?)\\\]', data, re.S):
+            try:
+                math = tex2mathml((match[1] or match[2]).decode(), as_block=bool(match[2]))
+            except (MathError, ValueError):
+                continue
+            util.raw(''.join(self.links.link_text(data[pos:match.start()], offset + pos)))
+            with tags.span(title=match[0].decode()):
+                util.raw(math)
+            pos = match.end()
+        util.raw(''.join(self.links.link_text(data[pos:], offset + pos)))
+
+    def documentation(self, text, offset):
+        # A single comment can contain several headings (e.g. Yoneda).
         body = text[3:-2]
-        heading = re.match(r'\s+(\*{1,4})[ \t]+([^\n]+)', body)
+        offset += 3
         with tags.span(cls='alectryon-txt hott-doc'):
             tags.span('(**', cls='hott-marker')
-            if heading:
+            pos = 0
+            for heading in re.finditer(r'^[ \t]*(\*{1,4})[ \t]+([^\n]+)', body, re.M):
+                before = body[pos:heading.start()]
+                self.prose(before, offset)
+                marker = body[heading.start():heading.start(2)]
+                tags.span(marker, cls='hott-marker')
                 self.heading += 1
-                tags.span(body[:heading.start(2)], cls='hott-marker')
-                tags.span(heading[2], role='heading', aria_level=len(heading[1]),
-                          id=f'doc-heading-{self.heading}')
-                body = body[heading.end():]
-            if body:
-                tags.span(body)
+                offset += len((before + marker).encode())
+                with tags.span(role='heading', aria_level=len(heading[1]),
+                               id=f'doc-heading-{self.heading}'):
+                    self.prose(heading[2], offset)
+                offset += len(heading[2].encode())
+                pos = heading.end()
+            self.prose(body[pos:], offset)
             tags.span('*)', cls='hott-marker')
 
     def highlight_enriched(self, code):
