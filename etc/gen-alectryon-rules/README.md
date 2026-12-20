@@ -126,6 +126,11 @@ Use the paragraph links to share proof steps. Step IDs use byte offsets
 and can change when the source changes. Folds and the selected proof state
 are restored on history navigation. Goal diffs compare successive first
 focused goals and identify hypotheses by name, not proof-term identity.
+Under Appearance, choose a proof-state display to show implicit arguments,
+universes or terms without notation. This loads a separate table of alternate
+printouts from the original sentence states and recalculates visible diffs.
+Fields for which Rocq produces no alternate printout retain their default
+text. Switching back restores the original syntax highlighting and links.
 
 The Appearance controls store local preferences for colour scheme, text
 size and pane width. In the graph, expand either side, trace a shortest
@@ -175,6 +180,7 @@ For each `.v` file, the rules produce:
 - `<name>.deps.json` - Declaration metadata and source occurrences
 - `<name>.previews.json` - Search and hover data keyed by HTML anchor
 - `<name>.inferred.json` - Occurrence-specific terms fetched on demand
+- `<name>.goals.json` - Alternate proof-state printouts fetched on demand
 - `<name>.references.json` - Reverse source links grouped by declaration
 - `<name>.v.fcc.log` - Log output from fcc (useful for debugging)
 

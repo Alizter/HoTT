@@ -119,11 +119,7 @@ let signatures env r typ =
       Pp.string_of_ppcmds (Printer.pr_ltype_env ~flags env sigma typ)
   in
   (* Avoid changing global printer options or rechecking the declaration. *)
-  let variants = [
-    "Implicit arguments", {flags with extern = {flags.extern with implicits = true}};
-    "Universes", {flags with detype = {flags.detype with universes = true}};
-    "Without notation", {flags with extern = {flags.extern with notations = false}};
-  ] in
+  let variants = Goal_links.display_modes flags in
   let variants = List.filter_map (fun (label, flags) ->
     match print flags with
     | Some text when text <> normal -> Some (label, `String text)

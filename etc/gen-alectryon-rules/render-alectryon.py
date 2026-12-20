@@ -195,18 +195,19 @@ def source_marks(graph, source, commands):
     return result
 
 
-def inference_data(events, marks, source):
-    # Keep occurrence-specific terms on this page, not in the shared catalog
-    # for the declaration. Intern repeated fields (often the same instance).
-    fields = {}
-    values = []
+class Terms:
+    """Intern repeated printed terms together with their resolved links."""
 
-    def field(data):
+    def __init__(self):
+        self.fields = {}
+        self.values = []
+
+    def field(self, data):
         if data is None:
             return None
         text, spans = data
         key = text, tuple(map(tuple, spans))
-        if key not in fields:
+        if key not in self.fields:
             raw = text.encode()
             parts = []
             pos = 0
@@ -220,10 +221,13 @@ def inference_data(events, marks, source):
                 pos = stop
             if pos < len(raw):
                 parts.append(raw[pos:].decode())
-            fields[key] = len(values)
-            values.append(parts)
-        return fields[key]
+            self.fields[key] = len(self.values)
+            self.values.append(parts)
+        return self.fields[key]
 
+
+def inference_data(events, marks, source):
+    terms = Terms()
     grouped = defaultdict(list)
     for start, stop, arg, data in events:
         grouped[start, stop, tuple(arg or ())].append(data)
@@ -245,8 +249,8 @@ def inference_data(events, marks, source):
             continue
         mark.inferred = start
         data, = candidates
-        entries[start].append(dict(data, name=binder, type=field(data['type']), term=field(data['term'])))
-    return {'entries': entries, 'values': values}
+        entries[start].append(dict(data, name=binder, type=terms.field(data['type']), term=terms.field(data['term'])))
+    return {'entries': entries, 'values': terms.values}
 
 
 class Links:
@@ -336,8 +340,13 @@ class LinkedHtml(html.HtmlGenerator):
 
     def highlight_enriched(self, code):
         highlighted = super().highlight_enriched(code)
-        if 'source_offset' not in code.props and 'links' not in code.props:
-            return highlighted
+        if 'source_offset' in code.props or 'links' in code.props:
+            self.link_highlighted(code, highlighted)
+        if 'modes' in code.props:
+            highlighted.text = f'<span data-goal-modes="{code.props["modes"]}">{highlighted.text}</span>'
+        return highlighted
+
+    def link_highlighted(self, code, highlighted):
         links = code.props.get('links', self.links)
         offset = code.props.get('source_offset', 0)
         # Split only text nodes so a link can never cross a syntax tag. If
@@ -356,7 +365,6 @@ class LinkedHtml(html.HtmlGenerator):
             start = code.props['source_offset']
             highlighted.text = (f'<span id="step-{start}" data-range="{start}:{offset}">'
                                 f'{highlighted.text}</span>')
-        return highlighted
 
 
 def attach(code, spans):
@@ -396,7 +404,7 @@ def catalog(graph, commands, sentences):
 def render(deps, document, output):
     graph = json.loads(deps.read_bytes())
     data = json.loads(document.read_bytes())
-    metadata = [g.pop('hott_links') for f in data[0] for g in f.get('goals', [])]
+    metadata = [(g.pop('hott_links'), g.pop('hott_modes')) for f in data[0] for g in f.get('goals', [])]
     inferred = [event for f in data[0] for event in f.pop('hott_inferred', [])]
     fragments, = cli.decode_json(data)
     source = bytearray()
@@ -407,12 +415,23 @@ def render(deps, document, output):
             commands.append(len(source))
             fr.input.props['source_offset'] = len(source)
         source.extend(raw.contents.encode())
+    terms = Terms()
+    variants = {}
+
+    def goal_field(code, spans, modes):
+        attach(code, spans)
+        if modes:
+            key = tuple((label, terms.field(data)) for label, data in modes.items())
+            code.props['modes'] = variants.setdefault(key, len(variants))
+
     goals = (goal for fr in enriched for goal in transforms.fragment_goals(fr))
-    for goal, (conclusion, *hyps) in zip(goals, metadata, strict=True):
-        attach(goal.conclusion, conclusion)
-        for hyp, (body, typ) in zip(goal.hypotheses, hyps, strict=True):
-            attach(hyp.body, body)
-            attach(hyp.type, typ)
+    for goal, (spans, modes) in zip(goals, metadata, strict=True):
+        goal_field(goal.conclusion, spans[0], modes[0])
+        for hyp, links, forms in zip(goal.hypotheses, spans[1:], modes[1:], strict=True):
+            goal_field(hyp.body, links[0], forms[0])
+            goal_field(hyp.type, links[1], forms[1])
+    displays = {'variants': list(map(dict, variants)), 'values': terms.values}
+    output.with_suffix('.goals.json').write_text(json.dumps(displays, separators=(',', ':')))
 
     marks = source_marks(graph, source, commands)
     info = inference_data(inferred, marks, source)

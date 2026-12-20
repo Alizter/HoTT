@@ -15,9 +15,14 @@ let hypothesis (h : _ Goal.hyp) =
            "type", pp h.ty ]
 
 let goal (g : _ Goal.t) =
-  let spans (h : _ Goal.hyp) = `List [optional snd h.def; snd h.ty] in
+  let fields select =
+    let get t = select (snd t) in
+    let hyp (h : _ Goal.hyp) = `List [optional get h.def; get h.ty] in
+    `List (get g.ty :: List.map hyp g.hyps)
+  in
   `Assoc [ "_type", `String "goal";
-           "hott_links", `List (snd g.ty :: List.map spans g.hyps);
+           "hott_links", fields fst;
+           "hott_modes", fields snd;
            "name", optional (fun n -> string (Libnames.string_of_path n)) g.info.name;
            "conclusion", pp g.ty;
            "hypotheses", `List (List.map hypothesis g.hyps) ]

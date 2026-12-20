@@ -16,6 +16,7 @@
   ../../alectryon-html/HoTT.Spaces.Int.html
   ../../alectryon-html/HoTT.Algebra.Groups.Group.html
   ../../alectryon-html/HoTT.Basics.Equivalences.v.alectryon.json
-  ../../alectryon-html/HoTT.Spaces.Pos.Core.v.alectryon.json)
+  ../../alectryon-html/HoTT.Spaces.Pos.Core.v.alectryon.json
+  ../../alectryon-html/HoTT.Sets.Hartogs.goals.json)
  (action
   (run python3 %{dep:check-alectryon.py} %{deps})))

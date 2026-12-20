@@ -10,6 +10,18 @@ function previewCatalog(page) {
     return previewCatalogs.get(page);
 }
 
+function appendTerm(element, parts) {
+    for (const part of parts) {
+        if (typeof part === 'string') element.append(part);
+        else {
+            const link = document.createElement('a');
+            link.textContent = part[0];
+            link.href = part[1];
+            element.append(link);
+        }
+    }
+}
+
 window.addEventListener('DOMContentLoaded', () => {
     const panel = document.createElement('aside');
     panel.id = 'reference-preview';
@@ -17,6 +29,7 @@ window.addEventListener('DOMContentLoaded', () => {
     document.body.append(panel);
     let active, timer, highlighted = [];
     const occurrences = new Map();
+    document.addEventListener('goal-display', () => { hide(); occurrences.clear(); });
     function highlight(target) {
         // Compare resolved destinations, not tokens with the same spelling.
         if (!occurrences.size) {
@@ -41,15 +54,7 @@ window.addEventListener('DOMContentLoaded', () => {
     let inference, loading;
     function field(id) {
         const pre = document.createElement('pre');
-        for (const part of inference.values[id]) {
-            if (typeof part === 'string') pre.append(part);
-            else {
-                const link = document.createElement('a');
-                link.textContent = part[0];
-                link.href = part[1];
-                pre.append(link);
-            }
-        }
+        appendTerm(pre, inference.values[id]);
         if (pre.textContent.length <= 220) return pre;
         const details = document.createElement('details');
         const summary = document.createElement('summary');

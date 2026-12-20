@@ -80,7 +80,13 @@ let render (pp, destinations) =
   Format.fprintf fmt "@[%a@]@?" Pp.pp_with pp;
   Buffer.contents buf, `List (List.rev !spans)
 
-let print ~token env sigma term =
+let display_modes (flags : PrintingFlags.t) = [
+  "Implicit arguments", {flags with extern = {flags.extern with implicits = true}};
+  "Universes", {flags with detype = {flags.detype with universes = true}};
+  "Without notation", {flags with extern = {flags.extern with notations = false}};
+]
+
+let print_default ~token env sigma term =
   let f term = render (tagged ~flags:(PrintingFlags.current ()) env sigma term) in
   match Coq.Protect.eval ~token ~f term with
   | { r = Completed (Ok result); _ } -> result
@@ -88,3 +94,18 @@ let print ~token env sigma term =
     let flags = PrintingFlags.make_raw (PrintingFlags.current ()) in
     Pp.string_of_ppcmds (Printer.pr_letype_env ~flags env sigma term), `List []
   | { r = Interrupted; _ } -> failwith "Goal printing interrupted"
+
+(* Use the actual local context, even if the default text is identical to
+   a previous goal. Deduplicate printed strings, never the input terms. *)
+let print ~token env sigma term =
+  let text, links = print_default ~token env sigma term in
+  let alternative (label, flags) =
+    let f term = render (tagged ~limit:512 ~flags env sigma term) in
+    match Coq.Protect.eval ~token ~f term with
+    | { r = Completed (Ok (s, refs)); _ } when s <> text && String.length s <= 16384 ->
+      Some (label, `List [`String s; refs])
+    | { r = Completed _; _ } -> None
+    | { r = Interrupted; _ } -> failwith "Goal printing interrupted"
+  in
+  let modes = List.filter_map alternative (display_modes (PrintingFlags.current ())) in
+  text, (links, `Assoc modes)

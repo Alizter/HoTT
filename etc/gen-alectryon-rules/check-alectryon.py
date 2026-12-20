@@ -7,7 +7,8 @@ from pathlib import Path
 
 from bs4 import BeautifulSoup
 
-source, hartogs, deps, yoneda, overture, hartogs_html, abel, terms, integers, group, equiv, pos = map(Path, sys.argv[1:])
+(source, hartogs, deps, yoneda, overture, hartogs_html, abel, terms,
+ integers, group, equiv, pos, modes) = map(Path, sys.argv[1:])
 fragments, = json.loads(hartogs.read_bytes())
 
 # Initialization feedback must not duplicate the first command.
@@ -61,6 +62,20 @@ def read_page(path):
 # Preserve sentence boundaries, even when highlighting and linking Unicode.
 page = read_page(hartogs_html)
 assert [tag.get_text() for tag in page.select('.alectryon-input')] == [s['contents'] for s in sentences]
+# Alternate goal and hypothesis printouts have their own reference identities.
+forms = json.loads(modes.read_bytes())
+labels = set()
+for selector in ('.goal-hyps', '.goal-conclusion'):
+    fields = page.select(selector + ' [data-goal-modes]')
+    assert fields
+    for field in fields:
+        for label, index in forms['variants'][int(field['data-goal-modes'])].items():
+            parts = forms['values'][index]
+            assert ''.join(p if isinstance(p, str) else p[0] for p in parts) != field.get_text()
+            labels.add(label)
+assert labels == {'Universes', 'Implicit arguments', 'Without notation'}
+assert any(isinstance(p, list) for parts in forms['values'] for p in parts)
+
 # The timing overlay is keyed by the source digest and exact byte ranges.
 raw = source.read_bytes()
 assert page.find('meta', attrs={'name': 'hott-source'})['content'] == sha256(raw).hexdigest()

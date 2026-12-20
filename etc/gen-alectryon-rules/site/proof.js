@@ -115,9 +115,58 @@ window.addEventListener('DOMContentLoaded', () => {
             fold(doc, doc, 'documentation: ' + compact(doc.textContent.replace(/^\(\*+\s*\**/, '')).slice(0, 50));
     }
     // Render each diff once, on hover, inline expansion or slideshow selection.
-    const pending = new Set();
+    const pending = new Set(), inspected = new Set();
     function inspect(sentence) {
-        if (pending.delete(sentence)) compare(sentences[sentence.alectryon_index - 1], sentence);
+        if (!pending.delete(sentence)) return;
+        inspected.add(sentence);
+        compare(sentences[sentence.alectryon_index - 1], sentence);
+    }
+
+    // Alternate printouts are separate from the initial page. Keep the
+    // default syntax-highlighted nodes so switching back is lossless.
+    const settings = document.querySelector('.reading-settings');
+    if (settings && root.querySelector('[data-goal-modes]')) {
+        const label = document.createElement('label');
+        const select = document.createElement('select');
+        select.name = 'goals';
+        for (const name of ['Default', 'Implicit arguments', 'Universes', 'Without notation'])
+            select.add(new Option(name));
+        label.append('Proof states ', select);
+        settings.append(label);
+        const originals = new Map();
+        let forms;
+        select.onchange = async () => {
+            if (!forms) {
+                select.disabled = true;
+                try {
+                    const response = await fetch(location.pathname.replace(/\.html$/, '.goals.json'));
+                    if (!response.ok) throw new Error();
+                    forms = await response.json();
+                } catch {
+                    select.selectedIndex = 0;
+                    label.append(' Alternate displays unavailable');
+                    return;
+                }
+                select.disabled = false;
+            }
+            document.dispatchEvent(new Event('goal-display'));
+            for (const diff of root.querySelectorAll('.proof-diff')) diff.remove();
+            for (const mark of root.querySelectorAll('.goal-conclusion mark')) mark.replaceWith(...mark.childNodes);
+            for (const row of root.querySelectorAll('.proof-changed, .proof-new'))
+                row.classList.remove('proof-changed', 'proof-new');
+            for (const node of root.querySelectorAll('[data-goal-modes]')) {
+                const id = forms.variants[node.dataset.goalModes][select.value];
+                if (id !== undefined) {
+                    if (!originals.has(node)) originals.set(node, [...node.childNodes]);
+                    node.replaceChildren();
+                    appendTerm(node, forms.values[id]);
+                } else if (originals.has(node)) {
+                    node.replaceChildren(...originals.get(node));
+                    originals.delete(node);
+                }
+            }
+            for (const sentence of inspected) compare(sentences[sentence.alectryon_index - 1], sentence);
+        };
     }
     const observer = new MutationObserver(records => {
         for (const {target} of records) if (target.classList.contains('alectryon-target')) inspect(target);
