@@ -51,7 +51,8 @@ def symbol_index(entries):
         groups[group].append(f'<li><a href="{escape(href)}">{escape(label)}</a> · {escape(module)}</li>')
     yield '<!doctype html><html lang="en"><meta charset="utf-8"><title>HoTT declarations</title>'
     yield '<meta name="viewport" content="width=device-width, initial-scale=1">'
-    yield '<link rel="stylesheet" href="library.css"><main><a href="index.html">HoTT library</a>'
+    yield '<link rel="stylesheet" href="library.css"><link rel="stylesheet" href="preferences.css">'
+    yield '<script defer src="preferences.js"></script><main><a href="index.html">HoTT library</a>'
     yield '<h1>Declarations</h1><nav>'
     for key in sorted(groups):
         yield f'<a href="#global_{key}">{key}</a>'

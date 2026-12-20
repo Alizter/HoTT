@@ -6,14 +6,14 @@
 
 @media screen and (min-width: 80rem) {
     .alectryon-standalone .alectryon-windowed {
-        left: 44%;
+        left: var(--reading-width, 44%);
         right: 0;
         border-width: 0 0 0 1px;
         border-color: #ccd4df;
     }
     .alectryon-standalone .alectryon-windowed .alectryon-sentence:is(:hover, .alectryon-target) .alectryon-output {
         left: 0;
-        right: 56%;
+        right: calc(100% - var(--reading-width, 44%));
     }
 }
 
@@ -35,6 +35,8 @@
     background: rgb(60 130 210 / 12%);
     border-radius: 0.15em;
 }
+
+.alectryon-io .same-reference { background: rgb(72 172 165 / 28%); }
 
 .alectryon-input :target {
     background: #ffe599;

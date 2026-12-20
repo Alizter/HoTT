@@ -238,8 +238,10 @@ let () =
   in
   let asset_rules =
     index_rules files direct @
-    [ styled_asset "css" [site_file "preview.css"; site_file "timings.css"]
-    ; styled_asset "js" [site_file "preview.js"; site_file "timings.js"]
+    [ styled_asset "css" [site_file "preview.css"; site_file "timings.css"; site_file "preferences.css"]
+    ; styled_asset "js" [site_file "preview.js"; site_file "timings.js"; site_file "preferences.js"]
+    ; site_asset "preferences.js"
+    ; site_asset "preferences.css"
     ; pygments_rule
     ; site_asset "library.css"
     ; site_asset "search.js"
@@ -249,7 +251,8 @@ let () =
     `Alias_stanza ("alectryon",
       ["alectryon.css"; "alectryon.js"; "pygments.css";
        "index.html"; "toc.html"; "symbols.html"; "symbols.js"; "modules.js";
-       "library.css"; "search.js"; "graph.js"; "declarations.js"]
+       "library.css"; "search.js"; "graph.js"; "declarations.js";
+       "preferences.css"; "preferences.js"]
       @ List.map (fun vfile -> v_to_module vfile ^ ".html") files)
   in
 
