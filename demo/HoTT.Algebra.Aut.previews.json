@@ -1,0 +1,1 @@
+{"Aut": {"name": "Aut", "signature": "Type -> ooGroup", "doc": "We define [Aut X] using the pointed, connected type [BAut X].", "variants": {"Universes": "Type@{u} -> ooGroup@{u0}", "Without notation": "forall _ : Type, ooGroup"}}}

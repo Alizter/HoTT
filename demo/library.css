@@ -1,0 +1,60 @@
+* { box-sizing: border-box }
+body { margin: 0; color: #192d40; font: 1rem/1.5 system-ui, sans-serif; background: #fafbfc }
+main { max-width: 84rem; padding: 2rem clamp(1rem,4vw,4rem) }
+a { color: #075d78; text-underline-offset: .2em; overflow-wrap: anywhere }
+a:not(:hover,:focus-visible) { text-decoration: none }
+header, nav { display: flex; flex-wrap: wrap; gap: 1.25rem; align-items: baseline }
+header { justify-content: space-between; border-bottom: 1px solid #ccd8df; padding-bottom: 1rem }
+h1 { font: bold clamp(2rem,5vw,3.4rem) Georgia, serif; margin: 2rem 0 .4rem }
+h2 { margin: 2.5rem 0 .4rem }
+p { margin: .25rem 0 1rem; color: #4a6070 }
+input, select { font: inherit; padding: .7rem; width: 100%; border: 1px solid #91a9b7; border-radius: .4rem; background: white; color: inherit }
+input { font-size: 1.15rem; padding: 1rem }
+#results { max-height: 22rem; overflow: auto; background: white }
+#results a { display: flex; gap: .8rem; flex-wrap: wrap; justify-content: space-between; border-bottom: 1px solid #dde6ed; padding: .6rem 1rem }
+#results a:hover { background: #e6f5f4 }
+#results small { color: #586b77 }
+#browse ul { list-style: none; padding-left: 1rem; margin: 0 }
+#browse > ul { padding-left: 0 }
+#browse > ul > li { border-top: 1px solid #d2dfe5; padding: .4rem 0 }
+#browse li { padding: .15rem 0; overflow-wrap: anywhere }
+#browse details > a { margin-left: 1rem }
+summary { cursor: pointer; font-weight: 600 }
+
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; margin: .7rem 0 }
+.toolbar strong { margin-right: auto }
+.toolbar input { width: auto; padding: 0; vertical-align: middle }
+.toolbar input[type=range] { width: 7rem }
+#picker, #destination { flex: 1 1 18rem; min-width: 0; padding: .45rem; font-size: 1rem }
+#graph button { padding: .35rem .55rem; cursor: pointer }
+#trace:not([hidden]) { display: flex; flex-wrap: wrap; gap: .5rem }
+#route:not(:empty) { flex-basis: 100%; padding: .6em; background: #fff3cd; overflow-wrap: anywhere }
+#route a { font-weight: bold }
+#source-view { width: 100%; height: 45vh; border: 1px solid #cbd9e1 }
+#graph:has(#sync:checked) #canvas { max-height: 34vh }
+#canvas { position: relative; max-height: 60vh; overflow: auto; border: 1px solid #cbd9e1; background: white; cursor: grab; user-select: none }
+#canvas:active { cursor: grabbing }
+#diagram, .branch > div { display: flex; align-items: center }
+.branch input { width: 4.5em; margin: 0 .3em; padding: .2em; font-size: .9em }
+#diagram { width: max-content; margin: auto; padding: 1em }
+#diagram a { display: block; width: 18em; padding: .45em; border: 1px solid #b9cdda; background: #f1f6fa; border-radius: .4em; font: .9em/1.4 monospace }
+#diagram a[data-kind=definition] { background: #e0f2ff }
+#diagram a[data-kind=opaque] { background: #eee6fa }
+#diagram a[data-kind=constructor] { background: #fff0cc }
+#diagram a[data-kind=inductive] { background: #d5f1e7 }
+#diagram a[data-kind=assumption] { background: #ffe1db }
+#diagram a:not([data-kind=""])::before { content: attr(data-kind); float: right; margin-left: .5em; font: .8em system-ui, sans-serif; color: #4a6070 }
+#diagram a[data-metric] { background: color-mix(in srgb, #e37823 calc(65% * var(--intensity, 0)), Canvas); color: CanvasText }
+#diagram a[data-metric]::before { content: attr(data-metric); float: right; margin-left: .5em; font: .8em system-ui, sans-serif; color: inherit }
+#diagram a[data-metric="Unavailable"] { border-style: dashed }
+#diagram a:is(:hover,:focus-visible) { border-color: #09796d }
+#diagram .on-path { outline: .2em solid #cb8c00 }
+#current { outline: .2em solid #12485a }
+.branch { display: grid; gap: .4em; position: relative }
+.branch:empty { display: none }
+#users, #users .branch { justify-items: end; border-right: 2px solid #96acbb; margin-right: 2em }
+#users div:has(> a) { flex-direction: row-reverse }
+#dependencies, #dependencies .branch { border-left: 2px solid #96acbb; margin-left: 2em }
+.branch::before { content: '⟶'; position: absolute; top: 50%; transform: translateY(-50%); color: #557689; width: 2em; text-align: center }
+#users::before, #users .branch::before { left: 100% }
+#dependencies::before, #dependencies .branch::before { right: 100% }

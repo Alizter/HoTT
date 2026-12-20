@@ -1,0 +1,1 @@
+{"groupoid_cat": {"name": "groupoid_cat", "signature": "Funext -> PreCategory", "doc": "There is a full precategory of [cat] which is the strict groupoid precategories", "variants": {"Universes": "Funext -> PreCategory@{u4 u3}", "Without notation": "forall {_ : Funext}, PreCategory"}}}

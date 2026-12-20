@@ -1,0 +1,1 @@
+{"e2f9e926e14ae259e967763746ac126d": {"name": "::category_scope:x_'\u2192'_x", "syntax": "Notation \"C \u2192 D\" := (functor_category C D) : category_scope."}, "c7374564da1d0713d5f80d17a19bfa68": {"name": "::natural_transformation_scope:x_'\u2245'_x", "syntax": "Infix \"\u2245\" := NaturalIsomorphism : natural_transformation_scope."}}

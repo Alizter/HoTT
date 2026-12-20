@@ -1,0 +1,1 @@
+{"purely": {"name": "purely", "signature": "Modality", "doc": "Everything to say here is fairly trivial.", "variants": {"Universes": "Modality@{u}"}}, "accmodality_purely": {"name": "accmodality_purely", "signature": "IsAccModality purely", "variants": {"Universes": "IsAccModality@{u0 u0} purely@{u0}"}}}

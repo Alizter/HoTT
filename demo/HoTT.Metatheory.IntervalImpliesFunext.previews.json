@@ -1,0 +1,1 @@
+{"funext_type_from_interval": {"name": "funext_type_from_interval", "signature": "Funext_type", "doc": "From an interval type with definitional computation rules on the end points, we can prove function extensionality.", "variants": {"Universes": "Funext_type@{u u0 u1}"}}}

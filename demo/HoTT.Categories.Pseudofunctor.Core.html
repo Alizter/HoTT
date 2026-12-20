@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html class="alectryon-standalone"><head><title>HoTT.Categories.Pseudofunctor.Core.v.alectryon.json</title><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta content="Alectryon" name="generator"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="hott-source" content="79c0e092b36bf4c89a0df1161a4c58b1b0381b1184a8723816fc5ec7eb1a2d07"><link href="alectryon.css?v=9179c814561c67eb" rel="stylesheet"><link href="pygments.css?v=de4fecd225ec8c93" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/IBM-type/0.5.4/css/ibm-type.min.css" integrity="sha512-sky5cf9Ts6FY1kstGOBHSybfKqdHR41M0Ldb0BjNiv3ifltoQIsg0zIaQ+wwdwgQ0w9vKFW7Js50lxH9vqNSSw==" crossorigin="anonymous" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/firacode/5.2.0/fira_code.min.css" integrity="sha512-MbysAYimH1hH2xYzkkMHB6MqxBqfP0megxsCLknbYqHVwXTCg9IqHbk+ZP/vnhO8UEW6PaXAkKe2vQ+SWACxxA==" crossorigin="anonymous" /><script src="alectryon.js?v=81d1291e40e38a52"></script></head><body><article class="alectryon-root alectryon-centered"><div class="alectryon-banner">Built with <a href="https://github.com/cpitclaudel/alectryon/">Alectryon</a>. Bubbles (<span class="alectryon-bubble"></span>) indicate interactive fragments: hover for details, tap to reveal contents. Use <kbd>Ctrl+↑</kbd> <kbd>Ctrl+↓</kbd> to navigate, <kbd>Ctrl+🖱️</kbd> to focus. On Mac, use <kbd>⌘</kbd> instead of <kbd>Ctrl</kbd>.</div><pre class="alectryon-io highlight"><!-- Generator: Alectryon --><span class="alectryon-txt hott-doc"><span class="hott-marker">(**</span><span class="hott-marker"> * </span><span id="lab1026"></span><span aria-level="1" id="doc-heading-1" role="heading">Pseudofunctors </span><span class="hott-marker">*)</span></span><span class="alectryon-txt">
+</span><span class="alectryon-sentence"><span class="alectryon-input"><span id="step-24" data-range="24:66"><span class="kn">Require Import</span> <a href="HoTT.Categories.Category.Core.html">Category.Core</a> <a href="HoTT.Categories.Functor.Core.html">Functor.Core</a>.</span></span><span class="alectryon-wsp">
+</span></span><span class="alectryon-sentence"><span class="alectryon-input"><span id="step-67" data-range="67:127"><span class="kn">Require Import</span> <a href="HoTT.Categories.Category.Morphisms.html">Category.Morphisms</a> <a href="HoTT.Categories.FunctorCategory.Morphisms.html">FunctorCategory.Morphisms</a>.</span></span><span class="alectryon-wsp">
+</span></span><span class="alectryon-sentence"><span class="alectryon-input"><span id="step-128" data-range="128:185"><span class="kn">Require Import</span> <a href="HoTT.Categories.Functor.Composition.Core.html">Functor.Composition.Core</a> <a href="HoTT.Categories.Functor.Identity.html">Functor.Identity</a>.</span></span><span class="alectryon-wsp">
+</span></span><span class="alectryon-sentence"><span class="alectryon-input"><span id="step-186" data-range="186:279"><span class="kn">Require Import</span> <a href="HoTT.Categories.NaturalTransformation.Composition.Core.html">NaturalTransformation.Composition.Core</a> <a href="HoTT.Categories.NaturalTransformation.Composition.Laws.html">NaturalTransformation.Composition.Laws</a>.</span></span><span class="alectryon-wsp">
+</span></span><span class="alectryon-sentence"><span class="alectryon-input"><span id="step-280" data-range="280:316"><span class="kn">Require Import</span> <a href="HoTT.Categories.FunctorCategory.Core.html">FunctorCategory.Core</a>.</span></span><span class="alectryon-wsp">
+</span></span><span class="alectryon-txt">
+</span><span class="alectryon-sentence"><span class="alectryon-input"><span id="step-318" data-range="318:341"><span class="kn">Set Implicit Arguments</span>.</span></span><span class="alectryon-wsp">
+</span></span><span class="alectryon-sentence"><span class="alectryon-input"><span id="step-342" data-range="342:370"><span class="kn">Generalizable All Variables</span>.</span></span><span class="alectryon-wsp">
+</span></span><span class="alectryon-txt">
+</span><span class="alectryon-sentence"><span class="alectryon-input"><span id="step-372" data-range="372:404"><span class="kn">Local</span> <span class="kn">Open Scope</span> <a href="HoTT.Categories.Category.Core.html#morphism_scope">morphism_scope</a>.</span></span><span class="alectryon-wsp">
+</span></span><span class="alectryon-txt">
+</span><span class="alectryon-sentence"><span class="alectryon-input"><span id="step-406" data-range="406:428"><span class="kn">Section</span> <span class="nf"><span id="pseudofunctor"><span id="sec:pseudofunctor">pseudofunctor</span></span></span>.</span></span><span class="alectryon-wsp">
+</span></span><span class="alectryon-wsp">  </span><span class="alectryon-sentence"><span class="alectryon-input"><span id="step-431" data-range="431:477"><span class="kn">Local</span> <span class="kn">Open Scope</span> <a href="HoTT.Categories.NaturalTransformation.Core.html#natural_transformation_scope">natural_transformation_scope</a>.</span></span><span class="alectryon-wsp">
+</span></span><span class="alectryon-wsp">  </span><span class="alectryon-sentence"><span class="alectryon-input"><span id="step-480" data-range="480:498"><span class="kn">Context</span> `{<a href="HoTT.Basics.Overture.html#Funext">Funext</a>}.</span></span><span class="alectryon-wsp">
+</span></span><span class="alectryon-txt">
+</span><span class="alectryon-wsp">  </span><span class="alectryon-sentence"><span class="alectryon-input"><span id="step-502" data-range="502:527"><span class="kn">Variable</span> <span class="nv"><span id="pseudofunctor.C">C</span></span> : <a href="HoTT.Categories.Category.Core.html#PreCategory">PreCategory</a>.</span></span><span class="alectryon-wsp">
+</span></span><span class="alectryon-txt">
+  </span><span class="alectryon-txt hott-doc"><span class="hott-marker">(**</span> Quoting from nLab (http://ncatlab.org/nlab/show/pseudofunctor):
+
+      Given bicategories <code>[C]</code> and <code>[D]</code>, a pseudofunctor (or weak 2-functor,
+      or just functor) <code>[P : C → D]</code> consists of:
+
+      - for each object <code>[x]</code> of <code>[C]</code>, an object <code>[P_x]</code> of <code>[D]</code>;
+
+      - for each hom-category <code>[C(x,y)]</code> in <code>[C]</code>, a functor [P_{x,y} :
+        C(x,y) → D(P_x, P_y)];
+
+      - for each object <code>[x]</code> of <code>[C]</code>, an invertible 2-morphism (2-cell)
+        <code>[P_{id_x} : id_{P_x} ⇒ P_{x,x}(id_x)]</code>;
+
+      - for each triple <code>[x]</code>,<code>[y]</code>,<code>[z]</code> of <code>[C]</code>-objects, a isomorphism
+        (natural in <code>[f : x → y]</code> and <code>[g : y → z]</code>) [P_{x,y,z}(f,g) :
+        P_{x,y}(f);P_{y,z}(g) ⇒ P_{x,z}(f;g)];
+
+      - for each hom-category <code>[C(x,y)]</code>,
+<code class="hott-verbatim">&lt;&lt;
+                                    id_{Pₓ} ; P_{x, y}(f)
+                                      //              \\
+                                    //                  \\
+        P_{idₓ} ; id_{P_{x,y}(f)} //                      \\  λ_{P_{x,y}(f)}
+                                //                          \\
+                               ⇙                              ⇘
+              Pₓ,ₓ(idₓ) ; P_{x,y}(f)                       P_{x,y}(f)
+                               \\                             ⇗
+                                 \\                         //
+                P_{x,x,y}(idₓ, f)  \\                     // P_{x,y}(λ_f)
+                                     \\                 //
+                                       ⇘              //
+                                        P_{x,y}(idₓ ; f)
+&gt;&gt;</code>
+
+        and
+
+<code class="hott-verbatim">&lt;&lt;
+                                    P_{x, y}(f) ; id_{P_y}
+                                      //              \\
+                                    //                  \\
+       id_{P_{x,y}(f)} ; P_{id_y} //                      \\  ρ_{P_{x,y}(f)}
+                                //                          \\
+                               ⇙                              ⇘
+              P_{x,y}(f) ; P_{y,y}(id_y)                   P_{x,y}(f)
+                               \\                             ⇗
+                                 \\                         //
+                P_{x,y,y}(f, id_y) \\                     // P_{x,y}(ρ_f)
+                                     \\                 //
+                                       ⇘              //
+                                       P_{x,y}(f ; id_y)
+&gt;&gt;</code>
+        commute; and
+
+      - for each quadruple <code>[w]</code>,<code>[x]</code>,<code>[y]</code>,<code>[z]</code> of <code>[C]</code>-objects,
+<code class="hott-verbatim">&lt;&lt;
+                                                  α_{P_{w,x}(f),P_{x,y}(g),P_{y,z}(h)}
+        (P_{w,x}(f) ; P_{x,y}(g)) ; P_{y,z}(h) ========================================⇒ P_{w,x}(f) ; (P_{x,y}(g) ; P_{y,z}(h))
+                                         ∥                                                   ∥
+                                         ∥                                                   ∥
+        P_{w,x,y}(f,g) ; id_{P_{y,z}(h)} ∥                                                   ∥ id_{P_{w,x}(f)} ; P_{x,y,z}(g, h)
+                                         ∥                                                   ∥
+                                         ⇓                                                   ⇓
+                   P_{w,y}(f ; g) ; P_{y,z}(h)                                           P_{w,x}(f) ; P_{x,z}(g ; h)
+                                         ∥                                                   ∥
+                                         ∥                                                   ∥
+                     P_{w,y,z}(f ; g, h) ∥                                                   ∥ P_{w,x,z}(f, g ; h)
+                                         ∥                                                   ∥
+                                         ⇓                                                   ⇓
+                          P_{w,z}((f ; g) ; h) ========================================⇒ P_{w,z}(f ; (g ; h))
+                                                          P_{w,z}(α_{f,g,h})
+&gt;&gt;</code>
+        commutes.
+<span class="hott-marker">*)</span></span><span class="alectryon-txt">
+
+  <span class="c">(* To obtain the [p_composition_of_coherent] type, I ran</span>
+<span class="c">&lt;&lt;</span>
+<span class="c">  Unset Implicit Arguments.</span>
+<span class="c">  Variable F : Pseudofunctor.</span>
+<span class="c">  Goal forall (w x y z : C) (f : morphism C w x) (g : morphism C x y) (h : morphism C y z), Type.</span>
+<span class="c">  Proof.</span>
+<span class="c">    intros.</span>
+<span class="c">    pose ((idtoiso (_ -&gt; _) (ap (p_morphism_of F w z) (associativity C _ _ _ _ f g h))) : morphism _ _ _).</span>
+<span class="c">    pose ((p_composition_of F w y z h (g ∘ f)) : NaturalTransformation _ _).</span>
+<span class="c">    pose (p_morphism_of F y z h ∘ p_composition_of F w x y g f).</span>
+
+<span class="c">    pose (associator_1 (p_morphism_of F y z h) (p_morphism_of F x y g) (p_morphism_of F w x f)).</span>
+<span class="c">    pose (p_composition_of F x y z h g ∘ p_morphism_of F w x f).</span>
+<span class="c">    pose ((p_composition_of F w x z (h ∘ g) f) : NaturalTransformation _ _).</span>
+<span class="c">    simpl in *.</span>
+<span class="c">    repeat match goal with</span>
+<span class="c">             | [ H : _, H' : _ |- _ ] =&gt; unique_pose_with_body (NTComposeT H H'); subst H H'</span>
+<span class="c">           end.</span>
+<span class="c">    match goal with</span>
+<span class="c">      | [ H := _, H' := _ |- _ ] =&gt; assert (H = H'); subst H H'</span>
+<span class="c">    end.</span>
+<span class="c">&gt;&gt;</span>
+
+<span class="c">&lt;&lt;</span>
+<span class="c">  Unset Implicit Arguments.</span>
+<span class="c">  Variable F : Pseudofunctor.</span>
+<span class="c">  Goal forall (x y : C) (f : morphism C x y), Type.</span>
+<span class="c">  Proof.</span>
+<span class="c">    intros.</span>
+<span class="c">    pose (p_identity_of F y ∘ p_morphism_of F x y f).</span>
+<span class="c">    pose (p_composition_of F x y y (Identity y) f : NaturalTransformation _ _).</span>
+<span class="c">    pose (idtoiso (_ -&gt; _) (ap (p_morphism_of F x y) (left_identity _ _ _ f)) : morphism _ _ _).</span>
+<span class="c">    pose (left_identity_natural_transformation_2 (p_morphism_of F x y f)).</span>
+<span class="c">    simpl in *.</span>
+<span class="c">    repeat match goal with</span>
+<span class="c">             | [ H : _, H' : _ |- _ ] =&gt; unique_pose_with_body (NTComposeT H H'); subst H H'</span>
+<span class="c">           end.</span>
+<span class="c">    match goal with</span>
+<span class="c">      | [ H := _, H' := _ |- _ ] =&gt; assert (H = H'); subst H H'</span>
+<span class="c">    end.</span>
+<span class="c">&gt;&gt;</span>
+
+<span class="c">&lt;&lt;</span>
+<span class="c">  Unset Implicit Arguments.</span>
+<span class="c">  Variable F : Pseudofunctor.</span>
+<span class="c">  Goal forall (x y : C) (f : morphism C x y), Type.</span>
+<span class="c">  Proof.</span>
+<span class="c">    intros.</span>
+<span class="c">    pose (p_morphism_of F x y f ∘ p_identity_of F x).</span>
+<span class="c">    pose (p_composition_of F x x y f (Identity x) : NaturalTransformation _ _).</span>
+<span class="c">    pose (idtoiso (_ -&gt; _) (ap (p_morphism_of F x y) (right_identity _ _ _ f)) : morphism _ _ _).</span>
+<span class="c">    pose (right_identity_natural_transformation_2 (p_morphism_of F x y f)).</span>
+<span class="c">    simpl in *.</span>
+<span class="c">    repeat match goal with</span>
+<span class="c">             | [ H : _, H' : _ |- _ ] =&gt; unique_pose_with_body (NTComposeT H H'); subst H H'</span>
+<span class="c">           end.</span>
+<span class="c">    match goal with</span>
+<span class="c">      | [ H := _, H' := _ |- _ ] =&gt; assert (H = H'); subst H H'</span>
+<span class="c">    end.</span>
+<span class="c">&gt;&gt;</span>
+<span class="c"> *)</span>
+
+</span><span class="alectryon-wsp">  </span><span class="alectryon-sentence"><span class="alectryon-input"><span id="step-6993" data-range="6993:8916"><span class="kn">Record</span> <span class="nf"><span id="Build_Pseudofunctor" data-decl tabindex="0"><span id="Pseudofunctor_sind" data-decl tabindex="0"><span id="Pseudofunctor_rec" data-decl tabindex="0"><span id="Pseudofunctor_ind" data-decl tabindex="0"><span id="Pseudofunctor_rect" data-decl tabindex="0"><span id="Pseudofunctor" data-decl tabindex="0">Pseudofunctor</span></span></span></span></span></span></span> :=
+    {
+      <span id="p_object_of" data-decl tabindex="0">p_object_of</span> :&gt; <a href="HoTT.Categories.Pseudofunctor.Core.html#pseudofunctor.C">C</a> <a href="HoTT.Basics.Overture.html#::type_scope:x_&#x27;-&gt;&#x27;_x">-&gt;</a> <a href="HoTT.Categories.Category.Core.html#PreCategory">PreCategory</a>;
+      <span id="p_morphism_of" data-decl tabindex="0">p_morphism_of</span> : <span class="k"><a href="HoTT.Basics.Notations.html#adf9957462624adc9c2c94f56add3958">forall</a></span> <span class="nv"><span id="s:6">s</span></span> <span class="nv"><span id="d:7">d</span></span><a href="HoTT.Basics.Notations.html#adf9957462624adc9c2c94f56add3958">,</a> <a href="HoTT.Categories.Category.Core.html#morphism">morphism</a> <a href="HoTT.Categories.Pseudofunctor.Core.html#pseudofunctor.C">C</a> <a href="HoTT.Categories.Pseudofunctor.Core.html#s:6">s</a> <a href="HoTT.Categories.Pseudofunctor.Core.html#d:7">d</a>
+                                  <a href="HoTT.Basics.Overture.html#::type_scope:x_&#x27;-&gt;&#x27;_x">-&gt;</a> <a href="HoTT.Categories.Functor.Core.html#Functor">Functor</a> (<a href="HoTT.Categories.Pseudofunctor.Core.html#p_object_of">p_object_of</a> <a href="HoTT.Categories.Pseudofunctor.Core.html#s:6">s</a>) (<a href="HoTT.Categories.Pseudofunctor.Core.html#p_object_of">p_object_of</a> <a href="HoTT.Categories.Pseudofunctor.Core.html#d:7">d</a>);
+      <span id="p_composition_of" data-decl tabindex="0">p_composition_of</span> : <span class="k"><a href="HoTT.Basics.Notations.html#adf9957462624adc9c2c94f56add3958">forall</a></span> <span class="nv"><span id="s:9">s</span></span> <span class="nv"><span id="d:10">d</span></span> <span class="nv"><span id="d&#x27;:11">d&#x27;</span></span>
+                                (<span class="nv"><span id="m1:12">m1</span></span> : <a href="HoTT.Categories.Category.Core.html#morphism">morphism</a> <a href="HoTT.Categories.Pseudofunctor.Core.html#pseudofunctor.C">C</a> <a href="HoTT.Categories.Pseudofunctor.Core.html#d:10">d</a> <a href="HoTT.Categories.Pseudofunctor.Core.html#d&#x27;:11">d&#x27;</a>) (<span class="nv"><span id="m2:13">m2</span></span> : <a href="HoTT.Categories.Category.Core.html#morphism">morphism</a> <a href="HoTT.Categories.Pseudofunctor.Core.html#pseudofunctor.C">C</a> <a href="HoTT.Categories.Pseudofunctor.Core.html#s:9">s</a> <a href="HoTT.Categories.Pseudofunctor.Core.html#d:10">d</a>),
+                           (<a href="HoTT.Categories.Pseudofunctor.Core.html#p_morphism_of">p_morphism_of</a> _ _ (<a href="HoTT.Categories.Pseudofunctor.Core.html#m1:12">m1</a> <a href="HoTT.Categories.Category.Core.html#CategoryCoreNotations.::morphism_scope:x_&#x27;o&#x27;_x">o</a> <a href="HoTT.Categories.Pseudofunctor.Core.html#m2:13">m2</a>))
+                             &lt;~=~&gt; (<a href="HoTT.Categories.Pseudofunctor.Core.html#p_morphism_of">p_morphism_of</a> _ _ <a href="HoTT.Categories.Pseudofunctor.Core.html#m1:12">m1</a> <a href="HoTT.Categories.Functor.Composition.Core.html#FunctorCompositionCoreNotations.::functor_scope:x_&#x27;o&#x27;_x">o</a> <a href="HoTT.Categories.Pseudofunctor.Core.html#p_morphism_of">p_morphism_of</a> _ _ <a href="HoTT.Categories.Pseudofunctor.Core.html#m2:13">m2</a>)%functor;
+      <span id="p_identity_of" data-decl tabindex="0">p_identity_of</span> : <span class="k"><a href="HoTT.Basics.Notations.html#adf9957462624adc9c2c94f56add3958">forall</a></span> <span class="nv"><span id="x:15">x</span></span><a href="HoTT.Basics.Notations.html#adf9957462624adc9c2c94f56add3958">,</a> <a href="HoTT.Categories.Pseudofunctor.Core.html#p_morphism_of">p_morphism_of</a> <a href="HoTT.Categories.Pseudofunctor.Core.html#x:15">x</a> <a href="HoTT.Categories.Pseudofunctor.Core.html#x:15">x</a> <span class="mi">1</span> <a href="HoTT.Categories.FunctorCategory.Morphisms.html#8cdc5a97e991efffdb0f240da05dbcc3">&lt;~=~&gt;</a> <span class="mi">1</span>%functor;
+      <span id="p_composition_of_coherent" data-decl tabindex="0">p_composition_of_coherent</span>
+      : <span class="k"><a href="HoTT.Basics.Notations.html#adf9957462624adc9c2c94f56add3958">forall</a></span> <span class="nv"><span id="w:17">w</span></span> <span class="nv"><span id="x:18">x</span></span> <span class="nv"><span id="y:19">y</span></span> <span class="nv"><span id="z:20">z</span></span>
+               (<span class="nv"><span id="f:21">f</span></span> : <a href="HoTT.Categories.Category.Core.html#morphism">morphism</a> <a href="HoTT.Categories.Pseudofunctor.Core.html#pseudofunctor.C">C</a> <a href="HoTT.Categories.Pseudofunctor.Core.html#w:17">w</a> <a href="HoTT.Categories.Pseudofunctor.Core.html#x:18">x</a>) (<span class="nv"><span id="g:22">g</span></span> : <a href="HoTT.Categories.Category.Core.html#morphism">morphism</a> <a href="HoTT.Categories.Pseudofunctor.Core.html#pseudofunctor.C">C</a> <a href="HoTT.Categories.Pseudofunctor.Core.html#x:18">x</a> <a href="HoTT.Categories.Pseudofunctor.Core.html#y:19">y</a>) (<span class="nv"><span id="h:23">h</span></span> : <a href="HoTT.Categories.Category.Core.html#morphism">morphism</a> <a href="HoTT.Categories.Pseudofunctor.Core.html#pseudofunctor.C">C</a> <a href="HoTT.Categories.Pseudofunctor.Core.html#y:19">y</a> <a href="HoTT.Categories.Pseudofunctor.Core.html#z:20">z</a>),
+          ((<a href="HoTT.Categories.NaturalTransformation.Composition.Laws.html#associator_1">associator_1</a> (<a href="HoTT.Categories.Pseudofunctor.Core.html#p_morphism_of">p_morphism_of</a> <a href="HoTT.Categories.Pseudofunctor.Core.html#y:19">y</a> <a href="HoTT.Categories.Pseudofunctor.Core.html#z:20">z</a> <a href="HoTT.Categories.Pseudofunctor.Core.html#h:23">h</a>) (<a href="HoTT.Categories.Pseudofunctor.Core.html#p_morphism_of">p_morphism_of</a> <a href="HoTT.Categories.Pseudofunctor.Core.html#x:18">x</a> <a href="HoTT.Categories.Pseudofunctor.Core.html#y:19">y</a> <a href="HoTT.Categories.Pseudofunctor.Core.html#g:22">g</a>) (<a href="HoTT.Categories.Pseudofunctor.Core.html#p_morphism_of">p_morphism_of</a> <a href="HoTT.Categories.Pseudofunctor.Core.html#w:17">w</a> <a href="HoTT.Categories.Pseudofunctor.Core.html#x:18">x</a> <a href="HoTT.Categories.Pseudofunctor.Core.html#f:21">f</a>))
+             o ((<a href="HoTT.Categories.Pseudofunctor.Core.html#p_composition_of">p_composition_of</a> <a href="HoTT.Categories.Pseudofunctor.Core.html#x:18">x</a> <a href="HoTT.Categories.Pseudofunctor.Core.html#y:19">y</a> <a href="HoTT.Categories.Pseudofunctor.Core.html#z:20">z</a> <a href="HoTT.Categories.Pseudofunctor.Core.html#h:23">h</a> <a href="HoTT.Categories.Pseudofunctor.Core.html#g:22">g</a> <a href="HoTT.Categories.NaturalTransformation.Composition.Core.html#NaturalTransformationCompositionCoreNotations.::natural_transformation_scope:x_&#x27;oR&#x27;_x">oR</a> <a href="HoTT.Categories.Pseudofunctor.Core.html#p_morphism_of">p_morphism_of</a> <a href="HoTT.Categories.Pseudofunctor.Core.html#w:17">w</a> <a href="HoTT.Categories.Pseudofunctor.Core.html#x:18">x</a> <a href="HoTT.Categories.Pseudofunctor.Core.html#f:21">f</a>)
+                  o (<a href="HoTT.Categories.Pseudofunctor.Core.html#p_composition_of">p_composition_of</a> <a href="HoTT.Categories.Pseudofunctor.Core.html#w:17">w</a> <a href="HoTT.Categories.Pseudofunctor.Core.html#x:18">x</a> <a href="HoTT.Categories.Pseudofunctor.Core.html#z:20">z</a> (<a href="HoTT.Categories.Pseudofunctor.Core.html#h:23">h</a> <a href="HoTT.Categories.Category.Core.html#CategoryCoreNotations.::morphism_scope:x_&#x27;o&#x27;_x">o</a> <a href="HoTT.Categories.Pseudofunctor.Core.html#g:22">g</a>) <a href="HoTT.Categories.Pseudofunctor.Core.html#f:21">f</a>)))
+          = ((<a href="HoTT.Categories.Pseudofunctor.Core.html#p_morphism_of">p_morphism_of</a> <a href="HoTT.Categories.Pseudofunctor.Core.html#y:19">y</a> <a href="HoTT.Categories.Pseudofunctor.Core.html#z:20">z</a> <a href="HoTT.Categories.Pseudofunctor.Core.html#h:23">h</a> <a href="HoTT.Categories.NaturalTransformation.Composition.Core.html#NaturalTransformationCompositionCoreNotations.::natural_transformation_scope:x_&#x27;oL&#x27;_x">oL</a> <a href="HoTT.Categories.Pseudofunctor.Core.html#p_composition_of">p_composition_of</a> <a href="HoTT.Categories.Pseudofunctor.Core.html#w:17">w</a> <a href="HoTT.Categories.Pseudofunctor.Core.html#x:18">x</a> <a href="HoTT.Categories.Pseudofunctor.Core.html#y:19">y</a> <a href="HoTT.Categories.Pseudofunctor.Core.html#g:22">g</a> <a href="HoTT.Categories.Pseudofunctor.Core.html#f:21">f</a>)
+               o ((<a href="HoTT.Categories.Pseudofunctor.Core.html#p_composition_of">p_composition_of</a> <a href="HoTT.Categories.Pseudofunctor.Core.html#w:17">w</a> <a href="HoTT.Categories.Pseudofunctor.Core.html#y:19">y</a> <a href="HoTT.Categories.Pseudofunctor.Core.html#z:20">z</a> <a href="HoTT.Categories.Pseudofunctor.Core.html#h:23">h</a> (<a href="HoTT.Categories.Pseudofunctor.Core.html#g:22">g</a> <a href="HoTT.Categories.Category.Core.html#CategoryCoreNotations.::morphism_scope:x_&#x27;o&#x27;_x">o</a> <a href="HoTT.Categories.Pseudofunctor.Core.html#f:21">f</a>))
+                    o (<a href="HoTT.Categories.Category.Morphisms.html#idtoiso">Category.Morphisms.idtoiso</a> (_ <a href="HoTT.Categories.FunctorCategory.Core.html#FunctorCategoryCoreNotations.::category_scope:x_&#x27;-&gt;&#x27;_x">-&gt;</a> _) (<a href="HoTT.Basics.Overture.html#ap">ap</a> (<a href="HoTT.Categories.Pseudofunctor.Core.html#p_morphism_of">p_morphism_of</a> <a href="HoTT.Categories.Pseudofunctor.Core.html#w:17">w</a> <a href="HoTT.Categories.Pseudofunctor.Core.html#z:20">z</a>) (<a href="HoTT.Categories.Category.Core.html#associativity">Category.Core.associativity</a> <a href="HoTT.Categories.Pseudofunctor.Core.html#pseudofunctor.C">C</a> <a href="HoTT.Categories.Pseudofunctor.Core.html#w:17">w</a> <a href="HoTT.Categories.Pseudofunctor.Core.html#x:18">x</a> <a href="HoTT.Categories.Pseudofunctor.Core.html#y:19">y</a> <a href="HoTT.Categories.Pseudofunctor.Core.html#z:20">z</a> <a href="HoTT.Categories.Pseudofunctor.Core.html#f:21">f</a> <a href="HoTT.Categories.Pseudofunctor.Core.html#g:22">g</a> <a href="HoTT.Categories.Pseudofunctor.Core.html#h:23">h</a>)) : <a href="HoTT.Categories.Category.Core.html#morphism">morphism</a> _ _ _)));
+      <span id="p_left_identity_of_coherent" data-decl tabindex="0">p_left_identity_of_coherent</span>
+      : <span class="k"><a href="HoTT.Basics.Notations.html#adf9957462624adc9c2c94f56add3958">forall</a></span> <span class="nv"><span id="x:25">x</span></span> <span class="nv"><span id="y:26">y</span></span> (<span class="nv"><span id="f:27">f</span></span> : <a href="HoTT.Categories.Category.Core.html#morphism">morphism</a> <a href="HoTT.Categories.Pseudofunctor.Core.html#pseudofunctor.C">C</a> <a href="HoTT.Categories.Pseudofunctor.Core.html#x:25">x</a> <a href="HoTT.Categories.Pseudofunctor.Core.html#y:26">y</a>),
+          ((<a href="HoTT.Categories.Pseudofunctor.Core.html#p_identity_of">p_identity_of</a> <a href="HoTT.Categories.Pseudofunctor.Core.html#y:26">y</a> <a href="HoTT.Categories.NaturalTransformation.Composition.Core.html#NaturalTransformationCompositionCoreNotations.::natural_transformation_scope:x_&#x27;oR&#x27;_x">oR</a> <a href="HoTT.Categories.Pseudofunctor.Core.html#p_morphism_of">p_morphism_of</a> <a href="HoTT.Categories.Pseudofunctor.Core.html#x:25">x</a> <a href="HoTT.Categories.Pseudofunctor.Core.html#y:26">y</a> <a href="HoTT.Categories.Pseudofunctor.Core.html#f:27">f</a>)
+             o <a href="HoTT.Categories.Pseudofunctor.Core.html#p_composition_of">p_composition_of</a> <a href="HoTT.Categories.Pseudofunctor.Core.html#x:25">x</a> <a href="HoTT.Categories.Pseudofunctor.Core.html#y:26">y</a> <a href="HoTT.Categories.Pseudofunctor.Core.html#y:26">y</a> <span class="mi">1</span> <a href="HoTT.Categories.Pseudofunctor.Core.html#f:27">f</a>)
+          = ((<a href="HoTT.Categories.NaturalTransformation.Composition.Laws.html#left_identity_natural_transformation_2">left_identity_natural_transformation_2</a> (<a href="HoTT.Categories.Pseudofunctor.Core.html#p_morphism_of">p_morphism_of</a> <a href="HoTT.Categories.Pseudofunctor.Core.html#x:25">x</a> <a href="HoTT.Categories.Pseudofunctor.Core.html#y:26">y</a> <a href="HoTT.Categories.Pseudofunctor.Core.html#f:27">f</a>))
+               o (<a href="HoTT.Categories.Category.Morphisms.html#idtoiso">Category.Morphisms.idtoiso</a> (_ <a href="HoTT.Categories.FunctorCategory.Core.html#FunctorCategoryCoreNotations.::category_scope:x_&#x27;-&gt;&#x27;_x">-&gt;</a> _) (<a href="HoTT.Basics.Overture.html#ap">ap</a> (<a href="HoTT.Categories.Pseudofunctor.Core.html#p_morphism_of">p_morphism_of</a> <a href="HoTT.Categories.Pseudofunctor.Core.html#x:25">x</a> <a href="HoTT.Categories.Pseudofunctor.Core.html#y:26">y</a>) (<a href="HoTT.Categories.Category.Core.html#left_identity">Category.Core.left_identity</a> <a href="HoTT.Categories.Pseudofunctor.Core.html#pseudofunctor.C">C</a> <a href="HoTT.Categories.Pseudofunctor.Core.html#x:25">x</a> <a href="HoTT.Categories.Pseudofunctor.Core.html#y:26">y</a> <a href="HoTT.Categories.Pseudofunctor.Core.html#f:27">f</a>)) : <a href="HoTT.Categories.Category.Core.html#morphism">morphism</a> _ _ _));
+      <span id="p_right_identity_of_coherent" data-decl tabindex="0">p_right_identity_of_coherent</span>
+      : <span class="k"><a href="HoTT.Basics.Notations.html#adf9957462624adc9c2c94f56add3958">forall</a></span> <span class="nv"><span id="x:29">x</span></span> <span class="nv"><span id="y:30">y</span></span> (<span class="nv"><span id="f:31">f</span></span> : <a href="HoTT.Categories.Category.Core.html#morphism">morphism</a> <a href="HoTT.Categories.Pseudofunctor.Core.html#pseudofunctor.C">C</a> <a href="HoTT.Categories.Pseudofunctor.Core.html#x:29">x</a> <a href="HoTT.Categories.Pseudofunctor.Core.html#y:30">y</a>),
+          ((<a href="HoTT.Categories.Pseudofunctor.Core.html#p_morphism_of">p_morphism_of</a> <a href="HoTT.Categories.Pseudofunctor.Core.html#x:29">x</a> <a href="HoTT.Categories.Pseudofunctor.Core.html#y:30">y</a> <a href="HoTT.Categories.Pseudofunctor.Core.html#f:31">f</a> <a href="HoTT.Categories.NaturalTransformation.Composition.Core.html#NaturalTransformationCompositionCoreNotations.::natural_transformation_scope:x_&#x27;oL&#x27;_x">oL</a> <a href="HoTT.Categories.Pseudofunctor.Core.html#p_identity_of">p_identity_of</a> <a href="HoTT.Categories.Pseudofunctor.Core.html#x:29">x</a>)
+             o <a href="HoTT.Categories.Pseudofunctor.Core.html#p_composition_of">p_composition_of</a> <a href="HoTT.Categories.Pseudofunctor.Core.html#x:29">x</a> <a href="HoTT.Categories.Pseudofunctor.Core.html#x:29">x</a> <a href="HoTT.Categories.Pseudofunctor.Core.html#y:30">y</a> <a href="HoTT.Categories.Pseudofunctor.Core.html#f:31">f</a> <span class="mi">1</span>)
+          = ((<a href="HoTT.Categories.NaturalTransformation.Composition.Laws.html#right_identity_natural_transformation_2">right_identity_natural_transformation_2</a> (<a href="HoTT.Categories.Pseudofunctor.Core.html#p_morphism_of">p_morphism_of</a> <a href="HoTT.Categories.Pseudofunctor.Core.html#x:29">x</a> <a href="HoTT.Categories.Pseudofunctor.Core.html#y:30">y</a> <a href="HoTT.Categories.Pseudofunctor.Core.html#f:31">f</a>))
+               o (<a href="HoTT.Categories.Category.Morphisms.html#idtoiso">Category.Morphisms.idtoiso</a> (_ <a href="HoTT.Categories.FunctorCategory.Core.html#FunctorCategoryCoreNotations.::category_scope:x_&#x27;-&gt;&#x27;_x">-&gt;</a> _) (<a href="HoTT.Basics.Overture.html#ap">ap</a> (<a href="HoTT.Categories.Pseudofunctor.Core.html#p_morphism_of">p_morphism_of</a> <a href="HoTT.Categories.Pseudofunctor.Core.html#x:29">x</a> <a href="HoTT.Categories.Pseudofunctor.Core.html#y:30">y</a>) (<a href="HoTT.Categories.Category.Core.html#right_identity">Category.Core.right_identity</a> <a href="HoTT.Categories.Pseudofunctor.Core.html#pseudofunctor.C">C</a> <a href="HoTT.Categories.Pseudofunctor.Core.html#x:29">x</a> <a href="HoTT.Categories.Pseudofunctor.Core.html#y:30">y</a> <a href="HoTT.Categories.Pseudofunctor.Core.html#f:31">f</a>)) : <a href="HoTT.Categories.Category.Core.html#morphism">morphism</a> _ _ _))
+    }.</span></span><span class="alectryon-wsp">
+</span></span><span class="alectryon-sentence"><span class="alectryon-input"><span id="step-8917" data-range="8917:8935"><span class="kn">End</span> <span class="nf"><a href="HoTT.Categories.Pseudofunctor.Core.html#sec:pseudofunctor">pseudofunctor</a></span>.</span></span><span class="alectryon-wsp">
+</span></span><span class="alectryon-txt">
+</span><span class="alectryon-sentence"><span class="alectryon-input"><span id="step-8937" data-range="8937:8971"><span class="kn">Declare Scope</span> <span id="pseudofunctor_scope" data-decl tabindex="0">pseudofunctor_scope</span>.</span></span><span class="alectryon-wsp">
+</span></span><span class="alectryon-sentence"><span class="alectryon-input"><span id="step-8972" data-range="8972:9025"><span class="kn">Delimit Scope</span> pseudofunctor_scope <span class="k">with</span> pseudofunctor.</span></span><span class="alectryon-wsp">
+</span></span><span class="alectryon-sentence"><span class="alectryon-input"><span id="step-9026" data-range="9026:9076"><span class="kn">Bind Scope</span> pseudofunctor_scope <span class="k">with</span> Pseudofunctor.</span></span><span class="alectryon-wsp">
+</span></span><span class="alectryon-txt">
+</span><span class="alectryon-sentence"><span class="alectryon-input"><span id="step-9078" data-range="9078:9120"><span class="kn">Create HintDb</span> <span id="hintdb:pseudofunctor" data-decl tabindex="0">pseudofunctor</span> <span class="kn">discriminated</span>.</span></span><span class="alectryon-wsp">
+</span></span><span class="alectryon-txt">
+</span><span class="alectryon-sentence"><span class="alectryon-input"><span id="step-9122" data-range="9122:9200"><span class="kn">Arguments</span> <a href="HoTT.Categories.Pseudofunctor.Core.html#p_object_of">p_object_of</a> {_} {C%_category} F%_pseudofunctor / c%_object : <span class="nb">rename</span>.</span></span><span class="alectryon-wsp">
+</span></span><span class="alectryon-sentence"><span class="alectryon-input"><span id="step-9201" data-range="9201:9297"><span class="kn">Arguments</span> <a href="HoTT.Categories.Pseudofunctor.Core.html#p_morphism_of">p_morphism_of</a> {_} {C%_category} F%_pseudofunctor / {s d}%_object m%_morphism : <span class="nb">rename</span>.</span></span><span class="alectryon-wsp">
+</span></span><span class="alectryon-txt">
+<span class="c">(*Notation "F ₀ x" := (p_object_of F x) : object_scope.</span>
+<span class="c">Notation "F ₁ m" := (p_morphism_of F m) : morphism_scope.*)</span>
+</span></pre></article></body></html>

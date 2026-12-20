@@ -1,0 +1,1 @@
+{"full": {"name": "full", "syntax": "Abbreviation full := sig_obj."}, "9df811055870507ebec9be328f811d9c": {"name": "::category_scope:'{'_x_':'_x_'|'_x_'}'", "syntax": "Notation \"{ x : A | P }\" := (full A (fun x => P)) : category_scope."}}

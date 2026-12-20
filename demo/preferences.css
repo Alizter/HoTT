@@ -1,0 +1,25 @@
+
+html { font-size: var(--reading-size, 100%) }
+.reading-settings { font: .9rem/1.5 system-ui, sans-serif; white-space: normal; margin-bottom: .5rem }
+.reading-settings summary { cursor: pointer; width: fit-content }
+.reading-settings label { display: inline-flex; align-items: center; gap: .5rem; margin-right: 1em }
+.reading-settings :is(input, select) { font: inherit; width: 7rem; padding: 0 }
+.alectryon-root:not(.alectryon-windowed) .reading-settings .pane-width { display: none }
+
+.hott-dark { color-scheme: dark; background: #171d26; color: #e2e8f0 }
+.hott-dark :is(body, .highlight, .alectryon-banner, .alectryon-output, #canvas, #results, input, select) {
+    background: #171d26; color: #e2e8f0;
+}
+.hott-dark :is(#diagram a:not([data-metric]), #reference-preview, .alectryon-goal, .alectryon-message),
+.hott-dark .alectryon-sentence:hover .alectryon-output { background: #263345; color: #e2e8f0 }
+.hott-dark .alectryon-io :is(.goal-hyps > span, .goal-conclusion) { background: #192534 }
+.hott-dark :is(p, #results small, .alectryon-banner) { color: #bccbda }
+.hott-dark :is(main a, .alectryon-banner a, #reference-preview a) { color: #8cdced }
+.hott-dark :is(#results a:hover, #diagram a:hover, .alectryon-input :target),
+.hott-dark .alectryon-io .alectryon-sentence.alectryon-target .alectryon-input { background: #374e65 }
+.hott-dark .highlight [class^="k"] { color: #8cdfab }
+.hott-dark .highlight [class^="n"] { color: #a4caff }
+.hott-dark .highlight [class^="c"] { color: #b2bdcc }
+.hott-dark .highlight [class^="s"] { color: #f3cd8a }
+.hott-dark .highlight :is(.o, .ow, .p, .m, .mi, .l, .w) { color: #e2e8f0 }
+.hott-dark .show-timings [data-timing]::after { color: #ffd18c }

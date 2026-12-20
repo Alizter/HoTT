@@ -1,0 +1,1 @@
+{"propresizing_axiom": {"name": "propresizing_axiom", "signature": "PropResizing", "doc": "To assume the [PropResizing] axiom outright, import this file. (Doing this instead of simply positing [PropResizing] directly avoids creating multiple witnesses for the axiom in different developments.)"}}

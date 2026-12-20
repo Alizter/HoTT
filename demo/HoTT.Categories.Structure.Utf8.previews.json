@@ -1,0 +1,1 @@
+{"be28ae481e7e4df2e632a9460c1892be": {"name": "::long_structure_scope:x_'\u2264_{'_x_'}'_x", "syntax": "Notation \"a \u2264_{ x } b\" := (a <=_{ x } b)%long_structure : long_structure_scope."}, "d0a080f4c2847fb938d073eb4bb23a3e": {"name": "::structure_scope:x_'\u2264'_x", "syntax": "Notation \"a \u2264 b\" := (a <= b)%structure : structure_scope."}}

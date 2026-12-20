@@ -1,0 +1,1127 @@
+var Alectryon;
+(function(Alectryon) {
+    (function (slideshow) {
+        function anchor(sentence) { return "#" + sentence.id; }
+
+        function current_sentence() { return slideshow.sentences[slideshow.pos]; }
+
+        function unhighlight() {
+            var sentence = current_sentence();
+            if (sentence) sentence.classList.remove("alectryon-target");
+            slideshow.pos = -1;
+        }
+
+        function highlight(sentence) {
+            sentence.classList.add("alectryon-target");
+        }
+
+        function scroll(sentence) {
+            // Put the top of the current fragment close to the top of the
+            // screen, but scroll it out of view if showing it requires pushing
+            // the sentence past half of the screen.  If sentence is already in
+            // a reasonable position, don't move.
+            var parent = sentence.parentElement;
+            /* We want to scroll the whole document, so start at root… */
+            while (parent && !parent.classList.contains("alectryon-root"))
+                parent = parent.parentElement;
+            /* … and work up from there to find a scrollable element.
+               parent.scrollHeight can be greater than parent.clientHeight
+               without showing scrollbars, so we add a 10px buffer. */
+            while (parent && parent.scrollHeight <= parent.clientHeight + 10)
+                parent = parent.parentElement;
+            /* <body> and <html> elements can have their client rect overflow
+             * the window if their height is unset, so scroll the window
+             * instead */
+            if (parent && (parent.nodeName == "BODY" || parent.nodeName == "HTML"))
+                parent = null;
+
+            var rect = function(e) { return e.getBoundingClientRect(); };
+            var parent_box = parent ? rect(parent) : { y: 0, height: window.innerHeight },
+                sentence_y = rect(sentence).y - parent_box.y,
+                fragment_y = rect(sentence.parentElement).y - parent_box.y;
+
+            // The assertion below sometimes fails for the first element in a block.
+            // console.assert(sentence_y >= fragment_y);
+
+            if (sentence_y < 0.1 * parent_box.height ||
+                sentence_y > 0.7 * parent_box.height) {
+                (parent || window).scrollBy(
+                    0, Math.max(sentence_y - 0.5 * parent_box.height,
+                                fragment_y - 0.1 * parent_box.height));
+            }
+        }
+
+        function highlighted(pos) {
+            return slideshow.pos == pos;
+        }
+
+        function navigate(pos, inhibitScroll) {
+            unhighlight();
+            slideshow.pos = Math.min(Math.max(pos, 0), slideshow.sentences.length - 1);
+            var sentence = current_sentence();
+            highlight(sentence);
+            if (!inhibitScroll)
+                scroll(sentence);
+        }
+
+        var keys = {
+            PAGE_UP: 33,
+            PAGE_DOWN: 34,
+            ARROW_UP: 38,
+            ARROW_DOWN: 40,
+            h: 72, l: 76, p: 80, n: 78
+        };
+
+        function onkeydown(e) {
+            e = e || window.event;
+            if (e.ctrlKey || e.metaKey) {
+                if (e.keyCode == keys.ARROW_UP)
+                    slideshow.previous();
+                else if (e.keyCode == keys.ARROW_DOWN)
+                    slideshow.next();
+                else
+                    return;
+            } else {
+                // if (e.keyCode == keys.PAGE_UP || e.keyCode == keys.p || e.keyCode == keys.h)
+                //     slideshow.previous();
+                // else if (e.keyCode == keys.PAGE_DOWN || e.keyCode == keys.n || e.keyCode == keys.l)
+                //     slideshow.next();
+                // else
+                return;
+            }
+            e.preventDefault();
+        }
+
+        function start() {
+            slideshow.navigate(0);
+        }
+
+        function toggleHighlight(idx) {
+            if (highlighted(idx))
+                unhighlight();
+            else
+                navigate(idx, true);
+        }
+
+        function handleClick(evt) {
+            if (evt.ctrlKey || evt.metaKey) {
+                var sentence = evt.currentTarget;
+
+                // Ensure that the goal is shown on the side, not inline
+                var checkbox = sentence.getElementsByClassName("alectryon-toggle")[0];
+                if (checkbox)
+                    checkbox.checked = false;
+
+                toggleHighlight(sentence.alectryon_index);
+                evt.preventDefault();
+            }
+        }
+
+        function init() {
+            document.onkeydown = onkeydown;
+            slideshow.pos = -1;
+            slideshow.sentences = Array.from(document.getElementsByClassName("alectryon-sentence"));
+            slideshow.sentences.forEach(function (s, idx) {
+                s.addEventListener('click', handleClick, false);
+                s.alectryon_index = idx;
+            });
+        }
+
+        slideshow.start = start;
+        slideshow.end = unhighlight;
+        slideshow.navigate = navigate;
+        slideshow.next = function() { navigate(slideshow.pos + 1); };
+        slideshow.previous = function() { navigate(slideshow.pos + -1); };
+        window.addEventListener('DOMContentLoaded', init);
+    })(Alectryon.slideshow || (Alectryon.slideshow = {}));
+
+    (function (styles) {
+        var styleNames = ["centered", "floating", "windowed"];
+
+        function className(style) {
+            return "alectryon-" + style;
+        }
+
+        function setStyle(style) {
+            var root = document.getElementsByClassName("alectryon-root")[0];
+            styleNames.forEach(function (s) {
+                root.classList.remove(className(s)); });
+            root.classList.add(className(style));
+        }
+
+        function init() {
+            var banner = document.getElementsByClassName("alectryon-banner")[0];
+            if (banner) {
+                banner.append(" Style: ");
+                styleNames.forEach(function (styleName, idx) {
+                    var s = styleName;
+                    var a = document.createElement("a");
+                    a.onclick = function() { setStyle(s); };
+                    a.append(styleName);
+                    if (idx > 0) banner.append("; ");
+                    banner.appendChild(a);
+                });
+                banner.append(".");
+            }
+        }
+
+        window.addEventListener('DOMContentLoaded', init);
+
+        styles.setStyle = setStyle;
+    })(Alectryon.styles || (Alectryon.styles = {}));
+})(Alectryon || (Alectryon = {}));
+
+window.addEventListener('DOMContentLoaded', () => {
+    const banner = document.querySelector('.alectryon-banner');
+    if (banner) {
+        const home = document.createElement('a');
+        home.href = 'index.html';
+        home.textContent = 'HoTT library';
+        const graph = document.createElement('a');
+        const page = decodeURIComponent(location.pathname.split('/').pop());
+        graph.href = 'index.html#graph=' + encodeURIComponent(page);
+        graph.textContent = 'Dependencies';
+        banner.prepend(home, ' · ', graph, ' — ');
+    }
+    // Preserve normal Ctrl/Cmd-click on links inside clickable sentences.
+    document.querySelector('.alectryon-io').addEventListener('click', event => {
+        if ((event.ctrlKey || event.metaKey) && event.target.closest('a[href]'))
+            event.stopPropagation();
+    }, true);
+    // Some browsers report any-hover: none even with a working mouse.
+    // Use actual pointer input without turning a touch tap into sticky hover.
+    const root = document.querySelector('.alectryon-root');
+    root.addEventListener('pointerover', event => {
+        root.classList.toggle('hott-mouse', event.pointerType === 'mouse');
+    });
+
+    // Pin a single goal in the side panel without moving the source.
+    document.addEventListener('change', event => {
+        const toggle = event.target;
+        if (!toggle.matches('.alectryon-windowed .alectryon-sentence > .alectryon-toggle')) return;
+        const sentence = toggle.parentElement;
+        toggle.checked = false;
+        if (sentence.classList.contains('alectryon-target')) Alectryon.slideshow.end();
+        else Alectryon.slideshow.navigate(sentence.alectryon_index, true);
+    });
+});
+
+// A reference preview is independent of Alectryon's proof-state selection.
+// Look up the resolved anchor, never the (possibly abbreviated) visible name.
+const previewCatalogs = new Map();
+function previewCatalog(page) {
+    if (!previewCatalogs.has(page)) {
+        const path = page.replace(/\.html$/, '.previews.json');
+        previewCatalogs.set(page, fetch(path).then(r => r.ok ? r.json() : null).catch(() => null));
+    }
+    return previewCatalogs.get(page);
+}
+
+function appendTerm(element, parts) {
+    for (const part of parts) {
+        if (typeof part === 'string') element.append(part);
+        else {
+            const link = document.createElement('a');
+            link.textContent = part[0];
+            link.href = part[1];
+            element.append(link);
+        }
+    }
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+    const panel = document.createElement('aside');
+    panel.id = 'reference-preview';
+    panel.hidden = true;
+    document.body.append(panel);
+    let active, timer, highlighted = [];
+    const occurrences = new Map();
+    document.addEventListener('goal-display', () => { hide(); occurrences.clear(); });
+    function highlight(target) {
+        // Compare resolved destinations, not tokens with the same spelling.
+        if (!occurrences.size) {
+            for (const a of document.querySelectorAll('.alectryon-io a[href*="#"], [data-decl]')) {
+                const url = a.href || new URL('#' + a.id, location.href).href;
+                if (!occurrences.has(url)) occurrences.set(url, []);
+                occurrences.get(url).push(a);
+            }
+        }
+        highlighted = occurrences.get(target.href || new URL('#' + target.id, location.href).href) || [];
+        for (const a of highlighted) a.classList.add('same-reference');
+    }
+
+    function hide() {
+        clearTimeout(timer);
+        panel.hidden = true;
+        for (const a of highlighted) a.classList.remove('same-reference');
+        highlighted = [];
+        active = null;
+    }
+
+    let inference, loading;
+    function field(id) {
+        const pre = document.createElement('pre');
+        appendTerm(pre, inference.values[id]);
+        if (pre.textContent.length <= 220) return pre;
+        const details = document.createElement('details');
+        const summary = document.createElement('summary');
+        summary.textContent = pre.textContent.slice(0, 80) + '…';
+        details.append(summary, pre);
+        return details;
+    }
+
+    function inferred(offset) {
+        const items = inference?.entries[offset];
+        if (!items) return;
+        if (items[0].name) panel.append('Inferred arguments');
+        for (const item of items) {
+            const label = document.createElement('strong');
+            label.textContent = item.name || (item.term === null ? 'Open at this step' : 'Inferred term');
+            if (item.class) label.append(' · Typeclass');
+            else if (item.name) label.append(' · Implicit');
+            const row = document.createElement('p');
+            row.append(label);
+            if (item.term !== null) row.append(field(item.term));
+            else if (item.name) row.append(' · Open at this step');
+            row.append(item.expected ? 'Expected type' : 'Type', field(item.type));
+            panel.append(row);
+        }
+    }
+
+    function declaration(preview, page, anchor) {
+        const heading = document.createElement('strong');
+        heading.textContent = preview.name;
+        const type = document.createElement('pre');
+        type.textContent = preview.signature || preview.syntax || '';
+        const doc = document.createElement('p');
+        doc.textContent = preview.doc || '';
+        const graph = document.createElement('a');
+        graph.textContent = 'Dependencies · ' + page.slice(0, -5);
+        graph.href = 'index.html#graph=' + encodeURIComponent(page + '#' + anchor);
+        panel.replaceChildren(heading);
+        if (preview.variants) {
+            const mode = document.createElement('select');
+            mode.setAttribute('aria-label', 'Signature display');
+            mode.add(new Option('Default signature', ''));
+            for (const label of Object.keys(preview.variants)) mode.add(new Option(label));
+            mode.onchange = () => { type.textContent = preview.variants[mode.value] || preview.signature; };
+            panel.append(' ', mode);
+        }
+        if (preview.signature || preview.syntax) panel.append(type, doc);
+        if (preview.assumptions) {
+            const assumptions = document.createElement('details');
+            const summary = document.createElement('summary');
+            summary.textContent = `Assumptions (${preview.assumptions.length})`;
+            const list = document.createElement('pre');
+            list.textContent = preview.assumptions.join('\n') || 'Closed under the global context';
+            assumptions.append(summary, list);
+            panel.append(assumptions);
+        }
+        if (preview.signature) panel.append(graph);
+        const references = window.referenceButton(page, anchor, preview.name);
+        references.addEventListener('click', hide);
+        panel.append(' ', references);
+    }
+
+    async function show(target) {
+        const url = new URL(target.href || location.href);
+        const page = url.pathname.split('/').pop();
+        const anchor = target.id || (target.href && decodeURIComponent(url.hash.slice(1)));
+        if (url.origin !== location.origin || !page.endsWith('.html')) return;
+        if (target.dataset.inferred) {
+            // The arguments belong to the calling module, not the target.
+            const file = location.pathname.replace(/\.html$/, '.inferred.json');
+            loading ??= fetch(file).then(r => r.ok ? r.json() : null).catch(() => null);
+            inference = await loading;
+        }
+        const preview = anchor && (await previewCatalog(page))?.[anchor];
+        if (target !== active) return;
+        panel.replaceChildren();
+        if (preview?.name) declaration(preview, page, anchor);
+        if (target.dataset.inferred) inferred(target.dataset.inferred);
+        if (!panel.childNodes.length) return;
+        panel.hidden = false;
+        panel.scrollTop = 0;
+        const rect = target.getBoundingClientRect();
+        const left = Math.min(rect.left, innerWidth - panel.offsetWidth - 16);
+        const above = rect.top - panel.offsetHeight - 4;
+        panel.style.left = Math.max(4, left) + 'px';
+        panel.style.top = (above > 0 ? above : rect.bottom + 4) + 'px';
+    }
+
+    function enter(event) {
+        const target = event.target.closest('.alectryon-io a[href*="#"], [data-decl], [data-inferred]');
+        if (!target) return;
+        if (target === active && !panel.hidden) {
+            clearTimeout(timer);
+            return;
+        }
+        hide();
+        active = target;
+        timer = setTimeout(() => {
+            highlight(target);
+            show(target);
+        }, 300);
+    }
+    function leave(event) {
+        if (active?.contains(event.target) && !active.contains(event.relatedTarget)) {
+            clearTimeout(timer);
+            timer = setTimeout(hide, 180);
+        }
+    }
+    document.addEventListener('mouseover', enter);
+    document.addEventListener('mouseout', leave);
+    document.addEventListener('focusin', enter);
+    document.addEventListener('focusout', leave);
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') hide(); });
+    window.addEventListener('hashchange', hide);
+    document.addEventListener('scroll', event => {
+        if (event.target !== panel) hide();
+    }, true);
+    panel.onmouseenter = () => clearTimeout(timer);
+    panel.onmouseleave = hide;
+});
+
+// Timings come from a separate CI job. Never colour a different revision or
+// match a command approximately: both the file digest and byte range must agree.
+window.addEventListener('DOMContentLoaded', () => {
+    const banner = document.querySelector('.alectryon-banner');
+    if (!banner) return;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = 'Timings';
+    button.setAttribute('aria-pressed', 'false');
+    banner.append(' ', button);
+    let ready = false;
+    button.onclick = async () => {
+        if (!ready) {
+            button.disabled = true;
+            const page = location.pathname.split('/').pop().replace(/\.html$/, '');
+            try {
+                const response = await fetch(`timings/${page}.json`);
+                if (!response.ok) throw new Error();
+                const {source, times} = await response.json();
+                if (source !== document.querySelector('meta[name="hott-source"]').content) throw new Error();
+                const max = Math.max(.001, ...Object.values(times));
+                for (const span of document.querySelectorAll('[data-range]')) {
+                    const seconds = times[span.dataset.range];
+                    if (seconds === undefined) continue;
+                    span.dataset.timing = `${seconds} s`;
+                    span.style.setProperty('--heat', .55 * Math.sqrt(seconds / max));
+                    ready = true;
+                }
+            } catch {
+                // Local documentation can be built without the timing job.
+            }
+            if (!ready) {
+                button.textContent = 'No matching timings';
+                return;
+            }
+            button.disabled = false;
+        }
+        const visible = document.body.classList.toggle('show-timings');
+        button.setAttribute('aria-pressed', String(visible));
+    };
+});
+
+// Keep the same reading settings across the index and module pages. The site
+// remains usable if the browser disallows persistent storage.
+window.addEventListener('DOMContentLoaded', () => {
+    const root = document.documentElement;
+    const banner = document.querySelector('.alectryon-banner, header, main');
+    if (!banner) return;
+    const settings = document.createElement('details');
+    settings.className = 'reading-settings';
+    settings.innerHTML = `<summary>Appearance</summary>
+        <label>Theme <select name="theme"><option>System</option><option>Light</option><option>Dark</option></select></label>
+        <label>Text size <input type="range" name="size" min="80" max="160" step="5" value="100"></label>`;
+    if (document.querySelector('.alectryon-root')) {
+        settings.insertAdjacentHTML('beforeend',
+            '<label class="pane-width">Goal width <input type="range" name="width" min="25" max="70" value="44"></label>');
+    }
+    banner.prepend(settings);
+    const scheme = matchMedia('(prefers-color-scheme: dark)');
+    function apply(control) {
+        if (control.name === 'theme') {
+            root.classList.toggle('hott-dark', control.value === 'Dark' ||
+                (control.value === 'System' && scheme.matches));
+        } else {
+            root.style.setProperty('--reading-' + control.name, control.value + '%');
+        }
+    }
+    for (const control of settings.querySelectorAll('select,input')) {
+        const key = 'hott.reading.' + control.name;
+        try { control.value = localStorage.getItem(key) || control.value; } catch {}
+        control.oninput = () => {
+            apply(control);
+            try { localStorage.setItem(key, control.value); } catch {}
+        };
+        apply(control);
+    }
+    scheme.addEventListener('change', () => apply(settings.querySelector('select')));
+});
+
+window.addEventListener('DOMContentLoaded', () => {
+    const root = document.querySelector('.alectryon-root');
+    const {slideshow} = Alectryon;
+    const {sentences} = slideshow;
+    const wide = matchMedia('screen and (min-width: 60rem)');
+    const adapt = () => Alectryon.styles.setStyle(wide.matches ? 'windowed' : 'centered');
+    adapt();
+    const step = sentence => sentence.querySelector('.alectryon-input [data-range]');
+    const compact = text => text.replace(/\s+/g, ' ').trim();
+
+    // Alectryon groups consecutive names of the same type. Compare each
+    // independently, so that introducing y alongside x doesn't change x.
+    function context(goal) {
+        const result = new Map();
+        for (const row of goal.querySelectorAll('.goal-hyps > span')) {
+            const names = row.querySelector('var').textContent;
+            const type = compact(row.textContent.slice(names.length)); // includes local definitions
+            for (const name of names.split(', ')) result.set(name, {row, type});
+        }
+        return result;
+    }
+
+    // Mark the changed span between common token prefixes and suffixes.
+    // Wrap text nodes individually to preserve syntax colouring and links.
+    function highlight(before, conclusion) {
+        const tokens = text => Array.from(text.matchAll(/[\p{L}\p{N}_']+|\S/gu));
+        const a = tokens(before), b = tokens(conclusion.textContent);
+        let i = 0, j = b.length, k = a.length;
+        while (i < j && i < k && a[i][0] === b[i][0]) i++;
+        while (j > i && k > i && a[k - 1][0] === b[j - 1][0]) { j--; k--; }
+        if (i === j) return; // pure deletion: visible in the previous conclusion
+        const start = b[i].index, end = b[j - 1].index + b[j - 1][0].length;
+        const walker = document.createTreeWalker(conclusion, NodeFilter.SHOW_TEXT);
+        const ranges = [];
+        let offset = 0;
+        while (offset < end && walker.nextNode()) {
+            const node = walker.currentNode;
+            if (offset + node.length > start) {
+                const range = new Range();
+                range.setStart(node, Math.max(0, start - offset));
+                range.setEnd(node, Math.min(node.length, end - offset));
+                ranges.push(range);
+            }
+            offset += node.length;
+        }
+        for (const range of ranges) range.surroundContents(document.createElement('mark'));
+    }
+
+    // fcc records focused goals, not persistent goal identities. Compare
+    // adjacent first goals only; never reach across a gap with no goals.
+    function compare(previous, sentence) {
+        const old = previous.querySelectorAll('.alectryon-goal');
+        const goals = sentence.querySelectorAll('.alectryon-goal');
+        if (!old.length || !goals.length) return;
+        const was = context(old[0]), now = context(goals[0]);
+        const changes = [], before = [];
+        if (old.length !== goals.length) changes.push(`Goals: ${old.length} → ${goals.length}`);
+        for (const [name, {row, type}] of now) {
+            if (was.get(name)?.type === type) continue;
+            const kind = was.has(name) ? 'Changed' : 'New';
+            row.classList.add(kind === 'New' ? 'proof-new' : 'proof-changed');
+            changes.push(`${kind}: ${name}`);
+        }
+        for (const [name, {type}] of was) {
+            if (!now.has(name)) changes.push(`Removed: ${name}`);
+            if (now.get(name)?.type !== type) before.push(name + ' ' + type);
+        }
+        const prior = old[0].querySelector('.goal-conclusion').textContent;
+        const conclusion = goals[0].querySelector('.goal-conclusion');
+        if (compact(prior) !== compact(conclusion.textContent)) {
+            changes.push('Conclusion changed');
+            before.push('⊢ ' + prior);
+            conclusion.classList.add('proof-changed');
+            highlight(prior, conclusion);
+        }
+        if (!changes.length) return;
+        const diff = document.createElement(before.length ? 'details' : 'div');
+        diff.className = 'proof-diff';
+        if (before.length) {
+            const summary = document.createElement('summary');
+            summary.textContent = changes.join(' · ');
+            diff.append(summary, 'Previously:\n' + before.join('\n'));
+        } else diff.textContent = changes.join(' · ');
+        goals[0].before(diff);
+    }
+
+    // Keep the original nodes (including Alectryon's handlers and indexes).
+    // Nested folds retain their own state when an enclosing section reopens.
+    const folds = new Map();
+    function fold(opener, last, label) {
+        const body = document.createElement('span');
+        body.id = `proof-fold-${folds.size}`;
+        const range = new Range();
+        if (opener === last) range.setStartBefore(opener);
+        else range.setStartAfter(opener);
+        range.setEndAfter(last);
+        range.surroundContents(body);
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'proof-fold';
+        button.setAttribute('aria-controls', body.id);
+        if (opener === last) button.dataset.excerpt = label + '…';
+        function set(hidden) {
+            body.hidden = hidden;
+            button.setAttribute('aria-expanded', String(!hidden));
+            button.title = (hidden ? 'Expand ' : 'Collapse ') + label;
+            button.setAttribute('aria-label', button.title);
+        }
+        set(false);
+        folds.set(body, set);
+        button.onclick = () => { set(!body.hidden); save(); };
+        (opener === last ? body : opener).before(button);
+    }
+
+    for (const doc of root.querySelectorAll('.hott-doc')) {
+        if (doc.textContent.length > 320 || doc.textContent.split('\n').length > 5)
+            fold(doc, doc, 'documentation: ' + compact(doc.textContent.replace(/^\(\*+\s*\**/, '')).slice(0, 50));
+    }
+    // Render each diff once, on hover, inline expansion or slideshow selection.
+    const pending = new Set(), inspected = new Set();
+    function inspect(sentence) {
+        if (!pending.delete(sentence)) return;
+        inspected.add(sentence);
+        compare(sentences[sentence.alectryon_index - 1], sentence);
+    }
+
+    // Alternate printouts are separate from the initial page. Keep the
+    // default syntax-highlighted nodes so switching back is lossless.
+    const settings = document.querySelector('.reading-settings');
+    if (settings && root.querySelector('[data-goal-modes]')) {
+        const label = document.createElement('label');
+        const select = document.createElement('select');
+        select.name = 'goals';
+        for (const name of ['Default', 'Implicit arguments', 'Universes', 'Without notation'])
+            select.add(new Option(name));
+        label.append('Proof states ', select);
+        settings.append(label);
+        const originals = new Map();
+        let forms;
+        select.onchange = async () => {
+            if (!forms) {
+                select.disabled = true;
+                try {
+                    const response = await fetch(location.pathname.replace(/\.html$/, '.goals.json'));
+                    if (!response.ok) throw new Error();
+                    forms = await response.json();
+                } catch {
+                    select.selectedIndex = 0;
+                    label.append(' Alternate displays unavailable');
+                    return;
+                }
+                select.disabled = false;
+            }
+            document.dispatchEvent(new Event('goal-display'));
+            for (const diff of root.querySelectorAll('.proof-diff')) diff.remove();
+            for (const mark of root.querySelectorAll('.goal-conclusion mark')) mark.replaceWith(...mark.childNodes);
+            for (const row of root.querySelectorAll('.proof-changed, .proof-new'))
+                row.classList.remove('proof-changed', 'proof-new');
+            for (const node of root.querySelectorAll('[data-goal-modes]')) {
+                const id = forms.variants[node.dataset.goalModes][select.value];
+                if (id !== undefined) {
+                    if (!originals.has(node)) originals.set(node, [...node.childNodes]);
+                    node.replaceChildren();
+                    appendTerm(node, forms.values[id]);
+                } else if (originals.has(node)) {
+                    node.replaceChildren(...originals.get(node));
+                    originals.delete(node);
+                }
+            }
+            for (const sentence of inspected) compare(sentences[sentence.alectryon_index - 1], sentence);
+        };
+    }
+    // Share Alectryon's selection with keyboard navigation and proof links.
+    const controls = document.createElement('div');
+    controls.className = 'proof-controls';
+    controls.hidden = true;
+    controls.innerHTML = `<button title="Previous statement" aria-label="Previous statement">▲</button>
+        <button title="Next statement" aria-label="Next statement">▼</button>
+        <span></span><button title="Unpin statement" aria-label="Unpin statement">×</button>`;
+    root.append(controls);
+    const [previous, next, unpin] = controls.querySelectorAll('button');
+    previous.onclick = slideshow.previous;
+    next.onclick = slideshow.next;
+    unpin.onclick = slideshow.end;
+    const observer = new MutationObserver(() => {
+        const current = sentences[slideshow.pos];
+        controls.hidden = !current;
+        if (!current) return;
+        unfold(current);
+        inspect(current);
+        previous.disabled = slideshow.pos === 0;
+        next.disabled = slideshow.pos === sentences.length - 1;
+        controls.querySelector('span').textContent = compact(step(current).textContent);
+    });
+    const sections = [];
+    let proof;
+    for (const sentence of sentences) {
+        const input = step(sentence);
+        const command = compact(input.textContent);
+        const cursor = document.createElement('button');
+        cursor.className = 'proof-cursor';
+        cursor.tabIndex = -1; // Ctrl/Cmd + arrows already navigate the statements.
+        cursor.title = 'Pin statement: ' + command.slice(0, 80);
+        cursor.onclick = event => {
+            event.stopPropagation();
+            if (slideshow.pos === sentence.alectryon_index) slideshow.end();
+            else selectStep(sentence);
+            save();
+        };
+        sentence.prepend(cursor);
+        observer.observe(sentence, {attributeFilter: ['class']});
+        const section = command.match(/^Section (\S+)\.$/);
+        if (section) sections.push({name: section[1], sentence});
+        if (sections.length && command === `End ${sections.at(-1).name}.`) {
+            const start = sections.pop();
+            fold(start.sentence, sentence, 'section ' + start.name);
+        }
+        if (/^Proof(?:\s|\.)/.test(command)) proof = sentence;
+        const goals = sentence.querySelector('.alectryon-goals');
+        if (proof || goals) {
+            const link = document.createElement('a');
+            link.className = 'proof-link';
+            link.href = '#' + input.id;
+            link.title = 'Link to step: ' + command.slice(0, 80);
+            link.setAttribute('aria-label', link.title);
+            input.parentElement.after(link);
+        }
+        if (proof && sentence !== proof && goals) {
+            pending.add(sentence);
+            sentence.addEventListener('mouseenter', () => inspect(sentence), {once: true});
+            sentence.addEventListener('change', () => inspect(sentence), {once: true});
+        }
+        if (proof && /^(Qed|Defined|Admitted|Abort|Save)\b/.test(command)) {
+            fold(proof, sentence, 'proof');
+            proof = null;
+        }
+    }
+
+    function selectStep(sentence) {
+        if (root.classList.contains('alectryon-windowed')) {
+            slideshow.navigate(sentence.alectryon_index, true);
+        } else {
+            // A slideshow target floats over the following source in inline mode.
+            slideshow.end();
+            const toggle = sentence.querySelector(':scope > .alectryon-toggle');
+            if (toggle) toggle.checked = true;
+        }
+        inspect(sentence);
+    }
+
+    // At a breakpoint the browser has already rewrapped the old layout.
+    // Remember a visible source anchor while saving the reading position.
+    const commands = Array.from(root.querySelectorAll('[data-range]'));
+    let anchor, top;
+    function rememberAnchor() {
+        const visible = node => {
+            const rect = node?.getBoundingClientRect();
+            return rect && rect.top >= 0 && rect.top < innerHeight && rect.height;
+        };
+        const target = root.querySelector('.alectryon-input :target');
+        anchor = visible(target) ? target : commands.find(visible);
+        top = anchor?.getBoundingClientRect().top;
+    }
+    wide.addEventListener('change', () => {
+        const selected = sentences[slideshow.pos];
+        adapt();
+        if (selected) selectStep(selected);
+        if (anchor) window.scrollBy(0, anchor.getBoundingClientRect().top - top);
+        save();
+    });
+
+    function unfold(target) {
+        let hidden = false;
+        for (let node = target; node; node = node.parentElement) {
+            if (node.hidden && folds.has(node)) {
+                folds.get(node)(false);
+                hidden = true;
+            }
+        }
+        if (hidden) target.scrollIntoView({block: 'center'});
+    }
+
+    function reveal() {
+        // popstate can precede the browser's update of :target.
+        let target;
+        try { target = document.getElementById(decodeURIComponent(location.hash.slice(1))); }
+        catch { return; }
+        if (!target) return;
+        unfold(target);
+        if (target.matches('[data-range]')) {
+            selectStep(target.closest('.alectryon-sentence'));
+        }
+    }
+
+    // Keep the page and pinned goal positions in the history entry.
+    const pinned = () => sentences[slideshow.pos]?.querySelector('.alectryon-output');
+    const checked = () => root.querySelectorAll('.alectryon-sentence input:checked');
+    const source = document.querySelector('meta[name="hott-source"]')?.content;
+    let timer;
+    function save() {
+        clearTimeout(timer);
+        rememberAnchor();
+        const proof = {
+            source, pos: slideshow.pos, y: scrollY, output: pinned()?.scrollTop,
+            open: Array.from(checked(), input => input.id),
+            folded: Array.from(folds.keys()).filter(body => body.hidden).map(body => body.id)
+        };
+        history.replaceState({...history.state, proof}, '');
+    }
+    function restore() {
+        clearTimeout(timer);
+        const state = history.state?.proof;
+        if (!state || state.source !== source) { reveal(); save(); return; }
+        for (const [body, set] of folds) set(state.folded.includes(body.id));
+        for (const input of checked()) input.checked = false;
+        for (const id of state.open) {
+            const input = document.getElementById(id);
+            if (input) {
+                input.checked = true;
+                inspect(input.closest('.alectryon-sentence'));
+            }
+        }
+        if (state.pos < 0) slideshow.end();
+        else selectStep(sentences[state.pos]);
+        window.scrollTo(scrollX, state.y);
+        if (pinned()) pinned().scrollTop = state.output || 0;
+        rememberAnchor();
+    }
+    document.addEventListener('click', event => {
+        const link = event.target.closest('a[href]');
+        if (!link) return;
+        if (link.hash && link.href === location.href) reveal();
+        save();
+    }, true);
+    document.addEventListener('change', event => {
+        if (event.target.closest('.alectryon-sentence')) save();
+    });
+    document.addEventListener('scroll', () => {
+        clearTimeout(timer);
+        timer = setTimeout(save, 200);
+    }, true);
+    window.addEventListener('pagehide', save);
+    window.addEventListener('pageshow', restore);
+    window.addEventListener('popstate', restore);
+});
+
+// Shared by the library home and the module browser. Load declarations only
+// when the reader uses search; modules come from the existing navigation.
+function setupSearch(lookup, modules, open) {
+    const search = lookup.querySelector('input');
+    const results = lookup.querySelector('[aria-live]');
+    const entries = modules.map(name => [name + '.html', name]);
+    let loaded = false;
+
+    // Exact, prefix and substring matches precede ordered subsequences.
+    // Prefer shorter gaps so e.g. 'abelind' finds 'Abel_ind' near the top.
+    function score(name, q) {
+        if (name === q) return 0;
+        if (name.startsWith(q)) return 1;
+        if (name.includes(q)) return 2;
+        let pos = 0;
+        for (const c of q) {
+            const next = name.indexOf(c, pos);
+            if (next < 0) return Infinity;
+            pos = next + c.length;
+        }
+        return 3 + pos - q.length;
+    }
+
+    function filter() {
+        const q = search.value.trim().toLowerCase();
+        results.replaceChildren();
+        if (!q) return;
+        const matches = [];
+        for (const [href, label] of entries) {
+            const rank = score(label.toLowerCase(), q);
+            if (Number.isFinite(rank)) matches.push({href, label, rank});
+        }
+        matches.sort((a, b) => a.rank - b.rank || a.label.length - b.label.length);
+        for (const {href, label} of matches.slice(0, 50)) {
+            const a = document.createElement('a');
+            a.href = href;
+            a.textContent = label;
+            const info = document.createElement('small');
+            info.textContent = href.includes('#') ? href.split('.html')[0] : 'Module';
+            a.append(info);
+            results.append(a);
+        }
+        if (!results.childElementCount) results.textContent = loaded ? 'No matches' : 'Loading declarations…';
+    }
+
+    window.loadSymbols = symbols => {
+        entries.push(...symbols);
+        loaded = true;
+        filter();
+    };
+    lookup.hidden = false;
+    search.addEventListener('focus', () => {
+        const script = document.createElement('script');
+        script.src = 'symbols.js';
+        script.onerror = () => { results.textContent = 'Cannot load declarations. Try the declarations index.'; };
+        document.head.append(script);
+    }, {once: true});
+    search.oninput = filter;
+    search.onkeydown = e => { if (e.key === 'Enter') results.querySelector('a')?.click(); };
+    document.addEventListener('keydown', e => {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+            e.preventDefault();
+            open();
+            search.focus();
+            search.select();
+        }
+    });
+}
+
+if (document.getElementById('lookup')) {
+    const modules = Array.from(document.querySelectorAll('#browse a'), a => a.getAttribute('href').slice(0, -5));
+    setupSearch(document.getElementById('lookup'), modules, () => {});
+
+    // Search uses the existing module tree. Only the graph needs the import
+    // edges, source digests and viewer code, including on a direct deep link.
+    document.getElementById('explore').hidden = false;
+    function loadGraph() {
+        if (location.hash !== '#graph' && !location.hash.startsWith('#graph=')) return;
+        window.removeEventListener('hashchange', loadGraph);
+        for (const src of ['modules.js', 'graph.js']) {
+            const script = document.createElement('script');
+            script.async = false; // Fetch together, execute in order.
+            script.src = src;
+            script.onerror = () => {
+                document.getElementById('explore').textContent = 'Graph unavailable';
+            };
+            document.head.append(script);
+        }
+    }
+    window.addEventListener('hashchange', loadGraph);
+    loadGraph();
+    if (location.hash.startsWith('#global_')) location.replace('symbols.html' + location.hash);
+    if (location.pathname.endsWith('/toc.html') && !location.hash) location.replace('#browse');
+}
+
+// Neither the drawer nor the signatures list participates in Alectryon's
+// source/goal split. In particular, opening either must not reflow the proof.
+window.addEventListener('DOMContentLoaded', () => {
+    const root = document.querySelector('.alectryon-root');
+    if (!root) return;
+    const page = decodeURIComponent(location.pathname.split('/').pop());
+    const name = page.replace(/\.html$/, '');
+    const bar = document.createElement('nav');
+    bar.id = 'hott-navigation';
+    bar.innerHTML = `<button aria-controls="hott-browser" aria-expanded="false">Modules</button>
+        <span class="crumbs"><a href="index.html">HoTT</a></span>
+        <button>Signatures</button><button>Imports</button><button>Search <kbd>Ctrl+K</kbd></button>`;
+    root.prepend(bar);
+    const [toggle, signatures, dependencies, search] = bar.querySelectorAll('button');
+    const crumbs = bar.querySelector('.crumbs');
+    const drawer = document.createElement('aside');
+    drawer.id = 'hott-browser';
+    drawer.hidden = true;
+    drawer.innerHTML = `<header><a href="index.html">HoTT library</a><a hidden>GitHub source</a>
+        <button aria-label="Close module browser">×</button></header>
+        <div hidden><input type="search" aria-label="Search modules and declarations" placeholder="Search modules and declarations">
+        <div aria-live="polite"></div></div>
+        <nav aria-label="Modules"><a href="index.html#browse">Browse all modules</a></nav>`;
+    document.body.append(drawer);
+    const tree = drawer.querySelector('nav');
+    const narrow = matchMedia('(max-width: 50rem)');
+    function show(open) {
+        drawer.hidden = !open;
+        toggle.setAttribute('aria-expanded', open);
+        if (open) tree.querySelector('[aria-current]')?.scrollIntoView({block: 'nearest'});
+        if (!narrow.matches) {
+            try { sessionStorage.setItem('hott-browser-open', String(open)); } catch {}
+        }
+    }
+    toggle.onclick = () => show(drawer.hidden);
+    drawer.querySelector('button').onclick = () => { show(false); toggle.focus(); };
+    drawer.addEventListener('click', e => {
+        if (e.target.closest('a') && narrow.matches) show(false);
+    });
+    document.addEventListener('keydown', e => {
+        if (e.key === 'Escape' && !drawer.hidden && !document.querySelector('dialog[open]')) {
+            show(false);
+            toggle.focus();
+        }
+    });
+
+    const dialog = document.createElement('dialog');
+    dialog.id = 'hott-catalog';
+    dialog.innerHTML = `<header><strong></strong><button>Close</button></header><div></div>`;
+    document.body.append(dialog);
+    dialog.querySelector('button').onclick = () => dialog.close();
+    dialog.addEventListener('click', e => { if (e.target.closest('a')) dialog.close(); });
+    function openCatalog(title) {
+        dialog.querySelector('strong').textContent = title;
+        const list = document.createElement('div');
+        dialog.querySelector('div').replaceWith(list);
+        list.textContent = 'Loading…';
+        if (!dialog.open) dialog.showModal();
+        dialog.scrollTop = 0;
+        return list;
+    }
+
+    // Load the same direct edges as the graph, only if requested. Do not
+    // embed reverse imports into each module's independently cached HTML.
+    let modulesReady;
+    dependencies.onclick = async () => {
+        const list = openCatalog(name + ' · Dependencies');
+        modulesReady ??= new Promise(resolve => {
+            const script = document.createElement('script');
+            script.src = 'modules.js';
+            script.onload = () => resolve(imports);
+            script.onerror = () => resolve(null);
+            document.head.append(script);
+        });
+        const edges = await modulesReady;
+        if (!edges?.[name]) {
+            list.textContent = 'Imports unavailable.';
+            return;
+        }
+        const graph = document.createElement('a');
+        graph.href = 'index.html#graph=' + encodeURIComponent(page);
+        graph.textContent = 'Explore dependency graph';
+        list.replaceChildren(graph);
+        function group(title, modules) {
+            const heading = document.createElement('h3');
+            heading.textContent = `${title} (${modules.length})`;
+            list.append(heading);
+            for (const module of modules) {
+                const link = document.createElement('a');
+                link.href = module + '.html';
+                link.textContent = module;
+                list.append(link, document.createElement('br'));
+            }
+        }
+        group('Imports', edges[name]);
+        group('Imported by', Object.keys(edges).filter(module => edges[module].includes(name)));
+    };
+
+    let githubSource;
+    function sourceUrl(module) {
+        const path = module.replace(/^HoTT\.Contrib\./, 'contrib/').replace(/^HoTT\./, 'theories/');
+        return githubSource + path.replaceAll('.', '/') + '.v';
+    }
+
+    // Reverse links are indexed by the resolved anchor, never a printed name.
+    window.referenceButton = (target, anchor, label) => {
+        const button = document.createElement('button');
+        button.textContent = 'Find all references';
+        button.onclick = async () => {
+            const list = openCatalog(label + ' · Source references');
+            const path = target.replace(/\.html$/, '.references.json');
+            const data = await fetch(path).then(r => r.ok ? r.json() : null).catch(() => null);
+            const groups = Object.entries(data?.[anchor] || {});
+            list.replaceChildren();
+            if (!groups.length) list.textContent = data ? 'No linked source commands.' : 'References unavailable.';
+            for (const [module, steps] of groups) {
+                const group = document.createElement('details');
+                const summary = document.createElement('summary');
+                summary.textContent = `${module} (${steps.length})`;
+                group.open = groups.length < 6 || module === name;
+                group.append(summary);
+                for (const [offset, line] of steps) {
+                    const use = document.createElement('a');
+                    use.href = `${module}.html#step-${offset}`;
+                    use.textContent = `Line ${line}`;
+                    group.append(use);
+                    if (githubSource) {
+                        const github = document.createElement('a');
+                        github.href = sourceUrl(module) + '#L' + line;
+                        github.textContent = 'GitHub';
+                        group.append(' · ', github);
+                    }
+                    group.append(document.createElement('br'));
+                }
+                list.append(group);
+            }
+        };
+        return button;
+    };
+    signatures.onclick = async () => {
+        const list = openCatalog(name + ' · Signatures');
+        const catalog = await previewCatalog(page);
+        list.replaceChildren();
+        for (const [id, entry] of Object.entries(catalog || {})) {
+            if (!entry.signature) continue;
+            const a = document.createElement('a');
+            a.href = '#' + id;
+            a.textContent = entry.name;
+            const type = document.createElement('pre');
+            type.textContent = entry.signature;
+            list.append(a, ' ', window.referenceButton(page, id, entry.name), type);
+        }
+        if (!list.childElementCount) list.textContent = catalog ? 'No signatures in this module.' : 'Signatures unavailable.';
+    };
+
+    // Follow named Rocq sections; between sections show the latest doc heading.
+    const markers = [];
+    const sections = [];
+    let heading;
+    for (const mark of root.querySelectorAll('.hott-doc [role=heading], .alectryon-input .kn')) {
+        if (mark.hasAttribute('role')) heading = mark;
+        else if (mark.textContent === 'Section') sections.push(mark.parentElement.querySelector('[id]'));
+        else if (mark.textContent === 'End' && sections.at(-1)?.textContent === mark.nextElementSibling?.textContent) sections.pop();
+        else continue;
+        markers.push({mark, section: sections.at(-1) || heading});
+    }
+    const section = document.createElement('a');
+    section.hidden = true;
+    let current;
+    function updateSection() {
+        const top = bar.getBoundingClientRect().bottom + 60;
+        const next = markers.findLast(({mark}) => mark.getClientRects().length && mark.getBoundingClientRect().top <= top)?.section;
+        if (current === next) return;
+        current = next;
+        section.hidden = !next;
+        if (next) {
+            section.href = '#' + next.id;
+            section.textContent = ' / ' + next.textContent.trim();
+        }
+        crumbs.scrollLeft = crumbs.scrollWidth;
+    }
+    window.addEventListener('scroll', updateSection);
+    window.addEventListener('resize', updateSection);
+    updateSection();
+
+    // Reuse the generated home page tree, including directories that are also
+    // modules. No symbol table or dependency graph is needed to expand it.
+    window.loadBrowser = (html, source) => {
+        tree.innerHTML = html;
+        const modules = new Map(Array.from(tree.querySelectorAll('a'), a =>
+            [a.getAttribute('href').slice(0, -5), a]));
+        const here = modules.get(name);
+        here?.setAttribute('aria-current', 'page');
+        for (let parent = here?.parentElement; parent && parent !== tree; parent = parent.parentElement) {
+            if (parent.matches('details')) parent.open = true;
+        }
+        let prefix = 'HoTT';
+        for (const part of name.split('.').slice(1)) {
+            prefix += '.' + part;
+            const link = modules.get(prefix)?.cloneNode() || document.createElement('span');
+            link.textContent = part;
+            crumbs.append(' / ', link);
+        }
+        crumbs.append(section);
+        crumbs.scrollLeft = crumbs.scrollWidth;
+        const github = drawer.querySelector('a[hidden]');
+        githubSource = source;
+        github.href = sourceUrl(name);
+        github.hidden = false;
+        setupSearch(drawer.querySelector('div'), [...modules.keys()], () => {
+            dialog.close();
+            show(true);
+        });
+        search.onclick = () => { show(true); drawer.querySelector('input').focus(); };
+        try {
+            if (!narrow.matches && sessionStorage.getItem('hott-browser-open') === 'true') show(true);
+        } catch {}
+    };
+    const script = document.createElement('script');
+    script.src = 'browser.js';
+    script.onerror = () => { search.hidden = true; crumbs.append(' / ', name.slice(5), section); };
+    document.head.append(script);
+});

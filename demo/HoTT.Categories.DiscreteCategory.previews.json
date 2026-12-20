@@ -1,0 +1,1 @@
+{"Core": {"name": "Core"}, "Core.discrete_category": {"name": "Core.discrete_category", "signature": "forall X : Type, IsHSet X -> Core.PreCategory", "variants": {"Universes": "forall X : Type@{u}, IsHSet X -> Core.PreCategory@{u u}", "Without notation": "forall (X : Type) {_ : IsTrunc_internal X 0}, Core.PreCategory"}}}

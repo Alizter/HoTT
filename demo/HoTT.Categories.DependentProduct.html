@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html class="alectryon-standalone"><head><title>HoTT.Categories.DependentProduct.v.alectryon.json</title><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta content="Alectryon" name="generator"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="hott-source" content="e308a22c498af07cf2a9316ab35eab962b59440221c1c5152b328577e09519e0"><link href="alectryon.css?v=9179c814561c67eb" rel="stylesheet"><link href="pygments.css?v=de4fecd225ec8c93" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/IBM-type/0.5.4/css/ibm-type.min.css" integrity="sha512-sky5cf9Ts6FY1kstGOBHSybfKqdHR41M0Ldb0BjNiv3ifltoQIsg0zIaQ+wwdwgQ0w9vKFW7Js50lxH9vqNSSw==" crossorigin="anonymous" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/firacode/5.2.0/fira_code.min.css" integrity="sha512-MbysAYimH1hH2xYzkkMHB6MqxBqfP0megxsCLknbYqHVwXTCg9IqHbk+ZP/vnhO8UEW6PaXAkKe2vQ+SWACxxA==" crossorigin="anonymous" /><script src="alectryon.js?v=81d1291e40e38a52"></script></head><body><article class="alectryon-root alectryon-centered"><div class="alectryon-banner">Built with <a href="https://github.com/cpitclaudel/alectryon/">Alectryon</a>. Bubbles (<span class="alectryon-bubble"></span>) indicate interactive fragments: hover for details, tap to reveal contents. Use <kbd>Ctrl+↑</kbd> <kbd>Ctrl+↓</kbd> to navigate, <kbd>Ctrl+🖱️</kbd> to focus. On Mac, use <kbd>⌘</kbd> instead of <kbd>Ctrl</kbd>.</div><pre class="alectryon-io highlight"><!-- Generator: Alectryon --><span class="alectryon-txt hott-doc"><span class="hott-marker">(**</span><span class="hott-marker"> * </span><span id="lab682"></span><span aria-level="1" id="doc-heading-1" role="heading">Dependent Product; oplax limit of a functor to Cat </span><span class="hott-marker">*)</span></span><span class="alectryon-txt">
+</span><span class="alectryon-sentence"><span class="alectryon-input"><span id="step-60" data-range="60:102"><span class="kn">Require Import</span> <a href="HoTT.Categories.Category.Core.html">Category.Core</a> <a href="HoTT.Categories.Functor.Core.html">Functor.Core</a>.</span></span><span class="alectryon-wsp">
+</span></span><span class="alectryon-sentence"><span class="alectryon-input"><span id="step-103" data-range="103:127"><span class="kn">Require Import</span> <a href="HoTT.Categories.Cat.Core.html">Cat.Core</a>.</span></span><span class="alectryon-wsp">
+</span></span><span class="alectryon-sentence"><span class="alectryon-input"><span id="step-128" data-range="128:155"><span class="kn">Require</span> <a href="HoTT.Categories.Grothendieck.ToCat.html">Grothendieck.ToCat</a>.</span></span><span class="alectryon-wsp">
+</span></span><span class="alectryon-sentence"><span class="alectryon-input"><span id="step-156" data-range="156:195"><span class="kn">Require Import</span> <a href="HoTT.Categories.CategoryOfSections.Core.html">CategoryOfSections.Core</a>.</span></span><span class="alectryon-wsp">
+</span></span><span class="alectryon-txt">
+</span><span class="alectryon-sentence"><span class="alectryon-input"><span id="step-197" data-range="197:220"><span class="kn">Set Implicit Arguments</span>.</span></span><span class="alectryon-wsp">
+</span></span><span class="alectryon-sentence"><span class="alectryon-input"><span id="step-221" data-range="221:249"><span class="kn">Generalizable All Variables</span>.</span></span><span class="alectryon-wsp">
+</span></span><span class="alectryon-txt">
+</span><span class="alectryon-sentence"><span class="alectryon-input"><span id="step-251" data-range="251:282"><span class="kn">Local</span> <span class="kn">Open Scope</span> <a href="HoTT.Categories.Functor.Core.html#functor_scope">functor_scope</a>.</span></span><span class="alectryon-wsp">
+</span></span><span class="alectryon-txt">
+</span><span class="alectryon-sentence"><span class="alectryon-input"><span id="step-284" data-range="284:310"><span class="kn">Section</span> <span class="nf"><span id="sec:dependent_product">dependent_product</span></span>.</span></span><span class="alectryon-wsp">
+</span></span><span class="alectryon-wsp">  </span><span class="alectryon-sentence"><span class="alectryon-input"><span id="step-313" data-range="313:331"><span class="kn">Context</span> `{<a href="HoTT.Basics.Overture.html#Funext">Funext</a>}.</span></span><span class="alectryon-wsp">
+</span></span><span class="alectryon-wsp">  </span><span class="alectryon-sentence"><span class="alectryon-input"><span id="step-334" data-range="334:359"><span class="kn">Variable</span> <span class="nv"><span id="dependent_product.C">C</span></span> : <a href="HoTT.Categories.Category.Core.html#PreCategory">PreCategory</a>.</span></span><span class="alectryon-wsp">
+</span></span><span class="alectryon-wsp">  </span><span class="alectryon-sentence"><span class="alectryon-input"><span id="step-362" data-range="362:395"><span class="kn">Variable</span> <span class="nv"><span id="dependent_product.P">P</span></span> : <a href="HoTT.Categories.Category.Core.html#PreCategory">PreCategory</a> <a href="HoTT.Basics.Overture.html#::type_scope:x_&#x27;-&gt;&#x27;_x">-&gt;</a> <span class="kt">Type</span>.</span></span><span class="alectryon-wsp">
+</span></span><span class="alectryon-txt">  <span class="c">(*Context `{forall C, IsHProp (P C)}.*)</span>
+</span><span class="alectryon-wsp">  </span><span class="alectryon-sentence"><span class="alectryon-input"><span id="step-440" data-range="440:503"><span class="kn">Context</span> `{<span id="dependent_product.HF">HF</span> : <span class="k"><a href="HoTT.Basics.Notations.html#adf9957462624adc9c2c94f56add3958">forall</a></span> <span class="nv"><span id="C:6">C</span></span> <span class="nv"><span id="D:7">D</span></span><a href="HoTT.Basics.Notations.html#adf9957462624adc9c2c94f56add3958">,</a> <a href="HoTT.Categories.DependentProduct.html#dependent_product.P">P</a> <a href="HoTT.Categories.DependentProduct.html#C:6">C</a> <a href="HoTT.Basics.Overture.html#::type_scope:x_&#x27;-&gt;&#x27;_x">-&gt;</a> <a href="HoTT.Categories.DependentProduct.html#dependent_product.P">P</a> <a href="HoTT.Categories.DependentProduct.html#D:7">D</a> <a href="HoTT.Basics.Overture.html#::type_scope:x_&#x27;-&gt;&#x27;_x">-&gt;</a> <a href="HoTT.Basics.Overture.html#IsHSet">IsHSet</a> (<a href="HoTT.Categories.Functor.Core.html#Functor">Functor</a> <a href="HoTT.Categories.DependentProduct.html#C:6">C</a> <a href="HoTT.Categories.DependentProduct.html#D:7">D</a>)}.</span></span><span class="alectryon-wsp">
+</span></span><span class="alectryon-txt">
+</span><span class="alectryon-wsp">  </span><span class="alectryon-sentence"><span class="alectryon-input"><span id="step-507" data-range="507:555"><span class="kn">Local</span> Abbreviation <span id="cat" data-decl tabindex="0">cat</span> := (@<a href="HoTT.Categories.Cat.Core.html#sub_pre_cat">sub_pre_cat</a> _ <a href="HoTT.Categories.DependentProduct.html#dependent_product.P">P</a> <a href="HoTT.Categories.DependentProduct.html#dependent_product.HF">HF</a>).</span></span><span class="alectryon-wsp">
+</span></span><span class="alectryon-txt">
+</span><span class="alectryon-wsp">  </span><span class="alectryon-sentence"><span class="alectryon-input"><span id="step-559" data-range="559:586"><span class="kn">Variable</span> <span class="nv"><span id="dependent_product.F">F</span></span> : <a href="HoTT.Categories.Functor.Core.html#Functor">Functor</a> <a href="HoTT.Categories.DependentProduct.html#dependent_product.C">C</a> <a href="HoTT.Categories.DependentProduct.html#cat">cat</a>.</span></span><span class="alectryon-wsp">
+</span></span><span class="alectryon-txt">
+  </span><span class="alectryon-txt hott-doc"><span class="hott-marker">(**</span> Quoting http://mathoverflow.net/questions/137689/explicit-description-of-the-oplax-limit-of-a-functor-to-cat:
+
+      The oplax limit is the category of sections for the functor from
+      the Grothendieck construction to the base category.
+
+      The strong limit is the category of cartesian sections
+      (every arrow in the base category gets mapped to a cartesian
+      one).
+
+      Notice how this goes along very well with the interpretation as
+      dependent product and as ∀: The set theoretic product is just
+      the set of sections into the disjoint union.
+
+      Given a strong functor <code>[F : X → Cat]</code> we denote the Grothendieck
+      construction by <code>[Gr F]</code>.
+
+      There is a canonical functor <code>[π : Gr F → X]</code>. Sections of this
+      functor are functors <code>[s : X → Gr F]</code> such that <code>[s ∘ π = id]</code>. <span class="hott-marker">*)</span></span><span class="alectryon-txt">
+
+</span><span class="alectryon-wsp">  </span><span class="alectryon-sentence"><span class="alectryon-input"><span id="step-1419" data-range="1419:1517"><span class="kn">Definition</span> <span class="nf"><span id="dependent_product" data-decl tabindex="0">dependent_product</span></span> : <a href="HoTT.Categories.Category.Core.html#PreCategory">PreCategory</a>
+    := <a href="HoTT.Categories.CategoryOfSections.Core.html#category_of_sections">category_of_sections</a> (<a href="HoTT.Categories.Grothendieck.ToCat.html#pr1">Grothendieck.ToCat.pr1</a> <a href="HoTT.Categories.DependentProduct.html#dependent_product.F">F</a>).</span></span><span class="alectryon-wsp">
+</span></span><span class="alectryon-sentence"><span class="alectryon-input"><span id="step-1518" data-range="1518:1540"><span class="kn">End</span> <span class="nf"><a href="HoTT.Categories.DependentProduct.html#sec:dependent_product">dependent_product</a></span>.</span></span><span class="alectryon-wsp">
+</span></span><span class="alectryon-txt">
+</span><span class="alectryon-sentence"><span class="alectryon-input"><span id="step-1542" data-range="1542:1579">Abbreviation <span id="Pi" data-decl tabindex="0">Pi</span> := <a href="HoTT.Categories.DependentProduct.html#dependent_product">dependent_product</a>.</span></span><span class="alectryon-wsp">
+</span></span></pre></article></body></html>
