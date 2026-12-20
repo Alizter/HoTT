@@ -145,6 +145,12 @@ def source_marks(graph, source, commands):
     local = targets(current)
     for (space, name), ident in local.ids.items():
         start, stop = local.spans[ident]
+        # Rocq locates a notation declaration at its opening quote. Extend
+        # that exact token through the string, including doubled quotes.
+        if space == 'not' and source[start:stop] == b'"':
+            literal = re.compile(rb'"(?:[^"]|"")*"').match(source, start)
+            if literal:
+                stop = literal.end()
         preview = space in SYNTAX or (space == 'global' and current + '.' + name in graph['nodes'])
         result.setdefault(start, Mark(stop)).ids.append((ident, preview))
 

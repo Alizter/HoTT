@@ -93,6 +93,9 @@ for target, name in [(hartogs_html, 'power_inj'), (overture, 'PropResizing')]:
     assert any(a.get_text() == name for a in links), f'Missing link to {href}'
     assert (page if target == hartogs_html else read_page(target)).find(id=name), href
 
+# The production itself must be hoverable, not only its opening quote.
+assert any(tag.get_text() == '"A -> B"' for tag in read_page(overture).select('[data-decl]'))
+
 # The open section Abel is not a module prefix in proof-state links.
 page = read_page(abel)
 assert page.select_one('.hott-doc [role="heading"][aria-level="1"]').get_text().strip() == 'Abelianization'
