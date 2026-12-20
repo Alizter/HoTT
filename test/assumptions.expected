@@ -1,0 +1,86 @@
+CONTEXT SUMMARY
+===============
+* Theory: Set is predicative
+* Theory: Rewrite rules are not allowed
+* Axioms:
+    HoTT.Homotopy.ClassifyingSpace.Core.ClassifyingSpace.ClassifyingSpace_ind_beta_bloop
+    HoTT.Homotopy.ClassifyingSpace.Core.ClassifyingSpace.istrunc_ClassifyingSpace
+    HoTT.Truncations.Core.Trunc.istrunc_truncation
+    HoTT.Classes.implementations.assume_rationals.Qtrivialapart
+    HoTT.Basics.Overture.issmall_hprop
+    HoTT.HIT.Interval.Interval.interval_ind_beta_seg
+    HoTT.Spaces.Int.Int.int_pred_succ
+    HoTT.Spaces.Int.Int.int_ind_beta_int_pred_succ
+    HoTT.ExcludedMiddle.ExcludedMiddle
+    HoTT.Homotopy.ClassifyingSpace.Core.ClassifyingSpace.bloop
+    HoTT.Sets.AC.Choice
+    HoTT.Axioms.Funext.funext_axiom
+    HoTT.Modalities.Separated.jc_factors
+    HoTT.Modalities.Separated.jc_factor2
+    HoTT.Modalities.Separated.jc_factor1
+    HoTT.Classes.implementations.assume_rationals.Qlattice
+    HoTT.HIT.V.CumulativeHierarchy.ishset_V
+    HoTT.Axioms.Univalence.univalence_axiom
+    HoTT.Spaces.Int.Int.int_succ_pred2
+    HoTT.Sets.AC.AC
+    HoTT.HIT.Interval.Interval.seg
+    HoTT.Spaces.Torus.Torus.Torus.loop_b
+    HoTT.Spaces.Torus.Torus.Torus.loop_a
+    HoTT.Spaces.Torus.Torus.Torus.Torus_ind_beta_loop_b
+    HoTT.Spaces.Torus.Torus.Torus.Torus_ind_beta_loop_a
+    HoTT.HIT.Flattening.FlattenedHIT.Wtil_ind_beta_ppt
+    HoTT.Classes.implementations.assume_rationals.Qrecip
+    HoTT_Tests.bugs.github754.equiv_path_nat
+    HoTT_Tests.bugs.github1358.foo
+    HoTT_Tests.bugs.github1358.A
+    HoTT.Modalities.Localization.LocalizationHIT.islocal_localize
+    HoTT.Basics.Overture.PropResizing
+    HoTT.Types.Universe.Univalence_implies_Funext
+    HoTT.Homotopy.ClassifyingSpace.Core.ClassifyingSpace.bloop_pp
+    HoTT.Spaces.TwoSphere.TwoSphere.surf
+    HoTT.Colimits.GraphQuotient.GraphQuotient.GraphQuotient_ind_beta_gqglue
+    HoTT.Types.Universe.Univalence
+    HoTT.Modalities.Localization.LocalizationHIT.Localize_ind_islocal_localize_beta
+    HoTT.Spaces.No.Core.Surreals.ishprop_No_lt
+    HoTT.Spaces.No.Core.Surreals.ishprop_No_le
+    HoTT.Classes.implementations.assume_rationals.Qzero
+    HoTT.Classes.implementations.assume_rationals.Qrats
+    HoTT.Classes.implementations.assume_rationals.Qplus
+    HoTT.Classes.implementations.assume_rationals.Qmult
+    HoTT.Classes.implementations.assume_rationals.Qmeet
+    HoTT.Classes.implementations.assume_rationals.Qjoin
+    HoTT.Classes.implementations.assume_rationals.Qenum
+    HoTT.Classes.implementations.assume_rationals.Qone
+    HoTT.Classes.implementations.assume_rationals.Qneg
+    HoTT.Classes.implementations.assume_rationals.Qdec
+    HoTT.Classes.implementations.assume_rationals.Qabs
+    HoTT.Classes.implementations.assume_rationals.Qlt
+    HoTT.Classes.implementations.assume_rationals.Qle
+    HoTT.Classes.implementations.assume_rationals.Qap
+    HoTT.Classes.implementations.assume_rationals.Q
+    HoTT.Modalities.Separated.jc_factor1_issurj
+    HoTT.Spaces.Torus.Torus.Torus.surf
+    HoTT.Basics.Overture.isequiv_apD10
+    HoTT.Spaces.No.Core.Surreals.No_Empty_admitted
+    HoTT.Spaces.Int.Int.int_ind_beta_int_succ_pred2
+    HoTT.Spaces.No.Core.Surreals.path_No
+    HoTT.Spaces.Torus.Torus.Torus_rec_beta_surf
+    HoTT.HIT.V.CumulativeHierarchy.setext
+    HoTT.HIT.Flattening.FlattenedHIT.ppt
+    HoTT.Classes.implementations.assume_rationals.QtoField
+    HoTT.Spaces.Torus.Torus.Torus.Torus_ind_beta_surf
+    HoTT.Types.Universe.isequiv_equiv_path
+    HoTT.Spaces.TwoSphere.TwoSphere.TwoSphere_ind_beta_surf
+    HoTT.Classes.implementations.assume_rationals.Qle_total
+    HoTT.Modalities.Separated.jc_image
+    HoTT.Modalities.Separated.jc_factor2_isemb
+    HoTT.Colimits.GraphQuotient.GraphQuotient.gqglue
+    HoTT.ExcludedMiddle.LEM
+    HoTT.Axioms.PropResizing.propresizing_axiom
+    HoTT.Basics.Overture.Funext
+* Constants/Inductives relying on type-in-type: <none>
+* Constants/Inductives relying on unsafe (co)fixpoints: <none>
+* Inductives whose positivity is assumed: <none>
+* Inductives relying on indices not mattering:
+    Corelib.Init.Datatypes.eq_true
+    Corelib.Init.Logic.eq

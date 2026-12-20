@@ -19,9 +19,19 @@ Place regression tests in the subdirectory `bugs`, using file name `github<issue
 number>.v` or `github<PR number>.v`. For example, if you are adding a test for
 issue #123, the file name should be `test/bugs/github123.v`.
 
+Keep successful tests quiet. For example, `Succeed Definition test := @foo@{_ _}.`
+checks the number of universe parameters without printing the type or keeping
+`test` in the environment. Unlike `Check`, a definition must resolve all holes.
+
 ## Running tests
 
 To run the tests, simply run
 ```
 dune test
 ```
+
+This compares the `rocq check -silent -o` report for the library and tests
+with `test/assumptions.expected`. Review any diff before updating the file.
+For intentional changes, run `dune promote test/assumptions.expected` after
+`dune test` with Rocq 9.3 or newer. Rocq 9.2 checks against a generated copy
+without the final section about indices.
