@@ -163,6 +163,13 @@ from Ltac. This does not cover every tactic expression, mutable value or
 redefinition. A syntax preview shows the original declaration rather than
 inventing a type.
 
+Ordinary and rewrite hint databases have separate namespaces. Links use
+explicit database arguments of hint commands and supported tactics (e.g.
+`auto with path_hints`), not text matches. Since Rocq stores these names
+without locations, the extractor checks the argument list against the
+source at the command or tactic boundary. The renderer requires a unique
+`Create HintDb` or `Create Rewrite HintDb` in the page and its imports.
+
 ## Command timings
 
 The Timings button requests `timings/<module>.json` and shows elapsed

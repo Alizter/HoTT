@@ -60,6 +60,21 @@ let node source (node : Doc.Node.t) expr =
     if String.ends_with ~suffix:(" " ^ token ^ ".") text then
       emit (last - 1 - String.length token) token "scope" file "<>" name
   in
+  (* Database names also lack locations. Match the entire parsed list at
+     the end of the command or tactic, never search for an identifier. *)
+  let databases kind file stop ending names =
+    let suffix = " " ^ String.concat " " names ^ ending in
+    let start = stop - String.length suffix in
+    if names <> [] && first <= start && stop <= last &&
+       String.sub source start (stop - start) = suffix then
+      let rec loop pos = function
+        | [] -> ()
+        | name :: rest ->
+          emit (pos + 1) name kind file "<>" name;
+          loop (pos + 1 + String.length name) rest
+      in
+      loop start names
+  in
   let rec delimiters () () (expr : Constrexpr.constr_expr) =
     (match expr.v, expr.loc with
      | CDelimiters (_, token, _), Some loc ->
@@ -77,7 +92,36 @@ let node source (node : Doc.Node.t) expr =
     let file, path = path (KerName.modpath key) in
     exact q.loc (Libnames.string_of_qualid q) "ltac2" (`String file) path
       (Id.to_string (KerName.label key))) in
-  let rec visit (t : Tacexpr.raw_tactic_expr) =
+  (* A delayed Ltac body can mention a database not yet in scope. *)
+  let hint_arguments key args (loc : Loc.t) =
+    let open Tacexpr in
+    let hints = Genarg.rawwit G_auto.wit_hintbases in
+    let rewrites = Genarg.rawwit (Genarg.wit_list Stdarg.wit_preident) in
+    let known name =
+      try ignore (Autorewrite.find_rewrites name); true with CErrors.UserError _ -> false
+    in
+    List.iter (function
+      | TacGeneric (_, arg) when Genarg.has_type arg hints ->
+        (match Genarg.out_gen hints arg with
+         | Some names when List.for_all (fun n -> CString.Set.mem n (Hints.current_db_names ())) names ->
+           databases "hintdb" (`String "") loc.ep "" names
+         | _ -> ())
+      | TacGeneric (_, arg) when Genarg.has_type arg rewrites ->
+        (* Unlike [hintbases], a list of preidents has no intrinsic meaning.
+           Require the actual ML tactic before interpreting its argument. *)
+        (match (Tacenv.interp_alias key).alias_body.v with
+         | TacML ({mltac_name = {mltac_plugin = "rocq-runtime.plugins.ltac"; mltac_tactic = "autorewrite"}; _}, _) ->
+           let names = Genarg.out_gen rewrites arg in
+           let prefix = "autorewrite with " ^ String.concat " " names in
+           let stop = loc.bp + String.length prefix in
+           if first <= loc.bp && stop <= loc.ep && loc.ep <= last &&
+              String.sub source loc.bp (String.length prefix) = prefix && List.for_all known names then
+             databases "rewritedb" (`String "") stop "" names
+         | _ -> ())
+      | _ -> ()) args
+  in
+  let rec visit ~calls (t : Tacexpr.raw_tactic_expr) =
+    let visit = visit ~calls in
     let open Tacexpr in
     match t.v with
     | TacArg (TacGeneric (_, arg)) ->
@@ -85,32 +129,40 @@ let node source (node : Doc.Node.t) expr =
       if Genarg.has_type arg wit then
         let ids, body = Genarg.out_gen wit arg in
         ltac2 (Id.Set.of_list (List.map (fun id -> id.CAst.v) ids)) body
-    | TacArg (TacCall {v = q, _; _}) ->
+    | TacArg (TacCall {v = q, _; _}) when calls ->
       let key = Tacenv.locate_tactic q in
       let entry = KerName.Map.find key (Tacenv.ltac_entries ()) in
       if not entry.tac_for_ml && entry.tac_redef = [] then
         let file, path = path (KerName.modpath key) in
         exact q.loc (Libnames.string_of_qualid q) "ltac" (`String file) path
           (Id.to_string (KerName.label key))
-    | TacAlias (key, _) ->
-      (* The parser selected this exact alias. Match its module and entire
-         production, not just the initial word; ambiguous productions are
-         rejected by the same unique-target check as term references. *)
-      let file, path = path (KerName.modpath key) in
-      let production = Pp.string_of_ppcmds (Pptactic.pr_alias_key key) in
-      let token = List.hd (String.split_on_char ' ' production) in
-      (match t.loc with
-       | Some loc when loc.bp + String.length token <= loc.ep &&
-                       not (String.starts_with ~prefix:"(" token) ->
-         emit loc.bp token "tacnot" (`String file) path production
-       | _ -> ())
+    | TacAlias (key, args) ->
+      Option.iter (hint_arguments key args) t.loc;
+      if calls then begin
+        (* The parser selected this exact alias. Match its module and entire
+           production, not just the initial word; ambiguous productions are
+           rejected by the same unique-target check as term references. *)
+        let file, path = path (KerName.modpath key) in
+        let production = Pp.string_of_ppcmds (Pptactic.pr_alias_key key) in
+        let token = List.hd (String.split_on_char ' ' production) in
+        match t.loc with
+        | Some loc when loc.bp + String.length token <= loc.ep &&
+                        not (String.starts_with ~prefix:"(" token) ->
+          emit loc.bp token "tacnot" (`String file) path production
+        | _ -> ()
+      end
     | TacThen (a,b) | TacOr (a,b) | TacOrelse (a,b) -> visit a; visit b
     | TacThens (a, bs) -> visit a; List.iter visit bs
     | TacFirst ts | TacSolve ts | TacDispatch ts -> List.iter visit ts
     | TacTry t | TacRepeat t | TacProgress t | TacSelect (_, t) -> visit t
-    | _ -> () (* In particular do not cross Ltac binders. *)
+    | TacFun (_, body) when not calls -> visit body
+    | _ -> () (* Never resolve Ltac calls across binders. *)
   in
   (match expr with
+   | VernacSynPure (VernacCreateHintDb (name, discriminated)) ->
+     databases "hintdb" `Null last (if discriminated then " discriminated." else ".") [name]
+   | VernacSynPure (VernacHints (names, _) | VernacRemoveHints (names, _)) ->
+     databases "hintdb" (`String "") last "." names
    | VernacSynPure (VernacDeclareScope name) -> scope name `Null name
    | VernacSynPure (VernacOpenCloseScope (_, token)) ->
      (* Scope identity is a global string, not a qualified name. The
@@ -124,6 +176,10 @@ let node source (node : Doc.Node.t) expr =
    | VernacSynterp (VernacExtend ({ext_entry; _}, args)) ->
      let _, path = path (Lib.current_mp ()) in
      (match ext_entry with
+      | "HintCreateRewriteDb" ->
+        databases "rewritedb" `Null last "." [Id.to_string (argument Stdarg.wit_ident args)]
+      | "HintRewrite" ->
+        databases "rewritedb" (`String "") last "." (argument (Genarg.wit_list Stdarg.wit_preident) args)
       | "VernacDeclareTactic2Definition" ->
         (match argument G_ltac2.wit_ltac2_entry args with
          | StrVal (false, recursive, defs) ->
@@ -144,9 +200,10 @@ let node source (node : Doc.Node.t) expr =
           | Tacexpr.TacticDefinition (id, body) ->
             let name = Id.to_string id.v in
             exact id.loc name "ltac" `Null path name;
-            (match body.v with TacArg (TacGeneric _) -> visit body | _ -> ())
+            visit ~calls:false body
           | TacticRedefinition _ -> ()) declarations
       | "VernacTacticNotation" ->
+        visit ~calls:false (argument Tacarg.wit_tactic args);
         let items = argument (Genarg.wit_list G_ltac.wit_ltac_production_item) args in
         let item = function
           | Tacentries.TacTerm word -> word
@@ -159,7 +216,7 @@ let node source (node : Doc.Node.t) expr =
               String.get text (pos + 1 + String.length word) = '"' then
              emit (first + pos + 1) word "tacnot" `Null path (String.concat " " (List.map item items))
          | _ -> ())
-      | "VernacSolve" | "VernacSolveParallel" -> visit (argument Tacarg.wit_tactic args)
+      | "VernacSolve" | "VernacSolveParallel" -> visit ~calls:true (argument Tacarg.wit_tactic args)
       | _ -> ())
    | _ -> ());
   !events
@@ -169,7 +226,8 @@ let events ~token (doc : Doc.t) =
     | None -> []
     | Some ast ->
       match (Coq.Ast.to_coq ast.v).v with
-      | { control = []; expr = (VernacSynPure (VernacDeclareScope _ | VernacOpenCloseScope _
+      | { control = []; expr = (VernacSynPure (VernacCreateHintDb _ | VernacHints _ | VernacRemoveHints _
+                                               | VernacDeclareScope _ | VernacOpenCloseScope _
                                                | VernacDefinition _ | VernacStartTheoremProof _)
                                | VernacSynterp (VernacExtend _)) as expr; _ } ->
         let f = node doc.contents.raw n in

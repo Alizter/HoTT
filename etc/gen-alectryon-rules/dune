@@ -18,6 +18,7 @@
   ../../alectryon-html/HoTT.Basics.Equivalences.v.alectryon.json
   ../../alectryon-html/HoTT.Spaces.Pos.Core.v.alectryon.json
   ../../alectryon-html/HoTT.Sets.Hartogs.goals.json
-  ../../alectryon-html/HoTT.Homotopy.Syllepsis.html)
+  ../../alectryon-html/HoTT.Homotopy.Syllepsis.html
+  ../../alectryon-html/HoTT.Categories.Category.Core.html)
  (action
   (run python3 %{dep:check-alectryon.py} %{deps})))

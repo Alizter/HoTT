@@ -17,6 +17,7 @@
   rocq-runtime.pretyping
   rocq-runtime.printing
   rocq-runtime.proofs
+  rocq-runtime.tactics
   rocq-runtime.vernac
   str
   yojson))

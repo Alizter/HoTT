@@ -8,7 +8,7 @@ from pathlib import Path
 from bs4 import BeautifulSoup
 
 (source, hartogs, deps, yoneda, overture, hartogs_html, abel, terms,
- integers, group, equiv, pos, modes, syllepsis) = map(Path, sys.argv[1:])
+ integers, group, equiv, pos, modes, syllepsis, category) = map(Path, sys.argv[1:])
 fragments, = json.loads(hartogs.read_bytes())
 
 # Initialization feedback must not duplicate the first command.
@@ -156,6 +156,22 @@ sections = [c for c in page.select('.alectryon-input') if c.get_text() == 'Secti
 assert len(sections) == 2 and sections[0].find(id='GroupMovement')
 assert not page.find(id='GroupMovement').has_attr('data-decl')
 assert not page.select('a[href$="#GroupMovement"]')
+
+# A hint command and the [eauto] argument inside a tactic notation.
+assert page.find(id='group_db').has_attr('data-decl')
+uses = [a.find_parent(class_='alectryon-input').get_text()
+        for a in page.select(f'a[href="{group.name}#group_db"]')]
+assert any('Hint Immediate' in s for s in uses)
+assert any('eauto with group_db' in s for s in uses)
+
+# Ordinary and rewrite hint databases can have exactly the same names.
+page = read_page(category)
+for name in ('category', 'morphism'):
+    for kind, keyword in [('hintdb', 'Hint Resolve'), ('rewritedb', 'Hint Rewrite')]:
+        ident = f'{kind}:{name}'
+        assert page.find(id=ident).has_attr('data-decl'), ident
+        use = page.select_one(f'a[href="{category.name}#{ident}"]')
+        assert keyword in use.find_parent(class_='alectryon-input').get_text(), ident
 
 # Ltac2 recursion, calls under binders, and a quotation in a same-named Ltac.
 page = read_page(syllepsis)

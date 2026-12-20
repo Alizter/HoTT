@@ -34,7 +34,8 @@ def page_name(module):
     return module.replace('HoTT_Contrib.', 'HoTT.Contrib.')
 
 
-SYNTAX = {'scope', 'ltac', 'ltac2', 'tacnot', 'not', 'abbrev'}
+UNQUALIFIED = {'scope', 'hintdb', 'rewritedb'}
+SYNTAX = UNQUALIFIED | {'ltac', 'ltac2', 'tacnot', 'not', 'abbrev'}
 
 
 def namespace(kind):
@@ -65,7 +66,7 @@ class Targets:
             if span:
                 definitions['global', full_name.removeprefix(prefix)].add(tuple(span))
 
-        self.scopes = {name for space, name in definitions if space == 'scope'}
+        self.unqualified = {key for key in definitions if key[0] in UNQUALIFIED}
         namespaces = Counter(name for _, name in definitions)
         self.ids = {}
         self.spans = {}
@@ -152,19 +153,18 @@ def source_marks(graph, source, commands):
         if module is None and kind in ('ind', 'def', 'proj'):
             recursive[command(start), kind, name].add(qualified(path, name))
 
-    # Unlike kernel objects, Rocq scopes have a global, unqualified identity.
-    # Search only the loaded project dependencies; never choose between
-    # multiple Declare Scope commands or use a delimiter as a scope name.
+    # Scopes, hint databases and rewrite databases each have their own
+    # unqualified names. Never choose between multiple declarations.
     @cache
-    def scope_owner(name):
+    def owner(kind, name):
         candidates = {m for m in [current, *graph['libraries']]
-                      if m.startswith(('HoTT.', 'HoTT_Contrib.')) and name in targets(m).scopes}
+                      if m.startswith(('HoTT.', 'HoTT_Contrib.')) and (kind, name) in targets(m).unqualified}
         return candidates.pop() if len(candidates) == 1 else None
 
     links = defaultdict(set)
     for start, stop, kind, module, path, name in graph['occurrences']:
-        if kind == 'scope' and module == '':
-            module = scope_owner(name)
+        if kind in UNQUALIFIED and module == '':
+            module = owner(kind, name)
         if not module:
             continue
         # Notation ranges may include whitespace, delimiters or even other
