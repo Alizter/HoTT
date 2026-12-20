@@ -11,7 +11,6 @@
 type dep =
   [ `File of string
   | `Source_tree of string
-  | `Alias of string
   | `Local of string
   | `Sandbox ]
 
@@ -36,7 +35,6 @@ let item fmt s = Format.fprintf fmt "@ %s" s
 let pp_dep fmt = function
   | `File path -> item fmt ("../" ^ path)
   | `Source_tree dir -> item fmt (Printf.sprintf "(source_tree ../%s)" dir)
-  | `Alias path -> item fmt (Printf.sprintf "(alias ../%s)" path)
   | `Local path -> item fmt path
   | `Sandbox -> item fmt "(sandbox always)"
 
@@ -178,7 +176,7 @@ let rendering_rule closure vfile : stanza =
      imported indirectly through Require Export. *)
   let imports = List.map (fun vo -> `Local (deps vo)) (SSet.elements (closure vfile)) in
   `Rule (
-    [m ^ ".html"],
+    [m ^ ".html"; m ^ ".previews.json"],
     [ `Local (m ^ ".v.alectryon.json")
     ; `Local (deps vfile)
     ; `File "etc/gen-alectryon-rules/render-alectryon.py"
@@ -194,9 +192,26 @@ let styled_asset ext : stanza =
      `File ("etc/gen-alectryon-rules/hott." ^ ext)],
     `Atom "(with-stdout-to %{target} (cat %{deps}))")
 
-let coqdoc_asset name : stanza =
-  `Rule ([name], [`Alias "theories/doc"],
-    `Atom (Printf.sprintf "(copy ../theories/HoTT.html/%s %%{target})" name))
+let site_file name = `File ("etc/gen-alectryon-rules/site/" ^ name)
+
+let site_asset name : stanza =
+  `Rule ([name], [site_file name], `Atom "(copy %{deps} %{target})")
+
+(* Keep navigation separate from the module pages: changes to the graph or
+   site template should not invalidate the individual rendering rules. *)
+let index_rules files direct =
+  let row file =
+    let deps = Option.value ~default:[] (Hashtbl.find_opt direct file) in
+    let name vo = v_to_module (Filename.chop_suffix vo ".vo" ^ ".v") in
+    String.concat " " (v_to_module file :: List.map name deps)
+  in
+  let graph = String.concat "\n" (List.map row files) in
+  [ `Rule (["imports.txt"], [],
+      `Atom (Printf.sprintf "(write-file %%{target} %S)" graph))
+  ; `Rule (["index.html"; "toc.html"; "symbols.html"; "symbols.js"; "modules.js"],
+      [site_file "index.py"; site_file "index.html"; `Local "imports.txt"] @
+      List.map (fun file -> `Local (v_to_module file ^ ".previews.json")) files,
+      `Atom "(run python3 ../etc/gen-alectryon-rules/site/index.py)") ]
 
 let pygments_rule : stanza =
   `Rule (["pygments.css"], [],
@@ -211,7 +226,8 @@ let () =
   let fmt = Format.std_formatter in
   let files = find_v_files ["theories"; "contrib"] in
   (* The single argument is the output of [rocq dep] on [files]. *)
-  let closure = vo_closure (read_direct_deps Sys.argv.(1)) in
+  let direct = read_direct_deps Sys.argv.(1) in
+  let closure = vo_closure direct in
 
   let per_file_rules =
     List.concat_map (fun vfile ->
@@ -219,17 +235,18 @@ let () =
     ) files
   in
   let asset_rules =
+    index_rules files direct @
     [ styled_asset "css"
     ; styled_asset "js"
     ; pygments_rule
-    ; coqdoc_asset "index.html"
-    ; coqdoc_asset "toc.html"
-    ; coqdoc_asset "coqdoc.css" ]
+    ; site_asset "library.css"
+    ; site_asset "search.js" ]
   in
   let umbrella =
     `Alias_stanza ("alectryon",
       ["alectryon.css"; "alectryon.js"; "pygments.css";
-       "index.html"; "toc.html"; "coqdoc.css"]
+       "index.html"; "toc.html"; "symbols.html"; "symbols.js"; "modules.js";
+       "library.css"; "search.js"]
       @ List.map (fun vfile -> v_to_module vfile ^ ".html") files)
   in
 

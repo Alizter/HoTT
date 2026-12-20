@@ -16,7 +16,7 @@ from alectryon import cli, core, html, literate, pygments, transforms
 from dominate import tags
 
 
-# Match Rocqdoc's sanitize_name so the copied index and our links agree.
+# Preserve existing Rocqdoc-compatible declaration URLs.
 @cache
 def anchor(name):
     if re.fullmatch(r'''[a-zA-Z0-9._:<>&'"-]+''', name):
@@ -245,6 +245,23 @@ def attach(code, spans):
     code.props['links'] = Links(links)
 
 
+def catalog(graph):
+    module = graph['module']
+    entries = {}
+    for (space, name), ident in targets(module).ids.items():
+        if space in ('var', 'sec'):
+            continue
+        entry = {'name': name}
+        if space == 'global':
+            node = graph['nodes'].get(module + '.' + name)
+            if node:
+                entry['signature'] = node['signature']
+                if 'doc' in node:
+                    entry['doc'] = node['doc']
+        entries[ident] = entry
+    return entries
+
+
 def render(deps, document, output):
     graph = json.loads(deps.read_bytes())
     data = json.loads(document.read_bytes())
@@ -275,6 +292,7 @@ def render(deps, document, output):
         include_banner=True, assets=[], html_classes=[], body_only=False,
         ctx=dict(fpath=str(document), driver_configs={}, include_vernums=False))
     output.write_text(page, encoding='utf-8')
+    output.with_suffix('.previews.json').write_text(json.dumps(catalog(graph)))
 
 
 if __name__ == '__main__':

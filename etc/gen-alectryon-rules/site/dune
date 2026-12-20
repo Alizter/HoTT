@@ -1,0 +1,9 @@
+(rule
+ (alias alectryon)
+ (deps
+  ../../../alectryon-html/index.html
+  ../../../alectryon-html/modules.js
+  ../../../alectryon-html/symbols.js
+  ../../../alectryon-html/HoTT.Algebra.AbGroups.Abelianization.html)
+ (action
+  (run python3 %{dep:check-site.py} %{deps})))

@@ -1,0 +1,22 @@
+* { box-sizing: border-box }
+body { margin: 0; color: #192d40; font: 1rem/1.5 system-ui, sans-serif; background: #fafbfc }
+main { max-width: 84rem; padding: 2rem clamp(1rem,4vw,4rem) }
+a { color: #075d78; text-underline-offset: .2em; overflow-wrap: anywhere }
+a:not(:hover,:focus-visible) { text-decoration: none }
+header, nav { display: flex; flex-wrap: wrap; gap: 1.25rem; align-items: baseline }
+header { justify-content: space-between; border-bottom: 1px solid #ccd8df; padding-bottom: 1rem }
+h1 { font: bold clamp(2rem,5vw,3.4rem) Georgia, serif; margin: 2rem 0 .4rem }
+h2 { margin: 2.5rem 0 .4rem }
+p { margin: .25rem 0 1rem; color: #4a6070 }
+input, select { font: inherit; padding: .7rem; width: 100%; border: 1px solid #91a9b7; border-radius: .4rem; background: white; color: inherit }
+input { font-size: 1.15rem; padding: 1rem }
+#results { max-height: 22rem; overflow: auto; background: white }
+#results a { display: flex; gap: .8rem; flex-wrap: wrap; justify-content: space-between; border-bottom: 1px solid #dde6ed; padding: .6rem 1rem }
+#results a:hover { background: #e6f5f4 }
+#results small { color: #586b77 }
+#browse ul { list-style: none; padding-left: 1rem; margin: 0 }
+#browse > ul { padding-left: 0 }
+#browse > ul > li { border-top: 1px solid #d2dfe5; padding: .4rem 0 }
+#browse li { padding: .15rem 0; overflow-wrap: anywhere }
+#browse details > a { margin-left: 1rem }
+summary { cursor: pointer; font-weight: 600 }
