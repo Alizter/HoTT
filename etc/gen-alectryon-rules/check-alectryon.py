@@ -27,6 +27,7 @@ start, stop = power['source']
 assert source.read_bytes()[start:stop] == b'power_inj'
 assert [start, stop, 'def', None, '<>', 'power_inj'] in graph['occurrences']
 assert 'PropResizing' in power['signature'] and power['doc'].strip()
+assert power['variants']['Universes'] != power['signature']
 lemma = graph['nodes']['HoTT.Sets.Hartogs.injective_power_inj']
 assert lemma['kind'] == 'opaque' and 'HoTT.Sets.Hartogs.power_inj' in lemma['type']
 assert 'HoTT.Basics.Overture.path_forall' in lemma['body']

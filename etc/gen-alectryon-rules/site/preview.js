@@ -55,6 +55,14 @@ window.addEventListener('DOMContentLoaded', () => {
         graph.textContent = 'Dependencies · ' + page.slice(0, -5);
         graph.href = 'index.html#graph=' + encodeURIComponent(page + '#' + anchor);
         panel.replaceChildren(heading);
+        if (preview.variants) {
+            const mode = document.createElement('select');
+            mode.setAttribute('aria-label', 'Signature display');
+            mode.add(new Option('Default signature', ''));
+            for (const label of Object.keys(preview.variants)) mode.add(new Option(label));
+            mode.onchange = () => { type.textContent = preview.variants[mode.value] || preview.signature; };
+            panel.append(' ', mode);
+        }
         if (preview.signature) panel.append(type, doc);
         if (preview.assumptions) {
             const assumptions = document.createElement('details');

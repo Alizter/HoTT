@@ -101,20 +101,34 @@ let rec collect acc term =
 
 (* Follow Rocq's [About] for implicit binders and universe names. Use the
    final state so the signature includes discharged section parameters. *)
-let signature env r typ =
+let signatures env r typ =
   let universes = Printer.universe_binders_with_opt_names (Environ.universes_of_global env r) None in
   let sigma = Evd.from_ctx (UState.of_names universes) in
   let typ = Arguments_renaming.rename_type env typ r in
   let impargs = Impargs.(implicits_of_global r |> select_stronger_impargs
                          |> List.map binding_kind_of_status) in
-  let print = Printer.pr_ltype_env ~impargs in
-  let pp = match Printer.safe_extern_wrapper print env sigma typ with
-    | Some pp -> pp
-    | None ->
-      let flags = PrintingFlags.make_raw (PrintingFlags.current ()) in
-      Printer.pr_ltype_env ~flags env sigma typ
+  let flags = PrintingFlags.current () in
+  let print flags =
+    let printer = Printer.pr_ltype_env ~flags ~impargs in
+    Option.map Pp.string_of_ppcmds (Printer.safe_extern_wrapper printer env sigma typ)
   in
-  Pp.string_of_ppcmds pp
+  let normal = match print flags with
+    | Some text -> text
+    | None ->
+      let flags = PrintingFlags.make_raw flags in
+      Pp.string_of_ppcmds (Printer.pr_ltype_env ~flags env sigma typ)
+  in
+  (* Avoid changing global printer options or rechecking the declaration. *)
+  let variants = [
+    "Implicit arguments", {flags with extern = {flags.extern with implicits = true}};
+    "Universes", {flags with detype = {flags.detype with universes = true}};
+    "Without notation", {flags with extern = {flags.extern with notations = false}};
+  ] in
+  let variants = List.filter_map (fun (label, flags) ->
+    match print flags with
+    | Some text when text <> normal -> Some (label, `String text)
+    | _ -> None) variants in
+  ("signature", `String normal) :: (if variants = [] then [] else ["variants", `Assoc variants])
 
 let declarations ~source_info ~opaque_access =
   let env = Global.env () in
@@ -153,8 +167,7 @@ let declarations ~source_info ~opaque_access =
   let node r kind typ body =
     let key = name r in
     let local_name = String.sub key (String.length prefix) (String.length key - String.length prefix) in
-    let fields = [ "kind", `String kind; "type", refs typ; "body", body;
-                   "signature", `String (signature env r typ) ] in
+    let fields = [ "kind", `String kind; "type", refs typ; "body", body ] in
     (* Some record constructors have no explicit source identifier. Keep
        the actual parent instead of inferring it from a Build_ prefix. *)
     let extra = match r with
@@ -165,7 +178,7 @@ let declarations ~source_info ~opaque_access =
          | _ -> [])
       | _ -> []
     in
-    key, `Assoc (fields @ extra @ source_info kind local_name)
+    key, `Assoc (fields @ signatures env r typ @ extra @ source_info kind local_name)
   in
   let constant c (cb : Declarations.constant_body) acc =
     if not (local (Constant.modpath c)) then acc else
