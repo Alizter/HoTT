@@ -97,23 +97,27 @@ def href(module, space, name):
 @dataclass
 class Mark:
     stop: int
-    ids: list[str] = field(default_factory=list)
+    ids: list[tuple[str, bool]] = field(default_factory=list)
     href: str = ''
 
     def wrap(self, text, first):
         if self.href:
             text = f'<a href="{escape(self.href)}">{text}</a>'
         if first:
-            for name in self.ids:
-                text = f'<span id="{escape(name)}">{text}</span>'
+            for name, preview in self.ids:
+                attr = ' data-decl tabindex="0"' if preview else ''
+                text = f'<span id="{escape(name)}"{attr}>{text}</span>'
         return text
 
 
 def source_marks(graph, source, commands):
     current = graph['module']
     result = {}
-    for ident, (start, stop) in targets(current).spans.items():
-        result.setdefault(start, Mark(stop)).ids.append(ident)
+    local = targets(current)
+    for (space, name), ident in local.ids.items():
+        start, stop = local.spans[ident]
+        preview = space == 'global' and current + '.' + name in graph['nodes']
+        result.setdefault(start, Mark(stop)).ids.append((ident, preview))
 
     # Inside a recursive declaration Rocq emits e.g. Int:1 with no module
     # path. Match only a declaration of that kind in the very same command,

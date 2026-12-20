@@ -6,7 +6,7 @@ import sys
 
 from bs4 import BeautifulSoup
 
-index, modules, symbols, module = map(Path, sys.argv[1:])
+index, modules, symbols, declarations, module, previews = map(Path, sys.argv[1:])
 imports = json.loads(modules.read_text().removeprefix('const imports = ').removesuffix(';'))
 entries = json.loads(symbols.read_text().removeprefix('loadSymbols(').removesuffix(');'))
 page = BeautifulSoup(index.read_bytes(), 'html.parser', from_encoding='utf-8')
@@ -16,4 +16,12 @@ assert all(dep in imports for deps in imports.values() for dep in deps)
 assert 'HoTT.Basics' in imports[module.stem]
 assert 'HoTT.Basics.Overture' not in imports[module.stem]  # indirect import
 assert [module.name + '#Abel_ind', 'Abel_ind'] in entries
+nodes = json.loads(declarations.read_text().removeprefix('loadDeclarations(').removesuffix(');'))
+urls = {url for url, _ in entries}
+assert all(url in urls for url, _, _ in nodes)
+assert all(i != j and 0 <= j < len(nodes) for i, (_, _, deps) in enumerate(nodes) for j in deps)
+edges = next(deps for url, _, deps in nodes if url == module.name + '#Abel_ind')
+assert module.name + '#abel_in_comm' in {nodes[j][0] for j in edges}
+preview = json.loads(previews.read_bytes())['abel_in_comm']
+assert preview['doc'] and 'abel_in' in preview['signature']
 assert BeautifulSoup(module.read_bytes(), 'html.parser', from_encoding='utf-8').find(id='Abel_ind')

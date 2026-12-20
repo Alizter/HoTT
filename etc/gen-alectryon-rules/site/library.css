@@ -20,3 +20,24 @@ input { font-size: 1.15rem; padding: 1rem }
 #browse li { padding: .15rem 0; overflow-wrap: anywhere }
 #browse details > a { margin-left: 1rem }
 summary { cursor: pointer; font-weight: 600 }
+
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; margin: .7rem 0 }
+.toolbar strong { margin-right: auto }
+.toolbar input { width: 7rem; padding: 0; vertical-align: middle }
+.toolbar button { padding: .35rem .65rem; cursor: pointer }
+#canvas { max-height: 60vh; overflow: auto; border: 1px solid #cbd9e1; background: white; cursor: grab; user-select: none }
+#canvas:active { cursor: grabbing }
+#diagram { display: grid; grid-template-columns: repeat(3, 20em); align-items: center; gap: 2em; width: max-content; margin: auto; padding: 2em }
+#diagram a { display: block; padding: .6em; border: 1px solid #b9cdda; background: #f1f6fa; border-radius: .4em; font: .9em/1.5 monospace }
+#diagram a:hover, #diagram a:focus-visible { border-color: #09796d; background: #dcf3ed }
+#diagram #current { background: #12485a; color: white; text-align: center }
+#users, #dependencies { position: relative; display: grid; gap: .5em }
+#users:not(:empty) { border-right: 2px solid #96acbb; padding-right: 1em }
+#dependencies:not(:empty) { border-left: 2px solid #96acbb; padding-left: 1em }
+#users:not(:empty)::after, #dependencies:not(:empty)::before { content: '⟶'; position: absolute; top: 50%; transform: translateY(-50%); color: #557689; width: 1.5em; text-align: center; font-size: 1.35em }
+#users::after { left: 100% }
+#dependencies::before { right: 100% }
+#diagram div a { position: relative }
+#diagram div a::after { content: ''; position: absolute; width: 1em; top: 50%; border-top: 1px solid #96acbb }
+#users a::after { left: 100% }
+#dependencies a::after { right: 100% }

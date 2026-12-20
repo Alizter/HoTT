@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="library.css">
 </head>
 <body><main>
-<header><strong>HoTT Library</strong><nav><a href="#browse">Modules</a><a href="symbols.html">Declarations</a></nav></header>
+<header><strong>HoTT Library</strong><nav><a href="#browse">Modules</a><a href="#graph" id="explore" hidden>Dependencies</a><a href="symbols.html">Declarations</a></nav></header>
 <h1>Homotopy Type Theory</h1>
 <p>Explore the HoTT library in Rocq. Follow a definition, inspect a proof, or browse modules.</p>
 <div id="lookup" hidden>
@@ -17,6 +17,19 @@
 <h2>Start reading</h2>
 <nav><a href="HoTT.Basics.Overture.html">Foundations</a><a href="HoTT.Basics.PathGroupoids.html">Paths and homotopies</a><a href="HoTT.Algebra.AbGroups.Abelianization.html#Abel_ind">An interactive proof: Abel_ind →</a></nav>
 <p>Hover over a proof step to see its goals. Click to pin them. Follow a name to its definition.</p>
+<section id="graph" hidden>
+<h2>Dependencies</h2>
+<p>Follow the arrows from users to dependencies. Choose a neighbour to refocus or open the centre to read its source.</p>
+<select id="picker" aria-label="Explore module imports"></select>
+<div class="toolbar">
+<strong id="graph-status" aria-live="polite"></strong>
+<label>Zoom <input id="zoom" type="range" min="55" max="145" value="100"></label>
+<button id="centre">Recenter</button>
+</div>
+<div id="canvas" tabindex="0" aria-label="Scrollable dependency graph">
+<div id="diagram"><div id="users"></div><a id="current"></a><div id="dependencies"></div></div>
+</div>
+</section>
 <section id="browse">
 <h2>Browse modules</h2>
 <!--modules-->
@@ -24,4 +37,5 @@
 </main>
 <script src="modules.js"></script>
 <script src="search.js"></script>
+<script src="graph.js"></script>
 </body></html>

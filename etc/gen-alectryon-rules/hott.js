@@ -5,7 +5,11 @@ window.addEventListener('DOMContentLoaded', () => {
         const home = document.createElement('a');
         home.href = 'index.html';
         home.textContent = 'HoTT library';
-        banner.prepend(home, ' — ');
+        const graph = document.createElement('a');
+        const page = decodeURIComponent(location.pathname.split('/').pop());
+        graph.href = 'index.html#graph=' + encodeURIComponent(page);
+        graph.textContent = 'Dependencies';
+        banner.prepend(home, ' · ', graph, ' — ');
     }
     // Preserve normal Ctrl/Cmd-click on links inside clickable sentences.
     document.querySelector('.alectryon-io').addEventListener('click', event => {

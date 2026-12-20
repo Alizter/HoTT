@@ -76,12 +76,38 @@ the first line of starred headings with `role="heading"`, an `aria-level`
 and a page-local `doc-heading-N` ID. The original delimiters and whitespace
 remain selectable. This does not interpret Rocqdoc markup or inline HTML.
 
+## Browsing the site
+
+The `@alectryon` target generates its own `index.html`, module tree and
+alphabetical `symbols.html` without building Rocqdoc. `toc.html` also
+opens the module tree. Serve the output over HTTP to enable reference
+previews, e.g. after building, run:
+
+```bash
+python3 -m http.server --bind 127.0.0.1 --directory _build/default/alectryon-html
+```
+
+Use Ctrl/Cmd+K on the home page to search. On wide screens, click a command
+to pin its goal on the left. Hover over a declaration or focus a reference
+to read its discharged type and any adjacent documentation. This is a
+separate preview, not the proof state. Ambiguous or unknown names have no
+preview. Source and index links work without JavaScript.
+
+The Dependencies link opens a neighbourhood of direct imports and reverse
+imports from `rocq dep`. The same viewer opens a declaration's dependencies
+from its preview. It uses the union of direct type and body edges, limited
+to declarations with known anchors, omitting self-edges. It does **not**
+report assumptions or every source-level reference. The declaration graph
+is loaded only when selected. Follow a neighbour to refocus, use browser
+Back to return and select the middle node to open the source.
+
 ## Generated Files
 
 For each `.v` file, the rules produce:
 - `<name>.html` - The Alectryon HTML documentation
 - `<name>.v.alectryon.json` - Source fragments and proof states
 - `<name>.deps.json` - Declaration metadata and source occurrences
+- `<name>.previews.json` - Search and hover data keyed by HTML anchor
 - `<name>.v.fcc.log` - Log output from fcc (useful for debugging)
 
 Files are output to `alectryon-html/` with flattened names (e.g.,

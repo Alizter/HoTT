@@ -4,6 +4,8 @@
   ../../../alectryon-html/index.html
   ../../../alectryon-html/modules.js
   ../../../alectryon-html/symbols.js
-  ../../../alectryon-html/HoTT.Algebra.AbGroups.Abelianization.html)
+  ../../../alectryon-html/declarations.js
+  ../../../alectryon-html/HoTT.Algebra.AbGroups.Abelianization.html
+  ../../../alectryon-html/HoTT.Algebra.AbGroups.Abelianization.previews.json)
  (action
   (run python3 %{dep:check-site.py} %{deps})))

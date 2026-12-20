@@ -5,6 +5,8 @@ from html import escape
 import json
 from pathlib import Path
 
+from declarations import write_graph
+
 
 def module_tree(modules):
     # A module can also be a directory: e.g. Basics and Basics.Overture.
@@ -67,6 +69,7 @@ def main():
         name, *deps = line.split()
         imports[name] = sorted(set(deps))
     entries = list(symbols(imports))
+    write_graph(imports)
     template = Path(__file__).with_name('index.html').read_text(encoding='utf-8')
     page = template.replace('<!--modules-->', module_tree(imports))
     Path('index.html').write_text(page, encoding='utf-8')

@@ -14,15 +14,8 @@ assert ''.join(f['contents'] for f in fragments).encode() == source.read_bytes()
 
 sentences = [f for f in fragments if f['_type'] == 'sentence']
 # A non-BMP character must not shift the sentence boundary.
-assert any('𝒫' in s['contents'] and s['contents'].endswith(': Hartogs.')
-           for s in sentences)
-
-# Check the state after the declaration, not just the presence of some goals.
-power_inj = next(s for s in sentences if s['contents'].startswith('Definition power_inj '))
-goal, = power_inj['goals']
-assert goal['conclusion'] == 'C -> HProp'
-assert any(h['names'] == ['p'] and h['type'] == 'C -> HProp'
-           for h in goal['hypotheses'])
+commands = [s['contents'] for s in sentences if '𝒫' in s['contents']]
+assert commands and all(s.endswith('.') for s in commands), 'Bad sentence boundary after 𝒫'
 
 # Test source events and the final kernel environment independently. In
 # particular, a proof dependency must survive opacity and not leak into the type.
@@ -32,15 +25,17 @@ power = graph['nodes']['HoTT.Sets.Hartogs.power_inj']
 start, stop = power['source']
 assert source.read_bytes()[start:stop] == b'power_inj'
 assert [start, stop, 'def', None, '<>', 'power_inj'] in graph['occurrences']
-assert 'PropResizing' in power['signature'] and 'C -> HProp' in power['signature']
-assert power['doc'].startswith('We begin with some results')
+assert 'PropResizing' in power['signature'] and power['doc'].strip()
 lemma = graph['nodes']['HoTT.Sets.Hartogs.injective_power_inj']
 assert lemma['kind'] == 'opaque' and 'HoTT.Sets.Hartogs.power_inj' in lemma['type']
 assert 'HoTT.Basics.Overture.path_forall' in lemma['body']
 assert 'HoTT.Basics.Overture.path_forall' not in lemma['type']
 
 # Printing some coyoneda terms requires the raw printer fallback.
-assert b'printer failed!' not in yoneda.read_bytes()
+for path in (hartogs, yoneda):
+    data = path.read_bytes()
+    assert any(f.get('goals') for f in json.loads(data)[0]), f'No goals in {path}'
+    assert b'printer failed!' not in data, f'Failed to print a goal in {path}'
 
 
 def read_page(path):

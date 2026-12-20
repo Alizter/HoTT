@@ -186,10 +186,10 @@ let rendering_rule closure vfile : stanza =
        alectryon-html/%s alectryon-html/%s.v.alectryon.json alectryon-html/%s.html)"
       (deps vfile) m m)))
 
-let styled_asset ext : stanza =
+let styled_asset ext extra : stanza =
   `Rule (["alectryon." ^ ext],
     [`File ("etc/alectryon/alectryon/assets/alectryon." ^ ext);
-     `File ("etc/gen-alectryon-rules/hott." ^ ext)],
+     `File ("etc/gen-alectryon-rules/hott." ^ ext)] @ extra,
     `Atom "(with-stdout-to %{target} (cat %{deps}))")
 
 let site_file name = `File ("etc/gen-alectryon-rules/site/" ^ name)
@@ -208,9 +208,11 @@ let index_rules files direct =
   let graph = String.concat "\n" (List.map row files) in
   [ `Rule (["imports.txt"], [],
       `Atom (Printf.sprintf "(write-file %%{target} %S)" graph))
-  ; `Rule (["index.html"; "toc.html"; "symbols.html"; "symbols.js"; "modules.js"],
-      [site_file "index.py"; site_file "index.html"; `Local "imports.txt"] @
-      List.map (fun file -> `Local (v_to_module file ^ ".previews.json")) files,
+  ; `Rule (["index.html"; "toc.html"; "symbols.html"; "symbols.js"; "modules.js"; "declarations.js"],
+      [site_file "index.py"; site_file "declarations.py"; site_file "index.html"; `Local "imports.txt"] @
+      List.concat_map (fun file ->
+        let name = v_to_module file in
+        [`Local (name ^ ".previews.json"); `Local (name ^ ".deps.json")]) files,
       `Atom "(run python3 ../etc/gen-alectryon-rules/site/index.py)") ]
 
 let pygments_rule : stanza =
@@ -236,17 +238,18 @@ let () =
   in
   let asset_rules =
     index_rules files direct @
-    [ styled_asset "css"
-    ; styled_asset "js"
+    [ styled_asset "css" [site_file "preview.css"]
+    ; styled_asset "js" [site_file "preview.js"]
     ; pygments_rule
     ; site_asset "library.css"
-    ; site_asset "search.js" ]
+    ; site_asset "search.js"
+    ; site_asset "graph.js" ]
   in
   let umbrella =
     `Alias_stanza ("alectryon",
       ["alectryon.css"; "alectryon.js"; "pygments.css";
        "index.html"; "toc.html"; "symbols.html"; "symbols.js"; "modules.js";
-       "library.css"; "search.js"]
+       "library.css"; "search.js"; "graph.js"; "declarations.js"]
       @ List.map (fun vfile -> v_to_module vfile ^ ".html") files)
   in
 
