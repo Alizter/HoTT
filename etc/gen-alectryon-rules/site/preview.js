@@ -137,13 +137,14 @@ window.addEventListener('DOMContentLoaded', () => {
         const page = url.pathname.split('/').pop();
         const anchor = target.id || (target.href && decodeURIComponent(url.hash.slice(1)));
         if (url.origin !== location.origin || !page.endsWith('.html')) return;
+        // Fetch the declaration and the calling module's inference data in parallel.
+        const catalog = anchor && previewCatalog(page);
         if (target.dataset.inferred) {
-            // The arguments belong to the calling module, not the target.
             const file = location.pathname.replace(/\.html$/, '.inferred.json');
             loading ??= fetch(file + readerVersion).then(r => r.ok ? r.json() : null).catch(() => null);
             inference = await loading;
         }
-        const preview = anchor && (await previewCatalog(page))?.[anchor];
+        const preview = catalog && (await catalog)?.[anchor];
         if (target !== active) return;
         panel.replaceChildren();
         if (preview?.name) declaration(preview, page, anchor);
@@ -169,8 +170,8 @@ window.addEventListener('DOMContentLoaded', () => {
         hide();
         active = target;
         timer = setTimeout(() => {
-            highlight(target);
             show(target);
+            highlight(target);
         }, 300);
     }
     function leave(event) {

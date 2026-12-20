@@ -516,7 +516,10 @@ window.addEventListener('DOMContentLoaded', () => {
             return rect && rect.top >= 0 && rect.top < innerHeight && rect.height;
         };
         const target = root.querySelector('.alectryon-input :target');
-        anchor = visible(target) ? target : commands.find(visible);
+        // A step often leaves the viewport unchanged. Reuse a visible anchor
+        // instead of measuring every preceding command on each selection.
+        if (visible(target)) anchor = target;
+        else if (!visible(anchor)) anchor = commands.find(visible);
         top = anchor?.getBoundingClientRect().top;
     }
     wide.addEventListener('change', () => {
@@ -551,7 +554,9 @@ window.addEventListener('DOMContentLoaded', () => {
     }
 
     // Keep the page and pinned goal positions in the history entry.
-    const checked = () => root.querySelectorAll('.alectryon-sentence input:checked');
+    // This live collection includes extra-goal toggles parsed on demand.
+    const toggles = sourceBlock.getElementsByTagName('input');
+    const checked = () => Array.from(toggles).filter(input => input.checked && input.closest('.alectryon-sentence'));
     const source = document.querySelector('meta[name="hott-source"]')?.content;
     let timer;
     function save() {
@@ -595,7 +600,8 @@ window.addEventListener('DOMContentLoaded', () => {
     document.addEventListener('change', event => {
         if (event.target.closest('.alectryon-sentence')) save();
     });
-    document.addEventListener('scroll', () => {
+    document.addEventListener('scroll', event => {
+        if (event.target !== document && event.target !== contents) return;
         clearTimeout(timer);
         timer = setTimeout(save, 200);
     }, true);

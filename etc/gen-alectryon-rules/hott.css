@@ -19,6 +19,11 @@
     .alectryon-standalone .alectryon-windowed .alectryon-sentence:is(:hover, .alectryon-target) .alectryon-output {
         inset: 0 calc(100% - var(--reading-width, 44%)) 0 0;
     }
+    /* Changing font weight when stepping reflows the entire source block. */
+    .alectryon-windowed .alectryon-io .alectryon-sentence.alectryon-target .alectryon-input {
+        font-weight: inherit !important;
+        background: rgb(60 130 210 / 12%);
+    }
     /* A pinned statement uses its own pane; keep the original output for inline and hover. */
     .alectryon-standalone .alectryon-windowed .alectryon-sentence.alectryon-target .alectryon-output {
         display: none;
