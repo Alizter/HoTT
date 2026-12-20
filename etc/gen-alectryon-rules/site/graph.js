@@ -14,7 +14,7 @@ let moduleNodes, declarationNodes, nodes;
 
 function reverseEdges(nodes) {
     for (const [url, node] of nodes) {
-        for (const dep of node.deps) nodes.get(dep).users.push(url);
+        for (const [dep, flags] of node.deps) nodes.get(dep).users.set(url, flags);
     }
 }
 
@@ -25,8 +25,8 @@ function loadModules() {
     picker.replaceChildren(new Option('Switch to the imports of a module…', ''));
     picker.firstChild.disabled = true;
     for (const name of Object.keys(imports).filter(included)) {
-        const deps = imports[name].filter(included).map(dep => dep + '.html');
-        moduleNodes.set(name + '.html', {name, deps, users: []});
+        const deps = new Map(imports[name].filter(included).map(dep => [dep + '.html', 0]));
+        moduleNodes.set(name + '.html', {name, deps, users: new Map()});
         picker.add(new Option(name, name + '.html'));
     }
     reverseEdges(moduleNodes);
@@ -35,7 +35,9 @@ function loadModules() {
 // The much larger declaration graph loads only on demand.
 function loadDeclarations(rows) {
     declarationNodes = new Map(rows.map(([url, name, kind, count, edges]) => [url, {
-        name, kind, count, deps: edges.map(i => rows[i][0]), users: [],
+        name, kind, count, users: new Map(),
+        // Low bits: type (1), body (2), or both (3). Imports use 0.
+        deps: new Map(edges.map(edge => [rows[edge >>> 2][0], edge & 3])),
         qualified: url.split('.html')[0] + '.' + name
     }]));
     reverseEdges(declarationNodes);
@@ -123,7 +125,7 @@ function branch(list, urls, direction, start = 0) {
         const a = document.createElement('a');
         label(a, url);
         row.append(a);
-        const children = nodes.get(url)[direction];
+        const children = [...nodes.get(url)[direction].keys()];
         if (children.length) {
             const toggle = document.createElement('button');
             const subtree = document.createElement('div');
@@ -156,7 +158,7 @@ function shortestPath(from, to) {
             for (let u = to; u; u = parent.get(u)) path.push(u);
             return path.reverse();
         }
-        for (const dep of nodes.get(url).deps) {
+        for (const dep of nodes.get(url).deps.keys()) {
             if (parent.has(dep)) continue;
             parent.set(dep, url);
             queue.push(dep);
@@ -302,9 +304,9 @@ function navigate() {
     canvas.hidden = false;
     label(current, url);
     const [left, right] = declaration ? ['Used by', 'Uses'] : ['Imported by', 'Imports'];
-    status.textContent = `${left}: ${node.users.length} · ${right}: ${node.deps.length}`;
-    branch(document.getElementById('users'), node.users, 'users');
-    branch(document.getElementById('dependencies'), node.deps, 'deps');
+    status.textContent = `${left}: ${node.users.size} · ${right}: ${node.deps.size}`;
+    branch(document.getElementById('users'), [...node.users.keys()], 'users');
+    branch(document.getElementById('dependencies'), [...node.deps.keys()], 'deps');
     followSource();
     centre();
 }

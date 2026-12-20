@@ -30,11 +30,27 @@ assert counts['HoTT.Sets.Hartogs.html#injective_power_inj'] > 0
 assert len(kinds) == len(nodes) and kinds.keys() <= urls
 # The path picker disambiguates repeated names by qualifying with the module.
 assert len({url.partition('.html#')[0] + '.' + name for url, name, _, _, _ in nodes}) == len(nodes)
-assert all(i != j and 0 <= j < len(nodes) for i, (_, _, _, _, deps) in enumerate(nodes) for j in deps)
+for i, (_, _, _, _, edges) in enumerate(nodes):
+    targets = [edge >> 2 for edge in edges]
+    assert len(set(targets)) == len(edges) and i not in targets
+    assert all(0 <= j < len(nodes) for j in targets)
+    assert all(edge & 3 for edge in edges)
 assert kinds[module.name + '#Abel_ind'] == 'definition'
 assert kinds['HoTT.Basics.Overture.html#paths'] == 'inductive'
-edges = next(deps for url, _, _, _, deps in nodes if url == module.name + '#Abel_ind')
-assert module.name + '#abel_in_comm' in {nodes[j][0] for j in edges}
+
+
+def dependencies(source):
+    edges = next(deps for url, _, _, _, deps in nodes if url == source)
+    return {nodes[edge >> 2][0]: edge & 3 for edge in edges}
+
+
+assert module.name + '#abel_in_comm' in dependencies(module.name + '#Abel_ind')
+over = 'HoTT.Basics.Overture.html#'
+paths = 'HoTT.Basics.PathGroupoids.html#'
+assert dependencies(paths + 'ap_homotopic') == {
+    over + 'inverse': 1, paths + 'moveL_pV': 2, paths + 'concat_Ap': 2,
+    over + 'ap': 3, over + 'paths': 3, over + 'concat': 3,
+}
 preview = json.loads(previews.read_bytes())['abel_in_comm']
 assert preview['doc'] and 'abel_in' in preview['signature']
 assert BeautifulSoup(module.read_bytes(), 'html.parser', from_encoding='utf-8').find(id='Abel_ind')

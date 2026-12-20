@@ -17,12 +17,17 @@ def write_graph(modules):
             if url:
                 # None means the query was not run; zero means closed.
                 count = len(node['assumptions']) if 'assumptions' in node else None
-                deps = set(node['type']).union(node['body'] or [])
+                # Keep one edge per target, with type and body in the low two bits.
+                deps = {dep: 1 for dep in node['type']}
+                for dep in node['body'] or []:
+                    deps[dep] = deps.get(dep, 0) | 2
                 nodes[name] = url, label, node['kind'], count, deps
 
     # Send each URL only once. Exclude self-references and names without
     # source locations (e.g. generated auxiliary constants and Corelib).
     ids = {name: i for i, name in enumerate(nodes)}
-    rows = [(url, label, kind, count, sorted(ids[d] for d in deps if d != name and d in ids))
-            for name, (url, label, kind, count, deps) in nodes.items()]
-    Path('declarations.js').write_text('loadDeclarations(' + json.dumps(rows) + ');')
+    rows = []
+    for name, (url, label, kind, count, deps) in nodes.items():
+        edges = sorted(4 * ids[d] + flags for d, flags in deps.items() if d != name and d in ids)
+        rows.append((url, label, kind, count, edges))
+    Path('declarations.js').write_text('loadDeclarations(' + json.dumps(rows, separators=(',', ':')) + ');')
