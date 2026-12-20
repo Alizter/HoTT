@@ -129,6 +129,18 @@ def source_marks(graph, source, commands):
         preview = space in SYNTAX or (space == 'global' and current + '.' + name in graph['nodes'])
         result.setdefault(start, Mark(stop)).ids.append((ident, preview))
 
+    # Rocqdoc repeats IDs for e.g. a reopened section. Browsers navigate
+    # to the first occurrence. Preserve that incoming fragment, but don't
+    # put ambiguous names in Targets.ids (outgoing links and previews).
+    reserved = set(local.spans)
+    definitions = ((start, stop, anchor(qualified(path, name)))
+                   for start, stop, _, module, path, name in graph['occurrences']
+                   if module is None)
+    for start, stop, ident in sorted(definitions):
+        if ident not in reserved:
+            result.setdefault(start, Mark(stop)).ids.append((ident, False))
+            reserved.add(ident)
+
     # Inside a recursive declaration Rocq emits e.g. Int:1 with no module
     # path. Match only a declaration of that kind in the very same command,
     # not a module (or another global) with the same basename.

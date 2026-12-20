@@ -7,7 +7,7 @@ from pathlib import Path
 
 from bs4 import BeautifulSoup
 
-source, hartogs, deps, yoneda, overture, hartogs_html, abel, terms, integers = map(Path, sys.argv[1:])
+source, hartogs, deps, yoneda, overture, hartogs_html, abel, terms, integers, group = map(Path, sys.argv[1:])
 fragments, = json.loads(hartogs.read_bytes())
 
 # Initialization feedback must not duplicate the first command.
@@ -125,6 +125,14 @@ assert holes[-1]['term'] is None and 'transport' in printed(holes[-1]['type'])
 args = inferred(page.select_one('a[data-inferred][href$="#surjinj_inv"]'))
 assert any(a['name'] == 'A' and not a['class'] for a in args)
 assert any(a['class'] and printed(a['term']).startswith('issurjinj_isabel') for a in args)
+
+# Rocqdoc emitted the same ID twice. Keep its first destination without
+# making the ambiguous section a reference target or a preview.
+page = read_page(group)
+sections = [c for c in page.select('.alectryon-input') if c.get_text() == 'Section GroupMovement.']
+assert len(sections) == 2 and sections[0].find(id='GroupMovement')
+assert not page.find(id='GroupMovement').has_attr('data-decl')
+assert not page.select('a[href$="#GroupMovement"]')
 
 # Module, section and inductive share a basename. In particular, recursive
 # references inside the inductive must not jump to the module or section.
