@@ -22,14 +22,29 @@ window.addEventListener('DOMContentLoaded', () => {
         for (const match of node.data.matchAll(/\n(?!$)/g)) lines.push([node, match.index + 1]);
         atStart = node.data.endsWith('\n');
     }
+    // A line links to its first command. The pinned selection below also
+    // exposes an exact permalink for later commands on the same line.
+    const first = new Map();
+    for (const input of sourceBlock.querySelectorAll('[data-range]')) {
+        const line = Number(input.dataset.line);
+        if (!first.has(line)) first.set(line, input.id);
+    }
     sourceBlock.style.setProperty('--line-width', `${String(lines.length).length}ch`);
     for (let i = lines.length - 1; i >= 0; i--) {
         const [node, offset] = lines[i];
-        const marker = document.createElement('span');
+        const id = first.get(i + 1);
+        const marker = document.createElement(id ? 'a' : 'span');
         marker.className = 'source-line';
         marker.dataset.number = i + 1;
-        marker.setAttribute('aria-hidden', 'true');
-        (offset ? node.splitText(offset) : node).before(marker);
+        if (id) {
+            marker.href = '#' + id;
+            marker.title = `Link to line ${i + 1}`;
+            marker.setAttribute('aria-label', marker.title);
+        } else marker.setAttribute('aria-hidden', 'true');
+        // Keep the permalink outside the command's label and identifier links.
+        const sentence = id && node.parentElement.closest('.alectryon-sentence');
+        if (sentence && !offset) sentence.prepend(marker);
+        else (offset ? node.splitText(offset) : node).before(marker);
     }
 
     // Alectryon groups consecutive names of the same type. Compare each
@@ -200,7 +215,7 @@ window.addEventListener('DOMContentLoaded', () => {
     controls.hidden = true;
     controls.innerHTML = `<button title="Previous statement" aria-label="Previous statement">▲</button>
         <button title="Next statement" aria-label="Next statement">▼</button>
-        <span></span><button title="Unpin statement" aria-label="Unpin statement">×</button>`;
+        <a title="Link to pinned statement"></a><button title="Unpin statement" aria-label="Unpin statement">×</button>`;
     root.append(controls);
     const [previous, next, unpin] = controls.querySelectorAll('button');
     previous.onclick = slideshow.previous;
@@ -214,7 +229,9 @@ window.addEventListener('DOMContentLoaded', () => {
         inspect(current);
         previous.disabled = slideshow.pos === 0;
         next.disabled = slideshow.pos === sentences.length - 1;
-        controls.querySelector('span').textContent = compact(step(current).textContent);
+        const link = controls.querySelector('a');
+        link.href = '#' + step(current).id;
+        link.textContent = compact(step(current).textContent);
     });
     const sections = [];
     let proof;
@@ -241,14 +258,6 @@ window.addEventListener('DOMContentLoaded', () => {
         }
         if (/^Proof(?:\s|\.)/.test(command)) proof = sentence;
         const goals = sentence.querySelector('.alectryon-goals');
-        if (proof || goals) {
-            const link = document.createElement('a');
-            link.className = 'proof-link';
-            link.href = '#' + input.id;
-            link.title = 'Link to step: ' + command.slice(0, 80);
-            link.setAttribute('aria-label', link.title);
-            input.parentElement.after(link);
-        }
         if (proof && sentence !== proof && goals) {
             pending.add(sentence);
             sentence.addEventListener('mouseenter', () => inspect(sentence), {once: true});

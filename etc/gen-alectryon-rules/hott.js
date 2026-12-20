@@ -10,6 +10,19 @@ window.addEventListener('DOMContentLoaded', () => {
         graph.href = 'index.html#graph=' + encodeURIComponent(page);
         graph.textContent = 'Dependencies';
         banner.prepend(home, ' · ', graph, ' — ');
+        // Replace Alectryon's bubble legend, retaining attribution and controls.
+        const bubble = banner.querySelector('.alectryon-bubble');
+        if (bubble) {
+            bubble.previousSibling.textContent = '. ';
+            bubble.nextSibling.textContent = ' Line numbers link to commands. Use ';
+            const hint = document.createElement('span');
+            hint.className = 'goal-hint';
+            hint.textContent = 'Click a proof command to show or hide its goals.';
+            const side = document.createElement('span');
+            side.className = 'windowed-hint';
+            side.textContent = 'Hover to preview goals. Click to pin; click again or use × to unpin.';
+            bubble.replaceWith(hint, side);
+        }
     }
     // Preserve normal Ctrl/Cmd-click on links inside clickable sentences.
     document.querySelector('.alectryon-io').addEventListener('click', event => {

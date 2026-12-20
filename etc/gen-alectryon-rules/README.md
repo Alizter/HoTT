@@ -109,7 +109,7 @@ and stylesheet URLs by content so a new deployment does not silently reuse
 an old reader. It does not modify the Rocqdoc site.
 
 Use Ctrl/Cmd+K on the home page to search. Hover over a command to see its
-goals and click to pin them. The left pane opens automatically from 60rem
+goals and click to pin them. While pinned, only a click or a navigation command changes the selected goal. Click again or use × to resume hover previews. The left pane opens automatically from 60rem
 (normally 960px); on narrower screens choose **windowed** in the page
 banner to use it instead of inline goals. Hover over a declaration or focus
 a reference to read its discharged type and any adjacent documentation. This is a
@@ -128,7 +128,7 @@ The module toolbar offers signature browsing, a persistent module tree,
 Ctrl/Cmd+K fuzzy search and GitHub links (CI repository and revision;
 upstream master by default locally). Find all references lists commands
 with source links, not goals or every use introduced by elaboration.
-Use the paragraph links to share proof steps. Step IDs use byte offsets
+Click a line number to link to its first command. For multiple commands on one line, the pinned statement in the goal pane links to the exact step. Step IDs use byte offsets
 and can change when the source changes. Folds and the selected proof state
 are restored on history navigation. Goal diffs compare successive first
 focused goals and identify hypotheses by name, not proof-term identity.
@@ -183,7 +183,7 @@ source at the command or tactic boundary. The renderer requires a unique
 
 ## Command hotspots
 
-The sticky Timings menu ranks the current module's 20 slowest commands or largest allocations. Select a line to jump to its proof step, or toggle numeric labels and a heatmap in the source.
+The sticky Timings menu ranks the current module's 20 slowest commands or largest allocations. Select a line to jump to its proof step. Inline numeric labels and the heatmap are off by default. Enable them under Appearance or in the Timings menu; both controls share a saved preference.
 
 Allocation counts come from Flèche's per-command change in OCaml `Gc.major_words`, converted to bytes. These include promotions and exclude allocations that stay in the minor heap. They are neither peak nor retained memory. Cached or missing measurements are omitted.
 

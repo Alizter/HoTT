@@ -21,6 +21,17 @@
     }
 }
 
+/* The gutter and selection replace Alectryon's end-of-command bubbles. */
+.alectryon-io label.alectryon-input { padding-right: 0; }
+.alectryon-io label.alectryon-input::after { display: none; }
+.alectryon-windowed .goal-hint, .alectryon-root:not(.alectryon-windowed) .windowed-hint { display: none; }
+
+/* In inline mode a transient goal would obscure subsequent source, even
+   immediately after clicking to close the same goal. */
+.alectryon-centered .alectryon-io .alectryon-sentence:not(.alectryon-target):hover > .alectryon-toggle:not(:checked) ~ .alectryon-output {
+    display: none;
+}
+
 /* Hover must not cover the pinned statement as the source scrolls. */
 .alectryon-windowed:has(.alectryon-target) .alectryon-sentence:not(.alectryon-target):hover .alectryon-output:not(:hover) {
     display: none;

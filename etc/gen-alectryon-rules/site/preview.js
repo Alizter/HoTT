@@ -143,6 +143,7 @@ window.addEventListener('DOMContentLoaded', () => {
     }
 
     function enter(event) {
+        if (event.target.closest('.source-line')) return;
         const target = event.target.closest('.alectryon-io a[href*="#"], [data-decl], [data-inferred]');
         if (!target) return;
         if (target === active && !panel.hidden) {
