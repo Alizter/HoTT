@@ -13,6 +13,8 @@ digests = json.loads(digests_line.removeprefix('const digests = ').removesuffix(
 assert digests.keys() == imports.keys()
 entries = json.loads(symbols.read_text().removeprefix('loadSymbols(').removesuffix(');'))
 page = BeautifulSoup(index.read_bytes(), 'html.parser', from_encoding='utf-8')
+# The home page can search its module tree without loading either graph.
+assert not {'modules.js', 'graph.js', 'declarations.js'} & {s['src'] for s in page.select('script[src]')}
 links = page.select('#browse a[href]')
 assert {a['href'] for a in links} == {name + '.html' for name in imports}
 assert all(dep in imports for deps in imports.values() for dep in deps)

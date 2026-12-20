@@ -1,6 +1,5 @@
 // Both graphs use page-relative URLs as identities. A selection is a normal
 // fragment URL, so Back and Forward retrace the exploration.
-document.getElementById('explore').hidden = false;
 const graph = document.getElementById('graph');
 const canvas = document.getElementById('canvas');
 const diagram = document.getElementById('diagram');

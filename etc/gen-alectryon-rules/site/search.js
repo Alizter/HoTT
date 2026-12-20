@@ -69,7 +69,27 @@ function setupSearch(lookup, modules, open) {
 }
 
 if (document.getElementById('lookup')) {
-    setupSearch(document.getElementById('lookup'), Object.keys(imports), () => {});
+    const modules = Array.from(document.querySelectorAll('#browse a'), a => a.getAttribute('href').slice(0, -5));
+    setupSearch(document.getElementById('lookup'), modules, () => {});
+
+    // Search uses the existing module tree. Only the graph needs the import
+    // edges, source digests and viewer code, including on a direct deep link.
+    document.getElementById('explore').hidden = false;
+    function loadGraph() {
+        if (location.hash !== '#graph' && !location.hash.startsWith('#graph=')) return;
+        window.removeEventListener('hashchange', loadGraph);
+        for (const src of ['modules.js', 'graph.js']) {
+            const script = document.createElement('script');
+            script.async = false; // Fetch together, execute in order.
+            script.src = src;
+            script.onerror = () => {
+                document.getElementById('explore').textContent = 'Graph unavailable';
+            };
+            document.head.append(script);
+        }
+    }
+    window.addEventListener('hashchange', loadGraph);
+    loadGraph();
     if (location.hash.startsWith('#global_')) location.replace('symbols.html' + location.hash);
     if (location.pathname.endsWith('/toc.html') && !location.hash) location.replace('#browse');
 }
