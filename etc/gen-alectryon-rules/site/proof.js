@@ -139,10 +139,12 @@ window.addEventListener('DOMContentLoaded', () => {
             if (!forms) {
                 select.disabled = true;
                 try {
-                    forms = await proofData('goals');
+                    const response = await fetch(location.pathname.replace(/\.html$/, '.goals.json'));
+                    if (!response.ok) throw new Error();
+                    forms = await response.json();
                 } catch {
                     select.selectedIndex = 0;
-                    label.append(' Matching proof states unavailable. Refresh the page.');
+                    label.append(' Alternate displays unavailable');
                     return;
                 }
                 select.disabled = false;

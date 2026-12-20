@@ -4,7 +4,6 @@ from bisect import bisect_right
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 from functools import cache
-from base64 import b64encode
 from hashlib import md5, sha256
 from html import escape, unescape
 import json
@@ -433,15 +432,6 @@ def catalog(graph, commands, sentences):
     return entries
 
 
-def write_proof_data(output, kind, data):
-    # The IDs and offsets in these tables belong to this exact page. Use
-    # Fetch's integrity format so the browser checks the bytes before parsing.
-    raw = json.dumps(data, separators=(',', ':')).encode()
-    output.with_suffix(f'.{kind}.json').write_bytes(raw)
-    digest = b64encode(sha256(raw).digest()).decode()
-    html.ADDITIONAL_HEADS.append(f'<meta name="hott-{kind}" content="sha256-{digest}">')
-
-
 def render(deps, document, output):
     graph = json.loads(deps.read_bytes())
     data = json.loads(document.read_bytes())
@@ -472,12 +462,12 @@ def render(deps, document, output):
             goal_field(hyp.body, links[0], forms[0])
             goal_field(hyp.type, links[1], forms[1])
     displays = {'variants': list(map(dict, variants)), 'values': terms.values}
-    write_proof_data(output, 'goals', displays)
+    output.with_suffix('.goals.json').write_text(json.dumps(displays, separators=(',', ':')))
 
     marks = source_marks(graph, source, commands)
     info = inference_data(inferred, marks, source)
     # Inferred terms can outweigh all the visible text on a large page.
-    write_proof_data(output, 'inferred', info)
+    output.with_suffix('.inferred.json').write_text(json.dumps(info, separators=(',', ':')))
     renderer = LinkedHtml(output.stem, Links(marks))
     # Do not run literate transforms that strip Fail, interpret comments as
     # directives or move comments into inputs. Keep fcc's sentence boundaries.

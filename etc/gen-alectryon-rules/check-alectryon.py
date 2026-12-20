@@ -1,6 +1,5 @@
 """Smoke-test extraction and linking using documents already built by @alectryon."""
 
-from base64 import b64encode
 from hashlib import sha256
 import json
 import sys
@@ -64,14 +63,7 @@ def read_page(path):
 page = read_page(hartogs_html)
 assert [tag.get_text() for tag in page.select('.alectryon-input')] == [s['contents'] for s in sentences]
 # Alternate goal and hypothesis printouts have their own reference identities.
-def proof_data(page, path, kind):
-    raw = path.read_bytes()
-    integrity = page.find('meta', attrs={'name': 'hott-' + kind})['content']
-    assert integrity == 'sha256-' + b64encode(sha256(raw).digest()).decode()
-    return json.loads(raw)
-
-
-forms = proof_data(page, modes, 'goals')
+forms = json.loads(modes.read_bytes())
 labels = set()
 for selector in ('.goal-hyps', '.goal-conclusion'):
     fields = page.select(selector + ' [data-goal-modes]')
@@ -135,7 +127,8 @@ for token, target in [('Abel_ind_hprop', abel.name + '#ltac:Abel_ind_hprop'),
 assert not any(a.get_text() == 'exact' for a in page.select('.alectryon-input a'))
 
 # Inference belongs to this occurrence, not the final global declaration.
-inference = proof_data(page, terms, 'inferred')
+inference = json.loads(terms.read_bytes())
+assert {t['data-inferred'] for t in page.select('[data-inferred]')} == inference['entries'].keys()
 
 
 def inferred(tag):

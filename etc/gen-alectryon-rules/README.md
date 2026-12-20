@@ -138,12 +138,6 @@ printouts from the original sentence states and recalculates visible diffs.
 Fields for which Rocq produces no alternate printout retain their default
 text. Switching back restores the original syntax highlighting and links.
 
-Each module page includes SHA-256 integrity metadata for its `.goals.json`
-and `.inferred.json` files. The reader requests them by digest and uses
-Fetch integrity checks before interpreting positional IDs or byte offsets.
-If the matching data is unavailable after a deployment, the original goals
-remain readable and the reader prompts for a refresh.
-
 The Appearance controls store local preferences for colour scheme, text
 size and pane width. In the graph, expand either side, trace a shortest
 directed path or open the linked source viewer over HTTP. Module nodes can
