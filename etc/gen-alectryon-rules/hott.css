@@ -21,6 +21,11 @@
     }
 }
 
+/* Hover must not cover the pinned statement as the source scrolls. */
+.alectryon-windowed:has(.alectryon-target) .alectryon-sentence:not(.alectryon-target):hover .alectryon-output:not(:hover) {
+    display: none;
+}
+
 .hott-mouse .alectryon-sentence:hover .alectryon-output:not(:hover) {
     display: block;
     z-index: 2;
@@ -53,6 +58,13 @@
 .alectryon-input :target {
     background: #ffe599;
     scroll-margin-top: 4em;
+}
+
+/* Leave enough context above a linked name to see its declaration. */
+.alectryon-input [data-range] :target {
+    scroll-margin-top: max(5rem, 30vh);
+    outline: 2px solid #b07c10;
+    outline-offset: 2px;
 }
 
 /* Keep the hover layout when pinning one or all proof states. */
