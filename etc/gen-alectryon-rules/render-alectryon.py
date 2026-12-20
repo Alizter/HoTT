@@ -139,16 +139,19 @@ class Mark:
         return text
 
 
+def notation_literal(source, start):
+    # Rocq locates the opening quote. Include doubled quotes in the literal.
+    return re.compile(rb'"(?:[^"]|"")*"').match(source, start)
+
+
 def source_marks(graph, source, commands):
     current = graph['module']
     result = {}
     local = targets(current)
     for (space, name), ident in local.ids.items():
         start, stop = local.spans[ident]
-        # Rocq locates a notation declaration at its opening quote. Extend
-        # that exact token through the string, including doubled quotes.
         if space == 'not' and source[start:stop] == b'"':
-            literal = re.compile(rb'"(?:[^"]|"")*"').match(source, start)
+            literal = notation_literal(source, start)
             if literal:
                 stop = literal.end()
         preview = space in SYNTAX or (space == 'global' and current + '.' + name in graph['nodes'])
@@ -428,6 +431,10 @@ def catalog(graph, commands, sentences):
             i = bisect_right(commands, start) - 1
             if i >= 0 and start < stop <= commands[i] + len(sentences[i].encode()):
                 entry['syntax'] = sentences[i]
+                if space == 'not':
+                    literal = notation_literal(sentences[i].encode(), start - commands[i])
+                    if literal:
+                        entry['name'] = literal[0].decode()
         elif space == 'global':
             node = graph['nodes'].get(module + '.' + name)
             if node:
