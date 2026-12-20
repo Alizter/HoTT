@@ -23,21 +23,35 @@ summary { cursor: pointer; font-weight: 600 }
 
 .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; margin: .7rem 0 }
 .toolbar strong { margin-right: auto }
-.toolbar input { width: 7rem; padding: 0; vertical-align: middle }
-.toolbar button { padding: .35rem .65rem; cursor: pointer }
-#canvas { max-height: 60vh; overflow: auto; border: 1px solid #cbd9e1; background: white; cursor: grab; user-select: none }
+.toolbar input { width: auto; padding: 0; vertical-align: middle }
+.toolbar input[type=range] { width: 7rem }
+#picker, #destination { flex: 1 1 18rem; min-width: 0; padding: .45rem; font-size: 1rem }
+#graph button { padding: .35rem .55rem; cursor: pointer }
+#trace:not([hidden]) { display: flex; flex-wrap: wrap; gap: .5rem }
+#route:not(:empty) { flex-basis: 100%; padding: .6em; background: #fff3cd; overflow-wrap: anywhere }
+#route a { font-weight: bold }
+#source-view { width: 100%; height: 45vh; border: 1px solid #cbd9e1 }
+#graph:has(#sync:checked) #canvas { max-height: 34vh }
+#canvas { position: relative; max-height: 60vh; overflow: auto; border: 1px solid #cbd9e1; background: white; cursor: grab; user-select: none }
 #canvas:active { cursor: grabbing }
-#diagram { display: grid; grid-template-columns: repeat(3, 20em); align-items: center; gap: 2em; width: max-content; margin: auto; padding: 2em }
-#diagram a { display: block; padding: .6em; border: 1px solid #b9cdda; background: #f1f6fa; border-radius: .4em; font: .9em/1.5 monospace }
-#diagram a:hover, #diagram a:focus-visible { border-color: #09796d; background: #dcf3ed }
-#diagram #current { background: #12485a; color: white; text-align: center }
-#users, #dependencies { position: relative; display: grid; gap: .5em }
-#users:not(:empty) { border-right: 2px solid #96acbb; padding-right: 1em }
-#dependencies:not(:empty) { border-left: 2px solid #96acbb; padding-left: 1em }
-#users:not(:empty)::after, #dependencies:not(:empty)::before { content: '⟶'; position: absolute; top: 50%; transform: translateY(-50%); color: #557689; width: 1.5em; text-align: center; font-size: 1.35em }
-#users::after { left: 100% }
-#dependencies::before { right: 100% }
-#diagram div a { position: relative }
-#diagram div a::after { content: ''; position: absolute; width: 1em; top: 50%; border-top: 1px solid #96acbb }
-#users a::after { left: 100% }
-#dependencies a::after { right: 100% }
+#diagram, .branch > div { display: flex; align-items: center }
+.branch input { width: 4.5em; margin: 0 .3em; padding: .2em; font-size: .9em }
+#diagram { width: max-content; margin: auto; padding: 1em }
+#diagram a { display: block; width: 18em; padding: .45em; border: 1px solid #b9cdda; background: #f1f6fa; border-radius: .4em; font: .9em/1.4 monospace }
+#diagram a[data-kind=definition] { background: #e0f2ff }
+#diagram a[data-kind=opaque] { background: #eee6fa }
+#diagram a[data-kind=constructor] { background: #fff0cc }
+#diagram a[data-kind=inductive] { background: #d5f1e7 }
+#diagram a[data-kind=assumption] { background: #ffe1db }
+#diagram a:not([data-kind=""])::before { content: attr(data-kind); float: right; margin-left: .5em; font: .8em system-ui, sans-serif; color: #4a6070 }
+#diagram a:is(:hover,:focus-visible) { border-color: #09796d }
+#diagram .on-path { outline: .2em solid #cb8c00 }
+#current { outline: .2em solid #12485a }
+.branch { display: grid; gap: .4em; position: relative }
+.branch:empty { display: none }
+#users, #users .branch { justify-items: end; border-right: 2px solid #96acbb; margin-right: 2em }
+#users div:has(> a) { flex-direction: row-reverse }
+#dependencies, #dependencies .branch { border-left: 2px solid #96acbb; margin-left: 2em }
+.branch::before { content: '⟶'; position: absolute; top: 50%; transform: translateY(-50%); color: #557689; width: 2em; text-align: center }
+#users::before, #users .branch::before { left: 100% }
+#dependencies::before, #dependencies .branch::before { right: 100% }

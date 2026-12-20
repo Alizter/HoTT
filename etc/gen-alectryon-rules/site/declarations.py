@@ -15,11 +15,11 @@ def write_graph(modules):
             label = name.removeprefix(data['module'] + '.')
             url = targets.get(label)
             if url:
-                nodes[name] = url, label, set(node['type']).union(node['body'] or [])
+                nodes[name] = url, label, node['kind'], set(node['type']).union(node['body'] or [])
 
     # Send each URL only once. Exclude self-references and names without
     # source locations (e.g. generated auxiliary constants and Corelib).
     ids = {name: i for i, name in enumerate(nodes)}
-    rows = [(url, label, sorted(ids[d] for d in deps if d != name and d in ids))
-            for name, (url, label, deps) in nodes.items()]
+    rows = [(url, label, kind, sorted(ids[d] for d in deps if d != name and d in ids))
+            for name, (url, label, kind, deps) in nodes.items()]
     Path('declarations.js').write_text('loadDeclarations(' + json.dumps(rows) + ');')

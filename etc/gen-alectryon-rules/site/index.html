@@ -21,16 +21,27 @@
 <p>Hover over a proof step to see its goals. Click to pin them. Follow a name to its definition.</p>
 <section id="graph" hidden>
 <h2>Dependencies</h2>
-<p>Follow the arrows from users to dependencies. Choose a neighbour to refocus or open the centre to read its source.</p>
+<p>Users are on the left, dependencies on the right. Expand a branch with +, select a name to refocus or open the centre to read its source.</p>
+<div class="toolbar">
 <select id="picker" aria-label="Explore module imports"></select>
+<label><input type="checkbox" id="core"> Core modules only (exclude Categories and Contrib)</label>
+</div>
+<form id="trace" hidden>
+<input id="destination" list="targets" aria-label="Other declaration" placeholder="Another declaration, e.g. paths" required>
+<datalist id="targets"></datalist>
+<button>Find dependency path</button>
+<output id="route"></output>
+</form>
 <div class="toolbar">
 <strong id="graph-status" aria-live="polite"></strong>
+<label hidden><input type="checkbox" id="sync"> Show linked source</label>
 <label>Zoom <input id="zoom" type="range" min="55" max="145" value="100"></label>
 <button id="centre">Recenter</button>
 </div>
 <div id="canvas" tabindex="0" aria-label="Scrollable dependency graph">
-<div id="diagram"><div id="users"></div><a id="current"></a><div id="dependencies"></div></div>
+<div id="diagram"><div id="users" class="branch"></div><a id="current"></a><div id="dependencies" class="branch"></div></div>
 </div>
+<iframe id="source-view" title="Source of the selected node" hidden></iframe>
 </section>
 <section id="browse">
 <h2>Browse modules</h2>
