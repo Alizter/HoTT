@@ -39,7 +39,7 @@ function loadDeclarations(rows) {
         qualified: url.split('.html')[0] + '.' + name
     }]));
     reverseEdges(declarationNodes);
-    navigate();
+    if (canvas.hidden) navigate();
 }
 
 function graphLink(url) {
@@ -224,7 +224,22 @@ function followSource() {
         canvas.scrollIntoView();
     }
 }
-sync.onchange = () => { followSource(); centre(); };
+function requestDeclarations() {
+    if (document.getElementById('declarations')) return;
+    const script = document.createElement('script');
+    script.id = 'declarations';
+    script.src = 'declarations.js';
+    script.onerror = () => {
+        script.remove();
+        document.getElementById('graph-status').textContent = 'Declaration graph unavailable.';
+    };
+    document.head.append(script);
+}
+sync.onchange = () => {
+    if (sync.checked) requestDeclarations();
+    followSource();
+    centre();
+};
 sourceView.onload = () => {
     const doc = sourceView.contentDocument;
     if (!doc) return;
@@ -238,10 +253,8 @@ sourceView.onload = () => {
         if (page === 'index.html') link.target = '_top';
         if (!page.endsWith('.html') || !Object.hasOwn(imports, page.slice(0, -5))) return;
         const hash = link.href ? decodeURIComponent(url.hash) : '#' + link.id;
-        // Leave local binders and proof-step links to the source viewer.
-        if (hash && declarationNodes && !declarationNodes.has(page + hash)) return;
-        if (hash && !declarationNodes && url.pathname === doc.location.pathname
-            && !doc.getElementById(hash.slice(1))?.hasAttribute('data-decl')) return;
+        // Until membership is known, let the source viewer follow the link.
+        if (hash && !declarationNodes?.has(page + hash)) return;
         event.preventDefault();
         location.hash = graphLink(page + hash);
     });
@@ -262,13 +275,7 @@ function navigate() {
     canvas.hidden = trace.hidden = sourceView.hidden = true;
     if (declaration && !declarationNodes) {
         status.textContent = 'Loading declaration dependencies…';
-        if (!document.getElementById('declarations')) {
-            const script = document.createElement('script');
-            script.id = 'declarations';
-            script.src = 'declarations.js';
-            script.onerror = () => { status.textContent = 'Declaration graph unavailable.'; };
-            document.head.append(script);
-        }
+        requestDeclarations();
         return;
     }
     if (!declaration && core.checked && !moduleNodes.has(url)) {

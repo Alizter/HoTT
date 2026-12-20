@@ -10,7 +10,7 @@ html { font-size: var(--reading-size, 100%) }
 .hott-dark :is(body, .highlight, .alectryon-banner, .alectryon-output, #canvas, #results, input, select) {
     background: #171d26; color: #e2e8f0;
 }
-.hott-dark :is(#diagram a, #reference-preview, .alectryon-goal, .alectryon-message),
+.hott-dark :is(#diagram a:not([data-metric]), #reference-preview, .alectryon-goal, .alectryon-message),
 .hott-dark .alectryon-sentence:hover .alectryon-output { background: #263345; color: #e2e8f0 }
 .hott-dark .alectryon-io :is(.goal-hyps > span, .goal-conclusion) { background: #192534 }
 .hott-dark :is(p, #results small, .alectryon-banner) { color: #bccbda }
