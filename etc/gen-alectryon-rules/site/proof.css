@@ -2,7 +2,12 @@
 /* Generated control glyphs don't become part of copied Rocq source. */
 .proof-cursor, .proof-controls { display: none; }
 @media screen {
-    .alectryon-root .alectryon-io { padding-left: calc(var(--line-width) + .75em); }
+    /* Reserve a gutter for folds so Proof. and Section keep their source indentation. */
+    .alectryon-root .alectryon-io { padding-left: calc(var(--line-width) + 1.25em); }
+    .proof-fold:not([data-excerpt]), .proof-fold[aria-expanded=true] {
+        position: absolute;
+        left: var(--line-width);
+    }
     .source-line {
         position: absolute;
         left: 0;
