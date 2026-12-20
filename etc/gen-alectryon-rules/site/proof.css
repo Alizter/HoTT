@@ -1,5 +1,43 @@
 
 /* Generated control glyphs don't become part of copied Rocq source. */
+.proof-cursor, .proof-controls { display: none; }
+@media screen {
+    .alectryon-windowed .proof-cursor {
+        display: inline-block;
+        position: absolute;
+        left: -1em;
+        width: 1em;
+        padding: 0;
+        border: none;
+        background: transparent;
+        color: inherit;
+        font: inherit;
+        cursor: pointer;
+        opacity: .16;
+    }
+    .proof-cursor::before { content: '▶'; }
+    .alectryon-sentence:hover > .proof-cursor { opacity: .65; }
+    .alectryon-target > .proof-cursor { opacity: 1; color: #168cbb; z-index: 1; }
+    .alectryon-windowed .proof-controls:not([hidden]) {
+        display: flex;
+        align-items: center;
+        gap: .35rem;
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        width: var(--reading-width, 44%);
+        box-sizing: border-box;
+        padding: .4rem;
+        border-top: 1px solid #91a9b7;
+        background: Canvas;
+        color: CanvasText;
+        z-index: 3;
+    }
+    .proof-controls span { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font: .9em monospace; }
+    .proof-controls button { cursor: pointer; font: inherit; }
+    .alectryon-windowed .alectryon-sentence.alectryon-target .alectryon-output { padding-bottom: 3.5rem; }
+}
+
 .proof-fold, .proof-link {
     display: inline-block;
     cursor: pointer;

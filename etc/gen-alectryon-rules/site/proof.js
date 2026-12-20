@@ -171,14 +171,45 @@ window.addEventListener('DOMContentLoaded', () => {
             for (const sentence of inspected) compare(sentences[sentence.alectryon_index - 1], sentence);
         };
     }
-    const observer = new MutationObserver(records => {
-        for (const {target} of records) if (target.classList.contains('alectryon-target')) inspect(target);
+    // Share Alectryon's selection with keyboard navigation and proof links.
+    const controls = document.createElement('div');
+    controls.className = 'proof-controls';
+    controls.hidden = true;
+    controls.innerHTML = `<button title="Previous statement" aria-label="Previous statement">▲</button>
+        <button title="Next statement" aria-label="Next statement">▼</button>
+        <span></span><button title="Unpin statement" aria-label="Unpin statement">×</button>`;
+    root.append(controls);
+    const [previous, next, unpin] = controls.querySelectorAll('button');
+    previous.onclick = slideshow.previous;
+    next.onclick = slideshow.next;
+    unpin.onclick = slideshow.end;
+    const observer = new MutationObserver(() => {
+        const current = sentences[slideshow.pos];
+        controls.hidden = !current;
+        if (!current) return;
+        unfold(current);
+        inspect(current);
+        previous.disabled = slideshow.pos === 0;
+        next.disabled = slideshow.pos === sentences.length - 1;
+        controls.querySelector('span').textContent = compact(step(current).textContent);
     });
     const sections = [];
     let proof;
     for (const sentence of sentences) {
         const input = step(sentence);
         const command = compact(input.textContent);
+        const cursor = document.createElement('button');
+        cursor.className = 'proof-cursor';
+        cursor.tabIndex = -1; // Ctrl/Cmd + arrows already navigate the statements.
+        cursor.title = 'Pin statement: ' + command.slice(0, 80);
+        cursor.onclick = event => {
+            event.stopPropagation();
+            if (slideshow.pos === sentence.alectryon_index) slideshow.end();
+            else selectStep(sentence);
+            save();
+        };
+        sentence.prepend(cursor);
+        observer.observe(sentence, {attributeFilter: ['class']});
         const section = command.match(/^Section (\S+)\.$/);
         if (section) sections.push({name: section[1], sentence});
         if (sections.length && command === `End ${sections.at(-1).name}.`) {
@@ -197,7 +228,6 @@ window.addEventListener('DOMContentLoaded', () => {
         }
         if (proof && sentence !== proof && goals) {
             pending.add(sentence);
-            observer.observe(sentence, {attributeFilter: ['class']});
             sentence.addEventListener('mouseenter', () => inspect(sentence), {once: true});
             sentence.addEventListener('change', () => inspect(sentence), {once: true});
         }
@@ -240,12 +270,7 @@ window.addEventListener('DOMContentLoaded', () => {
         save();
     });
 
-    function reveal() {
-        // popstate can precede the browser's update of :target.
-        let target;
-        try { target = document.getElementById(decodeURIComponent(location.hash.slice(1))); }
-        catch { return; }
-        if (!target) return;
+    function unfold(target) {
         let hidden = false;
         for (let node = target; node; node = node.parentElement) {
             if (node.hidden && folds.has(node)) {
@@ -253,10 +278,19 @@ window.addEventListener('DOMContentLoaded', () => {
                 hidden = true;
             }
         }
+        if (hidden) target.scrollIntoView({block: 'center'});
+    }
+
+    function reveal() {
+        // popstate can precede the browser's update of :target.
+        let target;
+        try { target = document.getElementById(decodeURIComponent(location.hash.slice(1))); }
+        catch { return; }
+        if (!target) return;
+        unfold(target);
         if (target.matches('[data-range]')) {
             selectStep(target.closest('.alectryon-sentence'));
         }
-        if (hidden) target.scrollIntoView();
     }
 
     // Keep the page and pinned goal positions in the history entry.
