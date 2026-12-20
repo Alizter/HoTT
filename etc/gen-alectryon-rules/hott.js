@@ -22,10 +22,6 @@ window.addEventListener('DOMContentLoaded', () => {
     root.addEventListener('pointerover', event => {
         root.classList.toggle('hott-mouse', event.pointerType === 'mouse');
     });
-    const wide = matchMedia('screen and (min-width: 60rem)');
-    const adapt = () => Alectryon.styles.setStyle(wide.matches ? 'windowed' : 'centered');
-    adapt();
-    wide.addEventListener('change', adapt);
 
     // Pin a single goal in the side panel without moving the source.
     document.addEventListener('change', event => {

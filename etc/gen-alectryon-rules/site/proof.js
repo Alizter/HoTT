@@ -3,6 +3,9 @@ window.addEventListener('DOMContentLoaded', () => {
     const root = document.querySelector('.alectryon-root');
     const {slideshow} = Alectryon;
     const {sentences} = slideshow;
+    const wide = matchMedia('screen and (min-width: 60rem)');
+    const adapt = () => Alectryon.styles.setStyle(wide.matches ? 'windowed' : 'centered');
+    adapt();
     const step = sentence => sentence.querySelector('.alectryon-input [data-range]');
     const compact = text => text.replace(/\s+/g, ' ').trim();
 
@@ -204,6 +207,39 @@ window.addEventListener('DOMContentLoaded', () => {
         }
     }
 
+    function selectStep(sentence) {
+        if (root.classList.contains('alectryon-windowed')) {
+            slideshow.navigate(sentence.alectryon_index, true);
+        } else {
+            // A slideshow target floats over the following source in inline mode.
+            slideshow.end();
+            const toggle = sentence.querySelector(':scope > .alectryon-toggle');
+            if (toggle) toggle.checked = true;
+        }
+        inspect(sentence);
+    }
+
+    // At a breakpoint the browser has already rewrapped the old layout.
+    // Remember a visible source anchor while saving the reading position.
+    const commands = Array.from(root.querySelectorAll('[data-range]'));
+    let anchor, top;
+    function rememberAnchor() {
+        const visible = node => {
+            const rect = node?.getBoundingClientRect();
+            return rect && rect.top >= 0 && rect.top < innerHeight && rect.height;
+        };
+        const target = root.querySelector('.alectryon-input :target');
+        anchor = visible(target) ? target : commands.find(visible);
+        top = anchor?.getBoundingClientRect().top;
+    }
+    wide.addEventListener('change', () => {
+        const selected = sentences[slideshow.pos];
+        adapt();
+        if (selected) selectStep(selected);
+        if (anchor) (wide.matches ? root : window).scrollBy(0, anchor.getBoundingClientRect().top - top);
+        save();
+    });
+
     function reveal() {
         // popstate can precede the browser's update of :target.
         let target;
@@ -218,8 +254,7 @@ window.addEventListener('DOMContentLoaded', () => {
             }
         }
         if (target.matches('[data-range]')) {
-            const sentence = target.closest('.alectryon-sentence');
-            slideshow.navigate(sentence.alectryon_index, true);
+            selectStep(target.closest('.alectryon-sentence'));
         }
         if (hidden) target.scrollIntoView();
     }
@@ -232,6 +267,7 @@ window.addEventListener('DOMContentLoaded', () => {
     let timer;
     function save() {
         clearTimeout(timer);
+        rememberAnchor();
         const proof = {
             source, pos: slideshow.pos, top: root.scrollTop, y: scrollY, output: pinned()?.scrollTop,
             open: Array.from(checked(), input => input.id),
@@ -253,11 +289,11 @@ window.addEventListener('DOMContentLoaded', () => {
             }
         }
         if (state.pos < 0) slideshow.end();
-        else slideshow.navigate(state.pos, true);
+        else selectStep(sentences[state.pos]);
         root.scrollTop = state.top;
         window.scrollTo(scrollX, state.y);
-        inspect(sentences[state.pos]);
         if (pinned()) pinned().scrollTop = state.output || 0;
+        rememberAnchor();
     }
     document.addEventListener('click', event => {
         const link = event.target.closest('a[href]');
