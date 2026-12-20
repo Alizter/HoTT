@@ -1,6 +1,7 @@
 """Invert source links, not goal links or declaration dependency edges."""
 
 from collections import defaultdict
+from hashlib import sha256
 from html import unescape
 import json
 from pathlib import Path
@@ -36,6 +37,7 @@ def source_links(html):
 
 def write_references(modules, entries):
     # Shard by target so even a common symbol needs only one module's data.
+    digests = {}
     references = {module: {} for module in modules}
     by_url = {}
     for url, _ in entries:
@@ -44,6 +46,7 @@ def write_references(modules, entries):
     for module in modules:
         path = module.replace('HoTT.Contrib.', 'contrib/').replace('HoTT.', 'theories/')
         source = Path('..', path.replace('.', '/') + '.v').read_bytes()
+        digests[module] = sha256(source).hexdigest()
         previous, line = 0, 1
         for offset, targets in source_links(Path(module + '.html').read_text(encoding='utf-8')):
             line += source.count(b'\n', previous, offset)
@@ -53,3 +56,4 @@ def write_references(modules, entries):
                     by_url[url][module].append((offset, line))
     for module, refs in references.items():
         Path(module + '.references.json').write_text(json.dumps(refs, separators=(',', ':')))
+    return digests

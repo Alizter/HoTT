@@ -21,8 +21,13 @@ def convert(report):
 if __name__ == '__main__':
     output = Path('alectryon-html/timings')
     output.mkdir(parents=True, exist_ok=True)
+    totals = {}
     for root, prefix in [('theories', 'HoTT'), ('contrib', 'HoTT.Contrib')]:
         for report in Path(root).rglob('*.v.timing'):
             rel = report.relative_to(root).with_suffix('').with_suffix('')
             page = '.'.join([prefix, *rel.parts])
-            (output / (page + '.json')).write_text(json.dumps(convert(report)))
+            data = convert(report)
+            (output / (page + '.json')).write_text(json.dumps(data))
+            if data['times']:
+                totals[page] = [data['source'], sum(data['times'].values())]
+    (output / 'totals.json').write_text(json.dumps(totals))

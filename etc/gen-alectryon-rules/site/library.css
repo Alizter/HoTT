@@ -44,6 +44,9 @@ summary { cursor: pointer; font-weight: 600 }
 #diagram a[data-kind=inductive] { background: #d5f1e7 }
 #diagram a[data-kind=assumption] { background: #ffe1db }
 #diagram a:not([data-kind=""])::before { content: attr(data-kind); float: right; margin-left: .5em; font: .8em system-ui, sans-serif; color: #4a6070 }
+#diagram a[data-metric] { background: color-mix(in srgb, #e37823 calc(65% * var(--intensity, 0)), Canvas); color: CanvasText }
+#diagram a[data-metric]::before { content: attr(data-metric); float: right; margin-left: .5em; font: .8em system-ui, sans-serif; color: inherit }
+#diagram a[data-metric="Unavailable"] { border-style: dashed }
 #diagram a:is(:hover,:focus-visible) { border-color: #09796d }
 #diagram .on-path { outline: .2em solid #cb8c00 }
 #current { outline: .2em solid #12485a }

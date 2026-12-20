@@ -122,7 +122,10 @@ focused goals and identify hypotheses by name, not proof-term identity.
 
 The Appearance controls store local preferences for colour scheme, text
 size and pane width. In the graph, expand either side, trace a shortest
-directed path or open the linked source viewer over HTTP.
+directed path or open the linked source viewer over HTTP. Module nodes can
+show the sum of timed Rocq commands for the matching source; declaration
+nodes can show the number of assumptions reported by Rocq. Dashed borders
+mean unavailable, not zero. Neither overlay estimates missing values.
 
 ## Inference and syntax
 

@@ -73,7 +73,7 @@ def main(repository='HoTT/Coq-HoTT', revision='master'):
         imports[name] = sorted(set(deps))
     entries = list(symbols(imports))
     write_graph(imports)
-    write_references(imports, entries)
+    digests = write_references(imports, entries)
     template = Path(__file__).with_name('index.html').read_text(encoding='utf-8')
     tree = module_tree(imports)
     page = template.replace('<!--modules-->', tree)
@@ -83,7 +83,8 @@ def main(repository='HoTT/Coq-HoTT', revision='master'):
     Path('toc.html').write_text(page, encoding='utf-8')
     Path('symbols.html').write_text('\n'.join(symbol_index(entries)), encoding='utf-8')
     Path('symbols.js').write_text('loadSymbols(' + json.dumps(entries) + ');')
-    Path('modules.js').write_text('const imports = ' + json.dumps(imports) + ';')
+    Path('modules.js').write_text('const imports = ' + json.dumps(imports) + ';\n'
+                                  'const digests = ' + json.dumps(digests) + ';')
 
 
 if __name__ == '__main__':

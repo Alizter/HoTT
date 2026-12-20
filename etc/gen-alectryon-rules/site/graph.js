@@ -35,8 +35,8 @@ function loadModules() {
 
 // The much larger declaration graph loads only on demand.
 function loadDeclarations(rows) {
-    declarationNodes = new Map(rows.map(([url, name, kind, edges]) => [url, {
-        name, kind, deps: edges.map(i => rows[i][0]), users: [],
+    declarationNodes = new Map(rows.map(([url, name, kind, count, edges]) => [url, {
+        name, kind, count, deps: edges.map(i => rows[i][0]), users: [],
         qualified: url.split('.html')[0] + '.' + name
     }]));
     reverseEdges(declarationNodes);
@@ -47,12 +47,48 @@ function graphLink(url) {
     return '#graph=' + encodeURIComponent(url);
 }
 
+const metric = document.getElementById('metric');
+const metricStatus = document.getElementById('metric-status');
+let totals, request;
+function colour(a, node) {
+    if (!metric.checked) {
+        delete a.dataset.metric;
+        return;
+    }
+    // Time is the sum of Rocq command durations, not the job's wall time.
+    const [digest, seconds] = totals?.[node.name] || [];
+    const value = node.kind ? node.count : digest === digests[node.name] ? seconds : null;
+    if (value == null) {
+        a.dataset.metric = 'Unavailable';
+        a.style.removeProperty('--intensity');
+        return;
+    }
+    a.dataset.metric = node.kind ? `${value} assumptions` : `${value.toFixed(3)} s`;
+    a.style.setProperty('--intensity', Math.min(1, Math.log2(1 + value) / 4));
+}
+
+async function updateColours() {
+    if (metric.checked && nodes === moduleNodes && !totals) {
+        metricStatus.textContent = 'Loading timings…';
+        request ??= fetch('timings/totals.json').then(r => r.ok ? r.json() : {}).catch(() => ({}));
+        totals = await request;
+    }
+    metricStatus.textContent = metric.checked && nodes === moduleNodes && !Object.keys(totals || {}).length
+        ? 'No timed build available' : '';
+    if (!canvas.hidden) {
+        for (const a of diagram.querySelectorAll('a[data-node]')) colour(a, nodes.get(a.dataset.node));
+    }
+}
+metric.onchange = updateColours;
+
 function label(a, url) {
     const node = nodes.get(url);
     a.href = a === current ? url : graphLink(url);
     a.textContent = node.name + (a === current ? ' ↗' : '');
     a.title = node.qualified || node.name;
     a.dataset.kind = node.kind || '';
+    a.dataset.node = url;
+    colour(a, node);
     a.classList.toggle('on-path', selectedPath.has(a.hash));
 }
 
@@ -247,7 +283,12 @@ function navigate() {
         status.textContent = 'No dependency data for this selection.';
         return;
     }
+    const mode = declaration ? 'declaration' : 'module';
+    if (metric.dataset.mode !== mode) metric.checked = false;
+    metric.dataset.mode = mode;
     trace.hidden = !declaration;
+    document.getElementById('metric-name').textContent = declaration ? 'Colour by assumptions' : 'Colour by command time';
+    metricStatus.textContent = '';
     selectedPath.clear();
     trace.reset();
     document.getElementById('targets').replaceChildren();
