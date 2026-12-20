@@ -4,7 +4,7 @@ import json
 import sys
 from pathlib import Path
 
-source, hartogs, yoneda, overture, paths, hartogs_html = map(Path, sys.argv[1:])
+source, hartogs, deps, yoneda, overture, paths, hartogs_html = map(Path, sys.argv[1:])
 fragments, = json.loads(hartogs.read_bytes())
 
 # Initialization feedback must not duplicate the first command.
@@ -21,6 +21,21 @@ goal, = power_inj['goals']
 assert goal['conclusion'] == 'C -> HProp'
 assert any(h['names'] == ['p'] and h['type'] == 'C -> HProp'
            for h in goal['hypotheses'])
+
+# Test source events and the final kernel environment independently. In
+# particular, a proof dependency must survive opacity and not leak into the type.
+graph = json.loads(deps.read_bytes())
+assert graph['module'] == 'HoTT.Sets.Hartogs'
+power = graph['nodes']['HoTT.Sets.Hartogs.power_inj']
+start, stop = power['source']
+assert source.read_bytes()[start:stop] == b'power_inj'
+assert [start, stop, 'def', None, '<>', 'power_inj'] in graph['occurrences']
+assert 'PropResizing' in power['signature'] and 'C -> HProp' in power['signature']
+assert power['doc'].startswith('We begin with some results')
+lemma = graph['nodes']['HoTT.Sets.Hartogs.injective_power_inj']
+assert lemma['kind'] == 'opaque' and 'HoTT.Sets.Hartogs.power_inj' in lemma['type']
+assert 'HoTT.Basics.Overture.path_forall' in lemma['body']
+assert 'HoTT.Basics.Overture.path_forall' not in lemma['type']
 
 # Printing some coyoneda terms requires the raw printer fallback.
 assert b'printer failed!' not in yoneda.read_bytes()

@@ -1,5 +1,5 @@
-(* An fcc completion hook for Alectryon's coq.io.json frontend.  Emit only
-   the source fragments and focused goals, without serializing Rocq ASTs. *)
+(* An fcc completion hook for Alectryon's coq.io.json frontend and HoTT's
+   declaration metadata. Keep the original source without serializing ASTs. *)
 open Fleche
 
 module Goal = Coq.Goals.Reified_goal
@@ -78,7 +78,10 @@ let completed ~io:_ ~token ~(doc : Doc.t) =
      Leave reporting those errors to fcc; do not publish partial output. *)
   match doc.completed with
   | Yes _ when not (List.exists Lang.Diagnostic.is_error (Doc.diags doc)) ->
+    Yojson.Basic.to_file (Sys.getenv "HOTT_DEPS_OUTPUT") (Declaration_graph.graph ~token doc);
     Yojson.Basic.to_file (Sys.getenv "ALECTRYON_OUTPUT") (document ~token doc)
   | _ -> ()
 
-let () = Theory.Register.Completed.add completed
+let () =
+  Declaration_graph.listen ();
+  Theory.Register.Completed.add completed

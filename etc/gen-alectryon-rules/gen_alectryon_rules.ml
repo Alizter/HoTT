@@ -152,13 +152,14 @@ let vo_closure direct =
 let extraction_rule closure vfile : stanza =
   let m = v_to_module vfile in
   let json = m ^ ".v.alectryon.json" and log = m ^ ".v.fcc.log" in
+  let deps = m ^ ".deps.json" in
   let fcc =
-    `Atom (Printf.sprintf "(run fcc --root=%%{project_root} --no_vo \
+    `Atom (Printf.sprintf "(run fcc --root=%%{project_root} --no_vo --record_comments \
       --ocamlpath=etc/gen-alectryon-rules --plugin=hott-alectryon \
       %%{project_root}/%s)" vfile)
   in
   `Rule (
-    [json; log],
+    [json; deps; log],
     [ `Sandbox
     ; `File vfile
     ; `File "_CoqProject"
@@ -167,7 +168,8 @@ let extraction_rule closure vfile : stanza =
     @ List.map (fun vo -> `File vo) (SSet.elements (closure vfile)),
     `In_project (
       `Setenv ("ALECTRYON_OUTPUT", "alectryon-html/" ^ json,
-        `Outputs_to ("alectryon-html/" ^ log, fcc))))
+        `Setenv ("HOTT_DEPS_OUTPUT", "alectryon-html/" ^ deps,
+          `Outputs_to ("alectryon-html/" ^ log, fcc)))))
 
 let rendering_rule closure vfile : stanza =
   let m = v_to_module vfile in

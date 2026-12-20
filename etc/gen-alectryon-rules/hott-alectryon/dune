@@ -5,7 +5,17 @@
   coq-lsp.coq
   coq-lsp.fleche
   coq-lsp.lang
+  rocq-runtime.clib
+  rocq-runtime.engine
+  rocq-runtime.interp
+  rocq-runtime.kernel
+  rocq-runtime.lib
   rocq-runtime.library
   rocq-runtime.pretyping
   rocq-runtime.printing
+  rocq-runtime.vernac
   yojson))
+
+; fcc loads plugins by findlib name, not by .cmxs path. Keep this plugin private.
+(rule
+ (write-file META "plugin(native) = \"hott_alectryon.cmxs\"\n"))
