@@ -1,6 +1,7 @@
 
 // A reference preview is independent of Alectryon's proof-state selection.
 // Look up the resolved anchor, never the (possibly abbreviated) visible name.
+const readerVersion = new URL(document.currentScript.src, document.baseURI).search;
 const previewCatalogs = new Map();
 function previewCatalog(page) {
     if (!previewCatalogs.has(page)) {
@@ -10,8 +11,9 @@ function previewCatalog(page) {
     return previewCatalogs.get(page);
 }
 
-function appendTerm(element, parts) {
-    for (const part of parts) {
+function appendTerm(element, table, id) {
+    for (const key of table.values[id]) {
+        const part = typeof key === 'number' ? table.refs[key] : key;
         if (typeof part === 'string') element.append(part);
         else if (part[1] === null) {
             const local = document.createElement('span');
@@ -34,17 +36,22 @@ window.addEventListener('DOMContentLoaded', () => {
     document.body.append(panel);
     let active, timer, highlighted = [];
     const occurrences = new Map();
-    document.addEventListener('goal-display', () => { hide(); occurrences.clear(); });
+    document.addEventListener('goal-display', hide);
+    document.addEventListener('goal-printing', () => occurrences.clear());
     function highlight(target) {
         // Compare resolved destinations, not tokens with the same spelling.
         if (!occurrences.size) {
-            for (const a of document.querySelectorAll('.alectryon-io a[href*="#"], [data-decl]')) {
+            for (const a of document.querySelectorAll('pre.alectryon-io a[href*="#"]:not(.source-line), [data-decl]')) {
                 const url = a.href || new URL('#' + a.id, location.href).href;
                 if (!occurrences.has(url)) occurrences.set(url, []);
                 occurrences.get(url).push(a);
             }
         }
-        highlighted = occurrences.get(target.href || new URL('#' + target.id, location.href).href) || [];
+        // Only the pinned copy changes when stepping through a proof.
+        const url = target.href || new URL('#' + target.id, location.href).href;
+        highlighted = [...(occurrences.get(url) || [])];
+        for (const a of document.querySelectorAll('.proof-state a[href]'))
+            if (a.href === url) highlighted.push(a);
         for (const a of highlighted) a.classList.add('same-reference');
     }
 
@@ -59,7 +66,7 @@ window.addEventListener('DOMContentLoaded', () => {
     let inference, loading;
     function field(id) {
         const pre = document.createElement('pre');
-        appendTerm(pre, inference.values[id]);
+        appendTerm(pre, inference, id);
         if (pre.textContent.length <= 220) return pre;
         const details = document.createElement('details');
         const summary = document.createElement('summary');
@@ -129,7 +136,7 @@ window.addEventListener('DOMContentLoaded', () => {
         if (target.dataset.inferred) {
             // The arguments belong to the calling module, not the target.
             const file = location.pathname.replace(/\.html$/, '.inferred.json');
-            loading ??= fetch(file).then(r => r.ok ? r.json() : null).catch(() => null);
+            loading ??= fetch(file + readerVersion).then(r => r.ok ? r.json() : null).catch(() => null);
             inference = await loading;
         }
         const preview = anchor && (await previewCatalog(page))?.[anchor];

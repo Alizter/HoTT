@@ -149,11 +149,8 @@ class Mark:
     ids: list[tuple[str, bool]] = field(default_factory=list)
     href: str = ''
     inferred: int | None = None
-    local: str | None = None
 
     def wrap(self, text, first):
-        if self.local is not None:
-            return f'<span data-local="{escape(self.local)}">{text}</span>'
         attr = '' if self.inferred is None else f' data-inferred="{self.inferred}"'
         if self.href:
             if self.href.startswith('https://rocq-prover.org/'):
@@ -257,6 +254,12 @@ class Terms:
     def __init__(self):
         self.fields = {}
         self.values = []
+        self.refs = {}
+
+    def export(self):
+        # Text stays literal. An integer indexes the exact label and resolved
+        # destination, shared across fields in this module's sidecar.
+        return {'values': self.values, 'refs': list(self.refs)}
 
     def field(self, data):
         if data is None:
@@ -274,7 +277,8 @@ class Terms:
                 if pos < start:
                     parts.append(raw[pos:start].decode())
                 label = raw[start:stop].decode()
-                parts.append([label, url] if url else [label, None, name])
+                ref = (label, url) if url else (label, None, name)
+                parts.append(self.refs.setdefault(ref, len(self.refs)))
                 pos = stop
             if pos < len(raw):
                 parts.append(raw[pos:].decode())
@@ -307,7 +311,7 @@ def inference_data(events, marks, source):
         mark.inferred = start
         data, = candidates
         entries[start].append(dict(data, name=binder, type=terms.field(data['type']), term=terms.field(data['term'])))
-    return {'entries': entries, 'values': terms.values}
+    return {'entries': entries, **terms.export()}
 
 
 class Links:
@@ -414,7 +418,7 @@ class LinkedHtml(html.HtmlGenerator):
             self.link_highlighted(code, highlighted)
         if 'uses' in code.props:
             modes = f' data-goal-modes="{code.props["modes"]}"' if 'modes' in code.props else ''
-            uses = escape(' '.join(code.props['uses']))
+            uses = escape(code.props['uses'])
             highlighted.text = f'<span data-uses="{uses}"{modes}>{highlighted.text}</span>'
         return highlighted
 
@@ -441,16 +445,27 @@ class LinkedHtml(html.HtmlGenerator):
                                 f'{highlighted.text}</span>')
 
 
-def attach(code, spans):
-    if not spans:
-        return
+def attach(code, spans, uses):
+    # Local highlights are only interactive in the pinned goal. Keep checked
+    # positions in the dependency list (e.g. 'x:4:12 y' for two occurrences
+    # of x and an implicit use of y), not a DOM element per occurrence.
+    positions = {name: [name] for name in uses}
+    raw = code.contents.encode()
     links = {}
+    pos = offset = 0
     for start, stop, module, name in spans:
         if module is None:
-            links[start] = Mark(stop, local=name)
+            if name not in positions or raw[start:stop] != name.encode():
+                continue
+            # Rocq offsets count UTF-8 bytes, DOM text offsets UTF-16 units.
+            offset += len(raw[pos:start].decode().encode('utf-16-le')) // 2
+            pos = start
+            positions[name].append(str(offset))
         elif url := href(module, 'global', name):
             links[start] = Mark(stop, href=url)
-    code.props['links'] = Links(links)
+    code.props['uses'] = ' '.join(':'.join(p) for p in positions.values())
+    if spans:
+        code.props['links'] = Links(links)
 
 
 def catalog(graph, commands, sentences):
@@ -509,8 +524,7 @@ def render(deps, document, output):
     def goal_field(code, spans, modes, uses):
         if code is None:
             return
-        code.props['uses'] = uses
-        attach(code, spans)
+        attach(code, spans, uses)
         if modes:
             key = tuple((label, terms.field(data)) for label, data in modes.items())
             code.props['modes'] = variants.setdefault(key, len(variants))
@@ -521,13 +535,13 @@ def render(deps, document, output):
         for hyp, links, forms, deps in zip(goal.hypotheses, spans[1:], modes[1:], uses[1:], strict=True):
             goal_field(hyp.body, links[0], forms[0], deps[0])
             goal_field(hyp.type, links[1], forms[1], deps[1])
-    displays = {'variants': list(map(dict, variants)), 'values': terms.values}
-    output.with_suffix('.goals.json').write_text(json.dumps(displays, separators=(',', ':')))
+    displays = {'variants': list(map(dict, variants)), **terms.export()}
+    output.with_suffix('.goals.json').write_bytes(json.dumps(displays, ensure_ascii=False, separators=(',', ':')).encode())
 
     marks = source_marks(graph, source, commands)
     info = inference_data(inferred, marks, source)
     # Inferred terms can outweigh all the visible text on a large page.
-    output.with_suffix('.inferred.json').write_text(json.dumps(info, separators=(',', ':')))
+    output.with_suffix('.inferred.json').write_bytes(json.dumps(info, ensure_ascii=False, separators=(',', ':')).encode())
     renderer = LinkedHtml(output.stem, Links(marks))
     # Do not run literate transforms that strip Fail, interpret comments as
     # directives or move comments into inputs. Keep fcc's sentence boundaries.

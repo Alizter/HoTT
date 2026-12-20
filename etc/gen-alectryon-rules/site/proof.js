@@ -12,12 +12,15 @@ window.addEventListener('DOMContentLoaded', () => {
     // Number physical source lines, not wrapped rows or generated proof text.
     // Insert empty markers before folding so hidden lines keep their numbers.
     const sourceBlock = root.querySelector('.alectryon-io');
-    const walker = document.createTreeWalker(sourceBlock, NodeFilter.SHOW_TEXT);
+    // Skip entire proof states instead of visiting every hidden term token.
+    const walker = document.createTreeWalker(sourceBlock, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, node => {
+        if (node.nodeType === Node.TEXT_NODE) return NodeFilter.FILTER_ACCEPT;
+        return node.classList.contains('alectryon-output') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_SKIP;
+    });
     const lines = [];
     let atStart = true;
     while (walker.nextNode()) {
         const node = walker.currentNode;
-        if (node.parentElement.closest('.alectryon-output')) continue;
         if (atStart) lines.push([node, 0]);
         for (const match of node.data.matchAll(/\n(?!$)/g)) lines.push([node, match.index + 1]);
         atStart = node.data.endsWith('\n');
@@ -69,20 +72,31 @@ window.addEventListener('DOMContentLoaded', () => {
         while (j > i && k > i && a[k - 1][0] === b[j - 1][0]) { j--; k--; }
         if (i === j) return; // pure deletion: visible in the previous conclusion
         const start = b[i].index, end = b[j - 1].index + b[j - 1][0].length;
-        const walker = document.createTreeWalker(conclusion, NodeFilter.SHOW_TEXT);
-        const ranges = [];
+        wrapRanges(conclusion, [{start, end}], () => document.createElement('mark'));
+    }
+
+    // Work backwards within each text node: splitting it can't invalidate
+    // any earlier offset. A reference may cross syntax-highlighting tags.
+    function wrapRanges(field, ranges, makeTag) {
+        const walker = document.createTreeWalker(field, NodeFilter.SHOW_TEXT);
+        const nodes = [];
         let offset = 0;
-        while (offset < end && walker.nextNode()) {
-            const node = walker.currentNode;
-            if (offset + node.length > start) {
-                const range = new Range();
-                range.setStart(node, Math.max(0, start - offset));
-                range.setEnd(node, Math.min(node.length, end - offset));
-                ranges.push(range);
-            }
-            offset += node.length;
+        while (walker.nextNode()) {
+            nodes.push({node: walker.currentNode, offset});
+            offset += walker.currentNode.length;
         }
-        for (const range of ranges) range.surroundContents(document.createElement('mark'));
+        let i = nodes.length - 1;
+        for (const ref of ranges.sort((a, b) => b.start - a.start)) {
+            while (i >= 0 && nodes[i].offset >= ref.end) i--;
+            for (let j = i; j >= 0; j--) {
+                const {node, offset} = nodes[j];
+                if (offset + node.length <= ref.start) break;
+                const range = new Range();
+                range.setStart(node, Math.max(0, ref.start - offset));
+                range.setEnd(node, Math.min(node.length, ref.end - offset));
+                range.surroundContents(makeTag(ref));
+            }
+        }
     }
 
     // fcc records focused goals, not persistent goal identities. Compare
@@ -187,7 +201,7 @@ window.addEventListener('DOMContentLoaded', () => {
             if (!forms) {
                 select.disabled = true;
                 try {
-                    const response = await fetch(location.pathname.replace(/\.html$/, '.goals.json'));
+                    const response = await fetch(location.pathname.replace(/\.html$/, '.goals.json') + readerVersion);
                     if (!response.ok) throw new Error();
                     forms = await response.json();
                 } catch {
@@ -198,15 +212,18 @@ window.addEventListener('DOMContentLoaded', () => {
                 select.disabled = false;
             }
             document.dispatchEvent(new Event('goal-display'));
+            document.dispatchEvent(new Event('goal-printing'));
             clearDiff(sourceBlock);
             for (const node of sourceBlock.querySelectorAll('[data-goal-modes]')) {
                 const id = forms.variants[node.dataset.goalModes][select.value];
                 if (id !== undefined) {
                     if (!originals.has(node)) originals.set(node, [...node.childNodes]);
                     node.replaceChildren();
-                    appendTerm(node, forms.values[id]);
+                    appendTerm(node, forms, id);
+                    node.dataset.alternate = '';
                 } else if (originals.has(node)) {
                     node.replaceChildren(...originals.get(node));
+                    delete node.dataset.alternate;
                     originals.delete(node);
                 }
             }
@@ -233,7 +250,7 @@ window.addEventListener('DOMContentLoaded', () => {
             <button>Before</button><button>After</button><button>Diff</button>
         </div>
         <select aria-label="Focused goal"></select>
-        <label title="Keep transitive dependencies of the conclusion, including implicit arguments"><input type="checkbox"> Relevant only</label>
+        <label title="Keep transitive dependencies of the conclusion, including implicit arguments"><input type="checkbox"> Relevant only <small></small></label>
         </div>
         <div class="proof-state alectryon-io highlight" tabindex="0" role="region" aria-label="Goal contents"></div>
         <div class="proof-controls">
@@ -254,14 +271,33 @@ window.addEventListener('DOMContentLoaded', () => {
         view = button.textContent;
         index = 0;
         renderPane();
+        save();
     };
     picker.onchange = () => { index = picker.selectedIndex; renderPane(); };
     relevant.onchange = renderPane;
+    pane.addEventListener('change', save);
 
     // IDs are scoped to this goal. Walk the telescope backwards to include
     // the types and bodies needed by each retained name, without reordering.
     function localContext(goal) {
-        const uses = field => field.dataset.uses.split(' ').filter(Boolean);
+        // Materialise local tokens only for this goal. Alternate printouts
+        // already carry their own local spans, not the default offsets.
+        const dependencies = new Map();
+        for (const field of goal.querySelectorAll('[data-uses]')) {
+            const ids = [], ranges = [];
+            for (const entry of field.dataset.uses.split(' ').filter(Boolean)) {
+                const [name, ...starts] = entry.split(':');
+                ids.push(name);
+                for (const pos of starts) ranges.push({name, start: +pos, end: +pos + name.length});
+            }
+            dependencies.set(field, ids);
+            if (ranges.length && !field.hasAttribute('data-alternate')) wrapRanges(field, ranges, ({name}) => {
+                const span = document.createElement('span');
+                span.dataset.local = name;
+                return span;
+            });
+        }
+        const uses = field => dependencies.get(field);
         const conclusion = goal.querySelector('.goal-conclusion [data-uses]');
         if (!conclusion) return; // Older pages have no checked dependency data.
         const needed = new Set(uses(conclusion));
@@ -277,10 +313,14 @@ window.addEventListener('DOMContentLoaded', () => {
             for (const field of goal.querySelectorAll('[data-uses]'))
                 field.classList.toggle('proof-implicit', active && uses(field).includes(name) && !field.querySelector('.proof-use'));
         }
+        let total = 0, shown = 0;
         for (const row of rows.reverse()) {
             const names = row.querySelector('var');
             // Alectryon joins the declaration IDs from fcc with a literal comma and space.
-            const ids = names.textContent.split(', ').filter(id => !relevant.checked || needed.has(id));
+            const all = names.textContent.split(', ');
+            const ids = all.filter(id => !relevant.checked || needed.has(id));
+            total += all.length;
+            shown += ids.length;
             if (!ids.length) { row.remove(); continue; }
             for (const field of row.querySelectorAll('[data-uses]'))
                 for (const id of uses(field)) needed.add(id);
@@ -295,6 +335,7 @@ window.addEventListener('DOMContentLoaded', () => {
                 names.append(button);
             }
         }
+        relevant.parentElement.querySelector('small').textContent = relevant.checked ? `(${shown} of ${total})` : '';
     }
 
     function snapshot(sentence) {
@@ -361,7 +402,7 @@ window.addEventListener('DOMContentLoaded', () => {
         link.href = '#' + input.id;
         link.textContent = compact(input.textContent);
         link.title = 'Link to pinned statement: ' + link.textContent;
-        const timing = pane.querySelector('small');
+        const timing = pane.querySelector('.proof-controls small');
         timing.textContent = '';
         loadTimes().then(times => {
             const sample = times?.[input.dataset.range];
@@ -375,7 +416,11 @@ window.addEventListener('DOMContentLoaded', () => {
         }
         renderPane();
     }
-    const observer = new MutationObserver(() => syncSelection());
+    // Back/Forward can occur without a scroll or a link click. Record
+    // keyboard movement and unpinning as soon as the selection changes.
+    const observer = new MutationObserver(() => {
+        if (sentences[slideshow.pos] !== pinned) save();
+    });
     const sections = [];
     let proof;
     for (const sentence of sentences) {

@@ -163,6 +163,14 @@ printouts from the original sentence states and recalculates visible diffs.
 Fields for which Rocq produces no alternate printout retain their default
 text. Switching back restores the original syntax highlighting and links.
 
+Both `.goals.json` and `.inferred.json` intern references per module. Each
+term in `values` mixes literal strings with indices into `refs`. Entries are
+`[label, URL]` for globals or `[label, null, local name]` for locals. The
+default HTML instead records each field's `data-uses` as space-separated
+names with optional colon-separated UTF-16 offsets (e.g. `x:4:12 y`). A
+name without offsets still counts as a dependency. Only the selected goal
+needs DOM elements for local highlighting.
+
 The Appearance controls store local preferences for colour scheme, text
 size and pane width. In the graph, expand either side, trace a shortest
 directed path or open the linked source viewer over HTTP. Module nodes can

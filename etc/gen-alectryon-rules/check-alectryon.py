@@ -68,11 +68,21 @@ def read_page(path):
     return page
 
 
+def read_terms(path):
+    data = json.loads(path.read_bytes())
+    for parts in data['values']:
+        for i, key in enumerate(parts):
+            if isinstance(key, int):
+                assert 0 <= key < len(data['refs'])
+                parts[i] = data['refs'][key]
+    return data
+
+
 # Preserve sentence boundaries, even when highlighting and linking Unicode.
 page = read_page(hartogs_html)
 assert [tag.get_text() for tag in page.select('.alectryon-input')] == [s['contents'] for s in sentences]
 # Alternate goal and hypothesis printouts have their own reference identities.
-forms = json.loads(modes.read_bytes())
+forms = read_terms(modes)
 labels = set()
 for selector in ('.goal-hyps', '.goal-conclusion'):
     fields = page.select(selector + ' [data-goal-modes]')
@@ -134,14 +144,18 @@ if manual:
 page = read_page(abel)
 # A local reference belongs to a checked dependency of this field, and
 # that dependency must already be in scope. Not all dependencies are visible.
-assert page.select_one('.hyp-body [data-local]') and page.select_one('.goal-conclusion [data-local]')
+for cls in ('hyp-body', 'goal-conclusion'):
+    assert page.select_one(f'.{cls} [data-uses*=":"]')
 for goal in page.select('.alectryon-goal'):
     scope = set()
     for row in goal.select('.goal-hyps > span, .goal-conclusion'):
         for field in row.select('[data-uses]'):
-            uses = set(field['data-uses'].split())
-            assert uses <= scope
-            assert all(ref['data-local'] in uses for ref in field.select('[data-local]'))
+            text = field.get_text().encode('utf-16-le')
+            for dep in field['data-uses'].split():
+                name, *positions = dep.split(':')
+                assert name in scope
+                for pos in positions:
+                    assert text.startswith(name.encode('utf-16-le'), 2 * int(pos))
         if names := row.find('var'):
             scope.update(names.get_text().split(', '))
 assert page.select_one('.hott-doc [role="heading"][aria-level="1"]').get_text().strip() == 'Abelianization'
@@ -177,7 +191,7 @@ for token, target in [('Abel_ind_hprop', abel.name + '#ltac:Abel_ind_hprop'),
 assert not any(a.get_text() == 'exact' for a in page.select('.alectryon-input a'))
 
 # Inference belongs to this occurrence, not the final global declaration.
-inference = json.loads(terms.read_bytes())
+inference = read_terms(terms)
 assert {t['data-inferred'] for t in page.select('[data-inferred]')} == inference['entries'].keys()
 
 
