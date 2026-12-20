@@ -10,9 +10,9 @@ window.addEventListener('DOMContentLoaded', () => {
     bar.id = 'hott-navigation';
     bar.innerHTML = `<button aria-controls="hott-browser" aria-expanded="false">Modules</button>
         <span class="crumbs"><a href="index.html">HoTT</a></span>
-        <button>Signatures</button><button>Search <kbd>Ctrl+K</kbd></button>`;
+        <button>Signatures</button><button>Imports</button><button>Search <kbd>Ctrl+K</kbd></button>`;
     root.prepend(bar);
-    const [toggle, signatures, search] = bar.querySelectorAll('button');
+    const [toggle, signatures, dependencies, search] = bar.querySelectorAll('button');
     const crumbs = bar.querySelector('.crumbs');
     const drawer = document.createElement('aside');
     drawer.id = 'hott-browser';
@@ -60,6 +60,42 @@ window.addEventListener('DOMContentLoaded', () => {
         dialog.scrollTop = 0;
         return list;
     }
+
+    // Load the same direct edges as the graph, only if requested. Do not
+    // embed reverse imports into each module's independently cached HTML.
+    let modulesReady;
+    dependencies.onclick = async () => {
+        const list = openCatalog(name + ' · Dependencies');
+        modulesReady ??= new Promise(resolve => {
+            const script = document.createElement('script');
+            script.src = 'modules.js';
+            script.onload = () => resolve(imports);
+            script.onerror = () => resolve(null);
+            document.head.append(script);
+        });
+        const edges = await modulesReady;
+        if (!edges?.[name]) {
+            list.textContent = 'Imports unavailable.';
+            return;
+        }
+        const graph = document.createElement('a');
+        graph.href = 'index.html#graph=' + encodeURIComponent(page);
+        graph.textContent = 'Explore dependency graph';
+        list.replaceChildren(graph);
+        function group(title, modules) {
+            const heading = document.createElement('h3');
+            heading.textContent = `${title} (${modules.length})`;
+            list.append(heading);
+            for (const module of modules) {
+                const link = document.createElement('a');
+                link.href = module + '.html';
+                link.textContent = module;
+                list.append(link, document.createElement('br'));
+            }
+        }
+        group('Imports', edges[name]);
+        group('Imported by', Object.keys(edges).filter(module => edges[module].includes(name)));
+    };
 
     let githubSource;
     function sourceUrl(module) {
