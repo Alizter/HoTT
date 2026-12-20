@@ -4,8 +4,10 @@ from collections import defaultdict
 from html import escape
 import json
 from pathlib import Path
+import sys
 
 from declarations import write_graph
+from references import write_references
 
 
 def module_tree(modules):
@@ -64,15 +66,19 @@ def symbol_index(entries):
     yield '</main></html>'
 
 
-def main():
+def main(repository='HoTT/Coq-HoTT', revision='master'):
     imports = {}
     for line in Path('imports.txt').read_text(encoding='utf-8').splitlines():
         name, *deps = line.split()
         imports[name] = sorted(set(deps))
     entries = list(symbols(imports))
     write_graph(imports)
+    write_references(imports, entries)
     template = Path(__file__).with_name('index.html').read_text(encoding='utf-8')
-    page = template.replace('<!--modules-->', module_tree(imports))
+    tree = module_tree(imports)
+    page = template.replace('<!--modules-->', tree)
+    source = f'https://github.com/{repository}/blob/{revision}/'
+    Path('browser.js').write_text(f'loadBrowser({json.dumps(tree)}, {json.dumps(source)});')
     Path('index.html').write_text(page, encoding='utf-8')
     Path('toc.html').write_text(page, encoding='utf-8')
     Path('symbols.html').write_text('\n'.join(symbol_index(entries)), encoding='utf-8')
@@ -81,4 +87,4 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    main(*sys.argv[1:])

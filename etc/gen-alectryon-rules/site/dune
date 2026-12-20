@@ -9,3 +9,13 @@
   ../../../alectryon-html/HoTT.Algebra.AbGroups.Abelianization.previews.json)
  (action
   (run python3 %{dep:check-site.py} %{deps})))
+
+(rule
+ (alias alectryon)
+ (deps
+  ../../../alectryon-html/HoTT.Algebra.AbGroups.Abelianization.html
+  ../../../theories/Algebra/AbGroups/Abelianization.v
+  ../../../alectryon-html/HoTT.Algebra.AbGroups.Abelianization.references.json
+  ../../../alectryon-html/HoTT.Basics.Overture.references.json)
+ (action
+  (run python3 %{dep:check-references.py} %{deps})))

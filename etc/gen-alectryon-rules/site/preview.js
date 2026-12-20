@@ -1,12 +1,20 @@
 
 // A reference preview is independent of Alectryon's proof-state selection.
 // Look up the resolved anchor, never the (possibly abbreviated) visible name.
+const previewCatalogs = new Map();
+function previewCatalog(page) {
+    if (!previewCatalogs.has(page)) {
+        const path = page.replace(/\.html$/, '.previews.json');
+        previewCatalogs.set(page, fetch(path).then(r => r.ok ? r.json() : null).catch(() => null));
+    }
+    return previewCatalogs.get(page);
+}
+
 window.addEventListener('DOMContentLoaded', () => {
     const panel = document.createElement('aside');
     panel.id = 'reference-preview';
     panel.hidden = true;
     document.body.append(panel);
-    const cache = new Map();
     let active, timer, highlighted = [];
     const occurrences = new Map();
     function highlight(target) {
@@ -35,12 +43,8 @@ window.addEventListener('DOMContentLoaded', () => {
         const page = url.pathname.split('/').pop();
         const anchor = target.id || decodeURIComponent(url.hash.slice(1));
         if (!anchor || url.origin !== location.origin || !page.endsWith('.html')) return;
-        if (!cache.has(page)) {
-            const path = page.replace(/\.html$/, '.previews.json');
-            cache.set(page, fetch(path).then(r => r.ok ? r.json() : null).catch(() => null));
-        }
-        const preview = (await cache.get(page))?.[anchor];
-        if (target !== active || !preview?.signature) return;
+        const preview = (await previewCatalog(page))?.[anchor];
+        if (target !== active || !preview?.name) return;
         const heading = document.createElement('strong');
         heading.textContent = preview.name;
         const type = document.createElement('pre');
@@ -50,7 +54,8 @@ window.addEventListener('DOMContentLoaded', () => {
         const graph = document.createElement('a');
         graph.textContent = 'Dependencies · ' + page.slice(0, -5);
         graph.href = 'index.html#graph=' + encodeURIComponent(page + '#' + anchor);
-        panel.replaceChildren(heading, type, doc);
+        panel.replaceChildren(heading);
+        if (preview.signature) panel.append(type, doc);
         if (preview.assumptions) {
             const assumptions = document.createElement('details');
             const summary = document.createElement('summary');
@@ -60,7 +65,10 @@ window.addEventListener('DOMContentLoaded', () => {
             assumptions.append(summary, list);
             panel.append(assumptions);
         }
-        panel.append(graph);
+        if (preview.signature) panel.append(graph);
+        const references = window.referenceButton(page, anchor, preview.name);
+        references.addEventListener('click', hide);
+        panel.append(' ', references);
         panel.hidden = false;
         panel.scrollTop = 0;
         const rect = target.getBoundingClientRect();

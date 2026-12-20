@@ -208,12 +208,16 @@ let index_rules files direct =
   let graph = String.concat "\n" (List.map row files) in
   [ `Rule (["imports.txt"], [],
       `Atom (Printf.sprintf "(write-file %%{target} %S)" graph))
-  ; `Rule (["index.html"; "toc.html"; "symbols.html"; "symbols.js"; "modules.js"; "declarations.js"],
-      [site_file "index.py"; site_file "declarations.py"; site_file "index.html"; `Local "imports.txt"] @
+  ; `Rule (["index.html"; "toc.html"; "symbols.html"; "symbols.js"; "modules.js"; "declarations.js"; "browser.js"]
+      @ List.map (fun file -> v_to_module file ^ ".references.json") files,
+      [site_file "index.py"; site_file "declarations.py"; site_file "references.py";
+       site_file "index.html"; `Local "imports.txt"] @
       List.concat_map (fun file ->
         let name = v_to_module file in
-        [`Local (name ^ ".previews.json"); `Local (name ^ ".deps.json")]) files,
-      `Atom "(run python3 ../etc/gen-alectryon-rules/site/index.py)") ]
+        [`File file; `Local (name ^ ".html");
+         `Local (name ^ ".previews.json"); `Local (name ^ ".deps.json")]) files,
+      `Atom "(run python3 ../etc/gen-alectryon-rules/site/index.py \
+        %{env:GITHUB_REPOSITORY=HoTT/Coq-HoTT} %{env:GITHUB_SHA=master})") ]
 
 let pygments_rule : stanza =
   `Rule (["pygments.css"], [],
@@ -238,8 +242,10 @@ let () =
   in
   let asset_rules =
     index_rules files direct @
-    [ styled_asset "css" [site_file "preview.css"; site_file "timings.css"; site_file "preferences.css"; site_file "proof.css"]
-    ; styled_asset "js" [site_file "preview.js"; site_file "timings.js"; site_file "preferences.js"; site_file "proof.js"]
+    [ styled_asset "css" (List.map site_file
+        ["preview.css"; "timings.css"; "preferences.css"; "proof.css"; "navigation.css"])
+    ; styled_asset "js" (List.map site_file
+        ["preview.js"; "timings.js"; "preferences.js"; "proof.js"; "search.js"; "navigation.js"])
     ; site_asset "preferences.js"
     ; site_asset "preferences.css"
     ; pygments_rule
@@ -251,7 +257,7 @@ let () =
     `Alias_stanza ("alectryon",
       ["alectryon.css"; "alectryon.js"; "pygments.css";
        "index.html"; "toc.html"; "symbols.html"; "symbols.js"; "modules.js";
-       "library.css"; "search.js"; "graph.js"; "declarations.js";
+       "library.css"; "search.js"; "graph.js"; "declarations.js"; "browser.js";
        "preferences.css"; "preferences.js"]
       @ List.map (fun vfile -> v_to_module vfile ^ ".html") files)
   in
