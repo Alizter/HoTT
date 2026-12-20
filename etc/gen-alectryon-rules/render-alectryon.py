@@ -91,20 +91,46 @@ def targets(module):
     return Targets(json.loads(path.read_bytes()))
 
 
-def manual(version, tactic):
-    # Sphinx rocq:tacn targets in the versioned reference manual. Do not
-    # send a development build to documentation for a different release.
+# Sphinx targets shared by the V9.2.0 and V9.3.0 refman/objects.inv files.
+# Keep this offline; neither unsupported commands nor other releases get links.
+MANUAL = {
+    'primitive': ('tacn', {
+        'proof-engine/tactics': ('apply', 'eapply', 'assert', 'eassert', 'intros', 'eintros'),
+        'proofs/writing-proofs/reasoning-inductives': ('destruct', 'edestruct', 'induction', 'einduction'),
+        'proofs/writing-proofs/equality': ('rewrite', 'erewrite'),
+    }),
+    'vernac': ('cmd', {
+        'proofs/writing-proofs/proof-mode': ('Proof', 'Proof using', 'Defined', 'Qed', 'Goal', 'Abort'),
+        'proofs/automatic-tactics/auto': ('Proof with',),
+        'language/core/definitions': ('Definition', 'Example', 'Theorem', 'Lemma', 'Fact', 'Remark',
+                                      'Property', 'Proposition', 'Corollary'),
+        'language/core/inductive': ('Inductive', 'Fixpoint'),
+        'language/core/coinductive': ('CoInductive', 'CoFixpoint'),
+        'language/core/variants': ('Variant',),
+        'language/core/records': ('Record', 'Structure'),
+        'language/core/assumptions': ('Variable', 'Variables', 'Hypothesis', 'Hypotheses',
+                                      'Parameter', 'Parameters', 'Axiom', 'Axioms'),
+        'language/core/sections': ('Section', 'Context', 'Let'),
+        'language/core/modules': ('Module', 'Module Type', 'Import', 'Export'),
+        'language/extensions/arguments-command': ('Arguments',),
+        'addendum/type-classes': ('Class', 'Instance', 'Existing Instance', 'Existing Class'),
+        'user-extensions/syntax-extensions': ('Notation', 'Infix', 'Reserved Notation', 'Reserved Infix',
+                                              'Abbreviation', 'Declare Scope', 'Open Scope', 'Close Scope'),
+        'proof-engine/vernacular-commands': ('Require', 'Require Import', 'Require Export'),
+    }),
+}
+
+
+@cache
+def manual(version, kind, name):
     if version not in ('9.2', '9.3'):
         return None
-    if tactic in ('apply', 'eapply', 'assert', 'eassert', 'intros', 'eintros'):
-        page = 'proof-engine/tactics'
-    elif tactic in ('destruct', 'edestruct', 'induction', 'einduction'):
-        page = 'proofs/writing-proofs/reasoning-inductives'
-    elif tactic in ('rewrite', 'erewrite'):
-        page = 'proofs/writing-proofs/equality'
-    else:
-        return None
-    return f'https://rocq-prover.org/doc/V{version}.0/refman/{page}.html#rocq:tacn.{tactic}'
+    role, pages = MANUAL[kind]
+    for page, entries in pages.items():
+        if name in entries:
+            target = name.replace(' ', '-')
+            return f'https://rocq-prover.org/doc/V{version}.0/refman/{page}.html#rocq:{role}.{target}'
+    return None
 
 
 def href(module, space, name):
@@ -209,7 +235,7 @@ def source_marks(graph, source, commands):
             if not serial.isdecimal() or len(candidates) != 1:
                 continue
             key, = candidates
-        url = manual(path, name) if kind == 'primitive' else href(module, namespace(kind), key)
+        url = manual(path, kind, name) if kind in MANUAL else href(module, namespace(kind), key)
         if url:
             start = source.index(token, start, stop)
             links[start].add((start + len(token), url))

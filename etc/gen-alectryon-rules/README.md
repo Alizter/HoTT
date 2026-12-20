@@ -39,7 +39,8 @@ and print their types. The `.deps.json` object contains:
 - `occurrences`: deduplicated `[start, stop, kind, file, path, name]` events.
   Offsets are half-open UTF-8 byte ranges in the original source. `file` is
   null for a definition and the logical target module for a reference.
-  `<>` denotes a missing path or name.
+  `<>` denotes a missing path or name. For `primitive` and `vernac` manual
+  links, the last three fields are `Rocq`, the version and the manual entry.
 - `nodes`: an object keyed by fully qualified kernel declaration name. Each
   node has a `kind`, a Rocq-printed `signature` string, and separate `type`
   and `body` arrays of direct global references, not transitive dependencies.
@@ -182,11 +183,22 @@ are not looked up as globals. This does not cover every tactic expression,
 match pattern, mutable value or redefinition. A syntax preview shows the
 original declaration rather than inventing a type.
 
-For Rocq 9.2 and 9.3, selected primitive tactic nodes (e.g. `apply`,
-`destruct` and `rewrite`) link to the corresponding reference manual.
-This uses the checked tactic AST, not a keyword list: shadowing project
-notations keep their own targets. Manual links are omitted for unknown
-versions.
+For Rocq 9.2 and 9.3, selected primitive tactics (e.g. `apply`, `destruct`
+and `rewrite`) and vernacular commands link to the versioned reference
+manual. Targets are checked against both releases' Sphinx inventories
+(`refman/objects.inv`) when updating the table, not fetched during builds.
+Other versions get no manual links. Project tactic notations keep their own
+targets.
+
+For commands, the extractor checks both the AST constructor and the exact
+source prefix. This covers common declarations, proof boundaries, sections,
+notations, scopes and imports. In `From M Require Import …`, the range of
+`M` locates the two following keywords. Each word links separately. Spaces
+and punctuation remain outside the links: click the dot in `Proof.` to pin
+the goals. Simple prefixes such as `Local`, `Private` and `#[export]` are
+left unlinked. The extractor skips control wrappers such as `Fail`, ambiguous
+commands such as `End`, plugin commands, unsupported attributes, comments
+between keywords and unusual spacing such as `Instance:` without a space.
 
 Ordinary and rewrite hint databases have separate namespaces. Links use
 explicit database arguments of hint commands and supported tactics (e.g.

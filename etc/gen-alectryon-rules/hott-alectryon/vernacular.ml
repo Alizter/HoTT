@@ -39,6 +39,92 @@ let rec ltac2 reference bound (t : Tac2expr.raw_tacexpr) =
   | CTacCnv (e, _) -> visit bound e
   | _ -> ()
 
+let event start stop kind file path name =
+  `List [`Int start; `Int stop; `String kind; file; `String path; `String name]
+
+(* Command keywords have no individual locations. Check the exact spelling
+   at the sentence boundary, never search past comments or arbitrary attributes.
+   Keep spaces and the final dot outside the links so the sentence can be pinned. *)
+let command source (node : Doc.Node.t) expr =
+  let first = node.range.start.offset and last = node.range.end_.offset in
+  let matches pos s =
+    pos + String.length s <= last && String.sub source pos (String.length s) = s
+  in
+  let rec spaces pos =
+    if pos < last && String.contains " \t\r\n" source.[pos] then spaces (pos + 1) else pos
+  in
+  let start =
+    let attrs = ["#[export]"; "#[global]"; "#[local]"; "Local "; "Global "; "Private "] in
+    match List.find_opt (matches first) attrs with
+    | None -> first
+    | Some attr -> spaces (first + String.length attr)
+  in
+  let link ?(pos=start) name =
+    let rec words acc pos = function
+      | [] -> List.rev acc
+      | word :: rest ->
+        let stop = pos + String.length word in
+        if matches pos word && stop < last && String.contains " \t\r\n.\"(" source.[stop] then
+          let item = event pos stop "vernac" (`String "Rocq") Coq_config.version name in
+          words (item :: acc) (spaces stop) rest
+        else []
+    in
+    words [] pos (String.split_on_char ' ' name)
+  in
+  let import = function Import -> "Import" | Export -> "Export" in
+  match expr with
+  | VernacSynPure (VernacProof (None, None)) -> link "Proof"
+  | VernacSynPure (VernacProof (None, Some _)) -> link "Proof using"
+  | VernacSynPure (VernacProof (Some _, None)) -> link "Proof with"
+  | VernacSynPure (VernacEndProof (Proved (Opaque, None))) -> link "Qed"
+  | VernacSynPure (VernacEndProof (Proved (Transparent, None))) -> link "Defined"
+  | VernacSynPure VernacAbort -> link "Abort"
+  | VernacSynPure (VernacDefinition (_, ({v = Anonymous; _}, _), _)) -> link "Goal"
+  | VernacSynPure (VernacDefinition ((_, Decls.Definition), _, _)) -> link "Definition"
+  | VernacSynPure (VernacDefinition ((_, Decls.Example), _, _)) -> link "Example"
+  | VernacSynPure (VernacDefinition ((_, Decls.Let), _, _)) -> link "Let"
+  | VernacSynPure (VernacStartTheoremProof (kind, _)) ->
+    link (match kind with
+      | Theorem -> "Theorem" | Lemma -> "Lemma" | Fact -> "Fact" | Remark -> "Remark"
+      | Property -> "Property" | Proposition -> "Proposition" | Corollary -> "Corollary")
+  | VernacSynPure (VernacInductive (kind, _)) ->
+    link (match kind with
+      | Inductive_kw -> "Inductive" | CoInductive -> "CoInductive" | Variant -> "Variant"
+      | Record -> "Record" | Structure -> "Structure" | Class _ -> "Class")
+  | VernacSynPure (VernacFixpoint _) -> link "Fixpoint"
+  | VernacSynPure (VernacCoFixpoint _) -> link "CoFixpoint"
+  | VernacSynPure (VernacInstance _) -> link "Instance"
+  | VernacSynPure (VernacExistingInstance _) -> link "Existing Instance"
+  | VernacSynPure (VernacExistingClass _) -> link "Existing Class"
+  | VernacSynPure (VernacArguments _) -> link "Arguments"
+  | VernacSynPure (VernacContext _) -> link "Context"
+  | VernacSynPure (VernacAssumption ((discharge, kind), _, _)) ->
+    let either singular plural = link (if matches start plural then plural else singular) in
+    (match discharge, kind with
+     | DoDischarge, Definitional -> either "Variable" "Variables"
+     | DoDischarge, Logical -> either "Hypothesis" "Hypotheses"
+     | NoDischarge, Definitional -> either "Parameter" "Parameters"
+     | NoDischarge, Logical -> either "Axiom" "Axioms"
+     | _ -> [])
+  | VernacSynPure (VernacAbbreviation _) -> link "Abbreviation"
+  | VernacSynPure (VernacDeclareScope _) -> link "Declare Scope"
+  | VernacSynPure (VernacOpenCloseScope (opening, _)) -> link (if opening then "Open Scope" else "Close Scope")
+  | VernacSynterp (VernacNotation (infix, _)) -> link (if infix then "Infix" else "Notation")
+  | VernacSynterp (VernacReservedNotation (infix, _)) -> link (if infix then "Reserved Infix" else "Reserved Notation")
+  | VernacSynterp (VernacBeginSection _) -> link "Section"
+  | VernacSynterp (VernacDefineModule _) -> link "Module"
+  | VernacSynterp (VernacDeclareModuleType _) -> link "Module Type"
+  | VernacSynterp (VernacImport ((flag, _), _)) -> link (import flag)
+  | VernacSynterp (VernacRequire (from, flag, _)) ->
+    let name = match flag with None -> "Require" | Some (flag, _) -> "Require " ^ import flag in
+    (match from with
+     | None -> link name
+     (* In [From M Require ...], M itself has a checked source range. *)
+     | Some {loc = Some loc; _} when start < loc.bp && loc.bp < loc.ep && loc.ep <= last ->
+       link ~pos:(spaces loc.ep) name
+     | _ -> [])
+  | _ -> []
+
 let node source (node : Doc.Node.t) expr =
   let first = node.range.start.offset and last = node.range.end_.offset in
   let text = String.sub source first (last - first) in
@@ -47,7 +133,7 @@ let node source (node : Doc.Node.t) expr =
     let stop = start + String.length token in
     if first <= start && start < stop && stop <= last &&
        String.sub source start (stop - start) = token then
-      events := `List [`Int start; `Int stop; `String kind; file; `String path; `String name] :: !events
+      events := event start stop kind file path name :: !events
   in
   let exact loc token kind file path name = match loc with
     | Some loc when loc.Loc.ep - loc.bp = String.length token ->
@@ -242,17 +328,21 @@ let node source (node : Doc.Node.t) expr =
   !events
 
 let events ~token (doc : Doc.t) =
+  let source = doc.contents.raw in
+  let resolved (n : Doc.Node.t) = function
+    | (VernacSynPure (VernacCreateHintDb _ | VernacHints _ | VernacRemoveHints _
+                      | VernacDeclareScope _ | VernacOpenCloseScope _
+                      | VernacDefinition _ | VernacStartTheoremProof _)
+      | VernacSynterp (VernacExtend _)) as expr ->
+      (match Coq.State.in_state ~token ~st:n.state ~f:(node source n) expr with
+       | { r = Completed (Ok events); _ } -> events
+       | { r = Completed (Error _); _ } -> []
+       | { r = Interrupted; _ } -> failwith "Vernacular linking interrupted")
+    | _ -> []
+  in
   List.concat_map (fun (n : Doc.Node.t) -> match n.ast with
     | None -> []
     | Some ast ->
       match (Coq.Ast.to_coq ast.v).v with
-      | { control = []; expr = (VernacSynPure (VernacCreateHintDb _ | VernacHints _ | VernacRemoveHints _
-                                               | VernacDeclareScope _ | VernacOpenCloseScope _
-                                               | VernacDefinition _ | VernacStartTheoremProof _)
-                               | VernacSynterp (VernacExtend _)) as expr; _ } ->
-        let f = node doc.contents.raw n in
-        (match Coq.State.in_state ~token ~st:n.state ~f expr with
-         | { r = Completed (Ok events); _ } -> events
-         | { r = Completed (Error _); _ } -> []
-         | { r = Interrupted; _ } -> failwith "Vernacular linking interrupted")
+      | { control = []; expr; _ } -> command source n expr @ resolved n expr
       | _ -> []) doc.nodes

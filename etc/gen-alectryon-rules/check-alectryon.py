@@ -52,10 +52,19 @@ for path in (hartogs, yoneda):
     assert b'printer failed!' not in data, f'Failed to print a goal in {path}'
 
 
+version = next(e[4] for e in graph['occurrences'] if e[2] == 'primitive')
+manual = f'https://rocq-prover.org/doc/V{version}.0/refman/' if version in ('9.2', '9.3') else None
+
+
 def read_page(path):
     page = BeautifulSoup(path.read_text(encoding='utf-8'), 'html.parser')
     ids = [tag['id'] for tag in page.find_all(id=True)]
     assert len(set(ids)) == len(ids), f'Duplicate IDs in {path}'
+    for link in page.select('a[href*="#rocq:cmd."]'):
+        assert manual and link['href'].startswith(manual)
+        assert link.find_parent(class_='alectryon-input') and not link.find_parent('a')
+        assert link.get_text() in link['href'].split('#rocq:cmd.')[1].split('-')
+        assert link['title'] == 'Rocq reference manual'
     return page
 
 
@@ -88,6 +97,18 @@ for span in ranges:
     assert int(span['data-line']) == 1 + raw[:start].count(b'\n')
 visible = page.select('.alectryon-input, .alectryon-txt, .alectryon-wsp')
 assert ''.join(tag.get_text() for tag in visible).encode() == source.read_bytes()
+# Only the keyword bytes are links, not the sentence's whitespace, dot or
+# arguments. Both keywords in [From HoTT Require Import ...] share a target.
+commands = [(raw[start:stop].decode(), name) for start, stop, kind, _, _, name in graph['occurrences']
+            if kind == 'vernac']
+assert commands[:2] == [('Require', 'Require Import'), ('Import', 'Require Import')]
+assert all((word, word) in commands for word in ('Definition', 'Lemma', 'Section', 'Proof', 'Defined', 'Qed'))
+if manual:
+    links = page.select('a[href*="#rocq:cmd."]')
+    assert [(a.get_text(), a['href'].split('#rocq:cmd.')[1].replace('-', ' ')) for a in links] == commands
+    assert page.select_one(f'a[href="{manual}proofs/writing-proofs/proof-mode.html#rocq:cmd.Proof"]')
+    assert page.select_one(f'a[href="{manual}proof-engine/vernacular-commands.html#rocq:cmd.Require-Import"]')
+
 # An anonymous instance binder and its class reference share a byte offset.
 for target, name in [(hartogs_html, 'power_inj'), (overture, 'PropResizing')]:
     href = f'{target.name}#{name}'
@@ -96,7 +117,14 @@ for target, name in [(hartogs_html, 'power_inj'), (overture, 'PropResizing')]:
     assert (page if target == hartogs_html else read_page(target)).find(id=name), href
 
 # The production itself must be hoverable, not only its opening quote.
-assert any(tag.get_text() == '"A -> B"' for tag in read_page(overture).select('[data-decl]'))
+page = read_page(overture)
+assert any(tag.get_text() == '"A -> B"' for tag in page.select('[data-decl]'))
+if manual:
+    for keyword in ('Class', 'Inductive', 'Notation'):
+        assert page.select_one(f'a[href$="#rocq:cmd.{keyword}"]')
+    # A keyword inside an option name isn't a declaration.
+    option = next(c for c in page.select('.alectryon-input') if 'Set Polymorphic Inductive Cumulativity' in c.get_text())
+    assert not option.select_one('a[href$="#rocq:cmd.Inductive"]')
 
 # The open section Abel is not a module prefix in proof-state links.
 page = read_page(abel)
@@ -113,11 +141,12 @@ for cls, name in [('hyp-type', 'abel_in_comm'), ('goal-conclusion', 'Abel')]:
     assert page.find(id=name) and sentence.select_one(f'.{cls} a[href="{href}"]'), href
 assert page.find(id='Abel').find_parent(class_='alectryon-input').get_text().startswith('Definition Abel')
 
-# Only primitive tactic nodes go to the versioned manual. In particular,
+# Skip a known attribute, but never link it as part of the command.
 # HoTT's own tactic notations keep their project destinations.
-primitive = next(e for e in graph['occurrences'] if e[2] == 'primitive')
-if primitive[4] in ('9.2', '9.3'):
-    manual = f'https://rocq-prover.org/doc/V{primitive[4]}.0/refman/'
+if manual:
+    command = page.find(id='sgop_abel').find_parent(class_='alectryon-input')
+    assert command.get_text().startswith('#[export] Instance ')
+    assert command.select_one(f'a[href="{manual}addendum/type-classes.html#rocq:cmd.Instance"]')
     assert page.select_one(f'a[href="{manual}proof-engine/tactics.html#rocq:tacn.apply"]')
     assert not page.select_one('a[href$="#rocq:tacn.reflexivity"]')
 
@@ -189,6 +218,8 @@ for name in ('category', 'morphism'):
 
 # Ltac2 recursion, calls under binders, and a quotation in a same-named Ltac.
 page = read_page(syllepsis)
+if manual:
+    assert page.select_one(f'a[href="{manual}language/core/definitions.html#rocq:cmd.Theorem"]')
 for ident in ('replace_under_prod', 'make_P', 'count_prod', 'apply_P_on', 'apply_P', 'ltac2:make_P_and_evars'):
     assert page.find(id=ident).has_attr('data-decl'), ident
     assert page.select_one(f'.alectryon-input a[href="{syllepsis.name}#{ident}"]'), ident
