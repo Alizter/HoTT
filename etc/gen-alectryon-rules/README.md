@@ -104,7 +104,9 @@ artifact and adds `#lab…` aliases alongside the page-local heading IDs.
 These numbers depend on the order of files in that build, so they cannot
 identify headings from arbitrary historical versions. The script also
 writes `HoTT_Contrib.…` redirects to the canonical `HoTT.Contrib.…` pages
-(JavaScript preserves the fragment). It does not modify the Rocqdoc site.
+(JavaScript preserves the fragment). It versions the reader's JavaScript
+and stylesheet URLs by content so a new deployment does not silently reuse
+an old reader. It does not modify the Rocqdoc site.
 
 Use Ctrl/Cmd+K on the home page to search. Hover over a command to see its
 goals and click to pin them. The left pane opens automatically from 60rem

@@ -1,5 +1,6 @@
-"""Add Rocqdoc aliases to the unpacked Alectryon artifact at deployment."""
+"""Prepare the unpacked Alectryon pages and Rocqdoc aliases at deployment."""
 
+from hashlib import sha256
 from pathlib import Path
 import re
 import sys
@@ -34,18 +35,26 @@ def add_labels(sections, page, filename):
 
 
 def publish(legacy, site):
+    # A cached pre-HoTT Alectryon bundle knows nothing about side panels or
+    # previews. Version the URLs here, not in the renderer: CSS and JS edits
+    # should not invalidate every module's highlighting and proof states.
+    versions = {name: sha256((site / name).read_bytes()).hexdigest()[:16]
+                for name in ('alectryon.js', 'alectryon.css', 'pygments.css')}
     for source in legacy.glob('HoTT*.html'):
         if not re.fullmatch(r'HoTT(?:_Contrib)?\.[\w.]+\.html', source.name):
             continue  # Make also documents the test suite.
         target = site / source.name.replace('HoTT_Contrib.', 'HoTT.Contrib.')
         sections = SECTION.findall(source.read_text())
+        # Keep source line endings, including CRLF, byte-for-byte.
+        head, end, body = target.read_bytes().decode().partition('</head>')
+        for name, version in versions.items():
+            head = head.replace(f'"{name}"', f'"{name}?v={version}"')
         if sections:
-            # The archive preserves Dune's read-only file permissions.
-            updated = target.with_suffix('.tmp')
-            # Keep source line endings, including CRLF, byte-for-byte.
-            page = add_labels(sections, target.read_bytes().decode(), target.name)
-            updated.write_bytes(page.encode())
-            updated.replace(target)
+            body = add_labels(sections, body, target.name)
+        # The archive preserves Dune's read-only file permissions.
+        updated = target.with_suffix('.tmp')
+        updated.write_bytes((head + end + body).encode())
+        updated.replace(target)
         if source.name != target.name:
             # Keep the canonical pathname for previews and reverse references.
             (site / source.name).write_text(
