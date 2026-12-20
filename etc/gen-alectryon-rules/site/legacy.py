@@ -42,7 +42,9 @@ def publish(legacy, site):
         if sections:
             # The archive preserves Dune's read-only file permissions.
             updated = target.with_suffix('.tmp')
-            updated.write_text(add_labels(sections, target.read_text(), target.name))
+            # Keep source line endings, including CRLF, byte-for-byte.
+            page = add_labels(sections, target.read_bytes().decode(), target.name)
+            updated.write_bytes(page.encode())
             updated.replace(target)
         if source.name != target.name:
             # Keep the canonical pathname for previews and reverse references.

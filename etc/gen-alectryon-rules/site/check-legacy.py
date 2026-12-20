@@ -16,7 +16,8 @@ with TemporaryDirectory() as tmp:
     # Wedge has a starred diagram between its last two level-2 headings.
     # Its stars must not introduce spurious sections or shift later labels.
     page = site / 'HoTT.Contrib.Example.html'
-    page.write_text(Path(sys.argv[1]).read_text())
+    original = Path(sys.argv[1]).read_text().replace('\n', '\r\n').encode()
+    page.write_bytes(original)
     page.chmod(0o444)
     alias = site / 'HoTT_Contrib.Example.html'
     (old / alias.name).write_text(''.join(
@@ -24,6 +25,10 @@ with TemporaryDirectory() as tmp:
         for i, level in enumerate([1, 3, 2, 2], 80)))
     publish(old, site)
     assert f'"{page.name}" + location.search + location.hash' in alias.read_text()
+    restored = page.read_bytes()
+    for i in range(80, 84):
+        restored = restored.replace(f'<span id="lab{i}"></span>'.encode(), b'')
+    assert restored == original
     doc = BeautifulSoup(page.read_text(), 'html.parser')
     assert doc.select_one('.hott-verbatim') and len(doc.select('[role=heading]')) == 4
     assert doc.select_one('#lab80 + #doc-heading-1')
