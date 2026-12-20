@@ -10,8 +10,8 @@ The generator creates two independently cached Dune rules per `.v` file in
 1. `fcc` (Flèche Coq Compiler from coq-lsp) checks the file with the local
    `hott-alectryon` plugin, writing Alectryon JSON and declaration metadata
    in the same invocation.
-2. [The renderer](render-alectryon.py) combines that JSON with Rocq's `.glob`
-   cross-references and renders HTML using the Alectryon Python API.
+2. [The renderer](render-alectryon.py) combines those two outputs and renders
+   HTML using the Alectryon Python API.
 
 ## Why fcc instead of coq-lsp?
 
@@ -53,15 +53,22 @@ and print their types. The `.deps.json` object contains:
 
 ## Definition links
 
-The renderer uses `.glob` byte ranges rather than matching names in the
-highlighted text. It adds Rocqdoc-compatible IDs to declarations so the
-copied index links directly to them. References in source commands link to
-local or imported declarations. Names without a known target are left as
-plain text. Proof states have no source ranges and are not linked.
+The renderer uses source events, not `.glob` files or text searches. A
+kernel declaration keeps its Rocqdoc-compatible ID when a same-named section
+exists. The section gets a separate `sec:` ID. Recursive references carrying
+binder serials are resolved within their own command. Unknown or ambiguous
+targets stay plain text. Each rendering rule declares the `.deps.json` files
+of transitive imports so it can check targets even across re-exports.
 
-Each rendering rule depends on its own `.glob` and those of its transitive
-imports, so the renderer can check link targets even across re-exports.
-Changes to the renderer do not invalidate the `fcc` results.
+[The goal printer](hott-alectryon/goal_links.ml) tracks global references
+through Rocq's externalizer and measures their UTF-8 byte ranges after line
+breaking. Each goal has a `hott_links` array: conclusion spans, followed by a
+pair of body and type spans for each hypothesis (null for an absent body).
+Each span is `[start, stop, module, name]`, relative to that printed field.
+The renderer removes this extension before decoding with Alectryon. Locals,
+notation not printed as a global reference and raw-printer fallbacks are not
+linked. Source commands keep their original boundaries; literate transforms
+that move or strip text are not applied.
 
 ## Generated Files
 
@@ -94,7 +101,8 @@ dune build @etc/gen-alectryon-rules/alectryon
 
 - `fcc` and the OCaml libraries for coq-lsp, Rocq and Yojson from the same
   toolchain (see the `rocq_9_2` Nix shell)
-- Python 3 with Alectryon's dependencies and the initialized `etc/alectryon/` submodule
+- Python 3.10+ with Alectryon's dependencies, Beautiful Soup for smoke tests
+  and the initialized `etc/alectryon/` submodule
 
 ## How It Works
 

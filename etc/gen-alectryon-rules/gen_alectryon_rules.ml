@@ -173,20 +173,20 @@ let extraction_rule closure vfile : stanza =
 
 let rendering_rule closure vfile : stanza =
   let m = v_to_module vfile in
-  let glob path = Filename.remove_extension path ^ ".glob" in
+  let deps path = v_to_module (Filename.remove_extension path ^ ".v") ^ ".deps.json" in
   (* The renderer checks that reference targets exist, including names
      imported indirectly through Require Export. *)
-  let imports = List.map (fun vo -> `File (glob vo)) (SSet.elements (closure vfile)) in
+  let imports = List.map (fun vo -> `Local (deps vo)) (SSet.elements (closure vfile)) in
   `Rule (
     [m ^ ".html"],
     [ `Local (m ^ ".v.alectryon.json")
-    ; `File (glob vfile)
+    ; `Local (deps vfile)
     ; `File "etc/gen-alectryon-rules/render-alectryon.py"
     ; `Source_tree "etc/alectryon/alectryon" ] @ imports,
     `In_project (`Atom (Printf.sprintf
       "(run python3 etc/gen-alectryon-rules/render-alectryon.py \
-       %s alectryon-html/%s.v.alectryon.json alectryon-html/%s.html)"
-      (glob vfile) m m)))
+       alectryon-html/%s alectryon-html/%s.v.alectryon.json alectryon-html/%s.html)"
+      (deps vfile) m m)))
 
 let copy_asset src target : stanza =
   `Rule ([target], [`File src],

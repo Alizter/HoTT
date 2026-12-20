@@ -10,7 +10,8 @@
   ../../alectryon-html/HoTT.Sets.Hartogs.deps.json
   ../../alectryon-html/HoTT.Categories.Yoneda.v.alectryon.json
   ../../alectryon-html/HoTT.Basics.Overture.html
-  ../../alectryon-html/HoTT.Basics.PathGroupoids.html
-  ../../alectryon-html/HoTT.Sets.Hartogs.html)
+  ../../alectryon-html/HoTT.Sets.Hartogs.html
+  ../../alectryon-html/HoTT.Algebra.AbGroups.Abelianization.html
+  ../../alectryon-html/HoTT.Spaces.Int.html)
  (action
   (run python3 %{dep:check-alectryon.py} %{deps})))

@@ -4,7 +4,9 @@ import json
 import sys
 from pathlib import Path
 
-source, hartogs, deps, yoneda, overture, paths, hartogs_html = map(Path, sys.argv[1:])
+from bs4 import BeautifulSoup
+
+source, hartogs, deps, yoneda, overture, hartogs_html, abel, integers = map(Path, sys.argv[1:])
 fragments, = json.loads(hartogs.read_bytes())
 
 # Initialization feedback must not duplicate the first command.
@@ -40,12 +42,39 @@ assert 'HoTT.Basics.Overture.path_forall' not in lemma['type']
 # Printing some coyoneda terms requires the raw printer fallback.
 assert b'printer failed!' not in yoneda.read_bytes()
 
-# Rocqdoc's index uses these same anchors. Check both local and imported names.
-assert 'id="concat">concat</span>' in overture.read_text(encoding='utf-8')
-page = paths.read_text(encoding='utf-8')
-assert 'href="HoTT.Basics.Overture.html#concat">concat</a>' in page
-assert 'href="HoTT.Basics.PathGroupoids.html#concat_l">concat_l</a>' in page
-assert 'id="concat_l">concat_l</span>' in page
 
+def read_page(path):
+    page = BeautifulSoup(path.read_text(encoding='utf-8'), 'html.parser')
+    ids = [tag['id'] for tag in page.find_all(id=True)]
+    assert len(set(ids)) == len(ids), f'Duplicate IDs in {path}'
+    return page
+
+
+# Preserve sentence boundaries, even when highlighting and linking Unicode.
+page = read_page(hartogs_html)
+assert [tag.get_text() for tag in page.select('.alectryon-input')] == [s['contents'] for s in sentences]
 # An anonymous instance binder and its class reference share a byte offset.
-assert 'href="HoTT.Basics.Overture.html#PropResizing">PropResizing</a>' in hartogs_html.read_text(encoding='utf-8')
+for target, name in [(hartogs_html, 'power_inj'), (overture, 'PropResizing')]:
+    href = f'{target.name}#{name}'
+    links = page.select(f'.alectryon-input a[href="{href}"]')
+    assert any(a.get_text() == name for a in links), f'Missing link to {href}'
+    assert (page if target == hartogs_html else read_page(target)).find(id=name), href
+
+# The open section Abel is not a module prefix in proof-state links.
+page = read_page(abel)
+sentence = page.find(id='Abel_ind').find_parent(class_='alectryon-sentence')
+for cls, name in [('hyp-type', 'abel_in_comm'), ('goal-conclusion', 'Abel')]:
+    href = f'{abel.name}#{name}'
+    assert page.find(id=name) and sentence.select_one(f'.{cls} a[href="{href}"]'), href
+assert page.find(id='Abel').find_parent(class_='alectryon-input').get_text().startswith('Definition Abel')
+
+# Module, section and inductive share a basename. In particular, recursive
+# references inside the inductive must not jump to the module or section.
+page = read_page(integers)
+for ident, keyword in [('Int', 'Module'), ('sec:Int.Int', 'Section'), ('Int.Int', 'Inductive')]:
+    command = page.find(id=ident).find_parent(class_='alectryon-input')
+    assert keyword in command.get_text(), ident
+assert command.select_one(f'a[href="{integers.name}#Int.Int"]')
+assert not command.select_one(f'a[href="{integers.name}#Int"]')
+assert page.select_one(f'a[href="{integers.name}#sec:Int.Int"]')
+assert page.find(id='Int.int_pred_succ')

@@ -6,37 +6,28 @@ module Goal = Coq.Goals.Reified_goal
 
 let optional f = function None -> `Null | Some x -> f x
 let string s = `String s
-let pp p = string (Coq.Pp_t.to_string p)
+let pp (text, _) = string text
 
-let hypothesis (h : Coq.Pp_t.t Goal.hyp) =
+let hypothesis (h : _ Goal.hyp) =
   `Assoc [ "_type", `String "hypothesis";
            "names", `List (List.map string h.names);
            "body", optional pp h.def;
            "type", pp h.ty ]
 
-let goal (g : Coq.Pp_t.t Goal.t) =
+let goal (g : _ Goal.t) =
+  let spans (h : _ Goal.hyp) = `List [optional snd h.def; snd h.ty] in
   `Assoc [ "_type", `String "goal";
+           "hott_links", `List (snd g.ty :: List.map spans g.hyps);
            "name", optional (fun n -> string (Libnames.string_of_path n)) g.info.name;
            "conclusion", pp g.ty;
            "hypotheses", `List (List.map hypothesis g.hyps) ]
-
-(* Flèche's interactive printer substitutes "printer failed!" on error.
-   Retry without notation instead, e.g. for some terms in Categories.Yoneda.
-   The enclosing Info.Goals.goals protects the fallback printer. *)
-let print_term ~token env sigma term =
-  match Coq.Print.pr_letype_env ~token ~goal_concl_style:true env sigma term with
-  | { r = Completed (Ok p); _ } -> p
-  | { r = Completed (Error _); _ } ->
-    let flags = PrintingFlags.make_raw (PrintingFlags.current ()) in
-    Printer.pr_letype_env ~flags env sigma term
-  | { r = Interrupted; _ } -> failwith "Goal printing interrupted"
 
 let goals ~token ~uri (node : Doc.Node.t) =
   let error msg =
     failwith (Format.asprintf "%a:%a: %s" Lang.LUri.File.pp uri
                 Lang.Range.pp node.range msg)
   in
-  let result = Info.Goals.goals ~token ~pr:print_term ~compact:true ~st:node.state in
+  let result = Info.Goals.goals ~token ~pr:Goal_links.print ~compact:true ~st:node.state in
   match result.r with
   | Completed (Ok None) -> []
   | Completed (Ok (Some gs)) -> List.map goal gs.goals
