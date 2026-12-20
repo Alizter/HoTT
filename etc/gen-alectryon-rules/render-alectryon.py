@@ -341,6 +341,13 @@ class LinkedHtml(html.HtmlGenerator):
         self.heading = 0
         self.offset = 0
 
+    def gen_goals(self, goals):
+        # With scripting enabled the browser keeps this as a single raw text
+        # node until the reader inspects the sentence. Without it Alectryon's
+        # ordinary checkbox controls still have the fully rendered goals.
+        with tags.noscript():
+            super().gen_goals(goals)
+
     def gen_fragment(self, fr):
         if isinstance(fr, core.RichSentence):
             # Alectryon attaches whitespace on either side of a command.
@@ -546,12 +553,17 @@ def render(deps, document, output):
     # Do not run literate transforms that strip Fail, interpret comments as
     # directives or move comments into inputs. Keep fcc's sentence boundaries.
     snippets = renderer.gen([transforms.group_hypotheses(enriched)])
-    html.ADDITIONAL_HEADS.append('<meta name="viewport" content="width=device-width, initial-scale=1">')
+    # Prefer installed fonts and Alectryon's system fallbacks. Fetching two
+    # third-party stylesheets blocks both first paint and the reader script.
+    html.ASSETS.IBM_PLEX_CDN = html.ASSETS.FIRA_CODE_CDN = ''
     html.ADDITIONAL_HEADS.append(f'<meta name="hott-source" content="{sha256(source).hexdigest()}">')
     page = cli.dump_html_standalone(
         snippets, document.name, 'centered', html_minification=False,
         include_banner=True, assets=[], html_classes=[], body_only=False,
         ctx=dict(fpath=str(document), driver_configs={}, include_vernums=False))
+    # All reader setup runs on DOMContentLoaded; parse the source in parallel
+    # with downloading the script rather than blocking the parser in <head>.
+    page = page.replace('<script src="alectryon.js"', '<script defer src="alectryon.js"', 1)
     output.write_text(page, encoding='utf-8')
     sentences = [fr.input.contents for fr in enriched if isinstance(fr, core.RichSentence)]
     output.with_suffix('.previews.json').write_text(json.dumps(catalog(graph, commands, sentences)))

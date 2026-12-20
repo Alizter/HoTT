@@ -176,18 +176,30 @@ window.addEventListener('DOMContentLoaded', () => {
         if (doc.textContent.length > 320 || doc.textContent.split('\n').length > 5)
             fold(doc, doc, 'documentation: ' + compact(doc.textContent.replace(/^\(\*+\s*\**/, '')).slice(0, 50));
     }
-    // Render each diff once, on hover, inline expansion or slideshow selection.
+    // Only parse the two snapshots needed for Before, After and Diff. The
+    // noscript text is the renderer's escaped HTML, not Rocq source or JSON.
+    let applyPrinting;
+    function materialise(sentence) {
+        const stored = sentence?.querySelector('.alectryon-output noscript');
+        if (!stored) return;
+        stored.outerHTML = stored.textContent;
+        applyPrinting?.(sentence);
+        sentence.dispatchEvent(new Event('goal-ready', {bubbles: true}));
+    }
     const pending = new Set(), inspected = new Set();
     function inspect(sentence) {
+        const previous = sentences[sentence.alectryon_index - 1];
+        materialise(sentence);
+        materialise(previous);
         if (!pending.delete(sentence)) return;
         inspected.add(sentence);
-        compare(sentences[sentence.alectryon_index - 1], sentence);
+        compare(previous, sentence);
     }
 
     // Alternate printouts are separate from the initial page. Keep the
     // default syntax-highlighted nodes so switching back is lossless.
     const settings = document.querySelector('.reading-settings');
-    if (settings && root.querySelector('[data-goal-modes]')) {
+    if (settings && root.querySelector('.alectryon-output noscript, [data-goal-modes]')) {
         const label = document.createElement('label');
         const select = document.createElement('select');
         select.name = 'goals';
@@ -197,6 +209,21 @@ window.addEventListener('DOMContentLoaded', () => {
         settings.append(label);
         const originals = new Map();
         let forms;
+        function print(scope) {
+            for (const node of scope.querySelectorAll('[data-goal-modes]')) {
+                const id = forms.variants[node.dataset.goalModes][select.value];
+                if (id !== undefined) {
+                    if (!originals.has(node)) originals.set(node, [...node.childNodes]);
+                    node.replaceChildren();
+                    appendTerm(node, forms, id);
+                    node.dataset.alternate = '';
+                } else if (originals.has(node)) {
+                    node.replaceChildren(...originals.get(node));
+                    delete node.dataset.alternate;
+                    originals.delete(node);
+                }
+            }
+        }
         select.onchange = async () => {
             if (!forms) {
                 select.disabled = true;
@@ -214,19 +241,8 @@ window.addEventListener('DOMContentLoaded', () => {
             document.dispatchEvent(new Event('goal-display'));
             document.dispatchEvent(new Event('goal-printing'));
             clearDiff(sourceBlock);
-            for (const node of sourceBlock.querySelectorAll('[data-goal-modes]')) {
-                const id = forms.variants[node.dataset.goalModes][select.value];
-                if (id !== undefined) {
-                    if (!originals.has(node)) originals.set(node, [...node.childNodes]);
-                    node.replaceChildren();
-                    appendTerm(node, forms, id);
-                    node.dataset.alternate = '';
-                } else if (originals.has(node)) {
-                    node.replaceChildren(...originals.get(node));
-                    delete node.dataset.alternate;
-                    originals.delete(node);
-                }
-            }
+            applyPrinting = select.selectedIndex ? print : null;
+            print(sourceBlock);
             for (const sentence of inspected) compare(sentences[sentence.alectryon_index - 1], sentence);
             renderPane();
         };
@@ -462,10 +478,14 @@ window.addEventListener('DOMContentLoaded', () => {
             fold(start.sentence, sentence, 'section ' + start.name);
         }
         if (/^Proof(?:\s|\.)/.test(command)) proof = sentence;
-        const goals = sentence.querySelector('.alectryon-goals');
-        if (proof && sentence !== proof && goals) {
-            pending.add(sentence);
-            sentence.addEventListener('mouseenter', () => inspect(sentence), {once: true});
+        if (sentence.querySelector('.alectryon-output noscript, .alectryon-goals')) {
+            if (proof && sentence !== proof) pending.add(sentence);
+            function preview() {
+                if (pinned || !root.classList.contains('alectryon-windowed')) return;
+                inspect(sentence);
+                sentence.removeEventListener('mouseenter', preview);
+            }
+            sentence.addEventListener('mouseenter', preview);
             sentence.addEventListener('change', () => inspect(sentence), {once: true});
         }
         if (proof && /^(Qed|Defined|Admitted|Abort|Save)\b/.test(command)) {

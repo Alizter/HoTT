@@ -38,16 +38,20 @@ window.addEventListener('DOMContentLoaded', () => {
     const occurrences = new Map();
     document.addEventListener('goal-display', hide);
     document.addEventListener('goal-printing', () => occurrences.clear());
+    function indexLinks(scope) {
+        for (const a of scope.querySelectorAll('a[href*="#"]:not(.source-line), [data-decl]')) {
+            const url = a.href || new URL('#' + a.id, location.href).href;
+            if (!occurrences.has(url)) occurrences.set(url, []);
+            occurrences.get(url).push(a);
+        }
+    }
+    document.addEventListener('goal-ready', event => {
+        if (occurrences.size) indexLinks(event.target.querySelector('.alectryon-output'));
+    });
     function highlight(target) {
         // Compare resolved destinations, not tokens with the same spelling.
-        if (!occurrences.size) {
-            for (const a of document.querySelectorAll('pre.alectryon-io a[href*="#"]:not(.source-line), [data-decl]')) {
-                const url = a.href || new URL('#' + a.id, location.href).href;
-                if (!occurrences.has(url)) occurrences.set(url, []);
-                occurrences.get(url).push(a);
-            }
-        }
-        // Only the pinned copy changes when stepping through a proof.
+        if (!occurrences.size) indexLinks(document.querySelector('pre.alectryon-io'));
+        // The pinned copy changes when stepping through a proof.
         const url = target.href || new URL('#' + target.id, location.href).href;
         highlighted = [...(occurrences.get(url) || [])];
         for (const a of document.querySelectorAll('.proof-state a[href]'))

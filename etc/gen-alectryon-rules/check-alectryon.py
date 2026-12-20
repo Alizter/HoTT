@@ -80,6 +80,12 @@ def read_terms(path):
 
 # Preserve sentence boundaries, even when highlighting and linking Unicode.
 page = read_page(hartogs_html)
+# A module should not wait on external stylesheets. With scripting disabled,
+# its goals must still be available under the original sentence toggles.
+assert not page.select('link[rel=stylesheet][href*="//"]')
+assert page.select_one('script[defer][src="alectryon.js"]')
+goals = page.select('.alectryon-goals')
+assert goals and goals == page.select('.alectryon-output noscript .alectryon-goals')
 assert [tag.get_text() for tag in page.select('.alectryon-input')] == [s['contents'] for s in sentences]
 # Alternate goal and hypothesis printouts have their own reference identities.
 forms = read_terms(modes)

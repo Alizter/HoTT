@@ -165,6 +165,13 @@ printouts from the original sentence states and recalculates visible diffs.
 Fields for which Rocq produces no alternate printout retain their default
 text. Switching back restores the original syntax highlighting and links.
 
+The reader uses locally installed fonts. Default goals travel with the
+source, but the browser keeps each group as unparsed `<noscript>` text
+until the sentence or its successor is inspected. This avoids building
+thousands of hidden terms at startup without adding a request per step.
+With JavaScript disabled, the same markup renders under Alectryon's
+ordinary inline toggles.
+
 Both `.goals.json` and `.inferred.json` intern references per module. Each
 term in `values` mixes literal strings with indices into `refs`. Entries are
 `[label, URL]` for globals or `[label, null, local name]` for locals. The
