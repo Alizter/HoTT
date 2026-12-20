@@ -182,6 +182,19 @@ window.addEventListener('DOMContentLoaded', () => {
         graph.href = 'index.html#graph=' + encodeURIComponent(page);
         graph.textContent = 'Dependencies';
         banner.prepend(home, ' · ', graph, ' — ');
+        // Replace Alectryon's bubble legend, retaining attribution and controls.
+        const bubble = banner.querySelector('.alectryon-bubble');
+        if (bubble) {
+            bubble.previousSibling.textContent = '. ';
+            bubble.nextSibling.textContent = ' Line numbers link to commands. Use ';
+            const hint = document.createElement('span');
+            hint.className = 'goal-hint';
+            hint.textContent = 'Click a proof command to show or hide its goals.';
+            const side = document.createElement('span');
+            side.className = 'windowed-hint';
+            side.textContent = 'Hover to preview goals. Click to pin; click again or use × to unpin.';
+            bubble.replaceWith(hint, side);
+        }
     }
     // Preserve normal Ctrl/Cmd-click on links inside clickable sentences.
     document.querySelector('.alectryon-io').addEventListener('click', event => {
@@ -350,6 +363,7 @@ window.addEventListener('DOMContentLoaded', () => {
     }
 
     function enter(event) {
+        if (event.target.closest('.source-line')) return;
         const target = event.target.closest('.alectryon-io a[href*="#"], [data-decl], [data-inferred]');
         if (!target) return;
         if (target === active && !panel.hidden) {
@@ -394,11 +408,14 @@ async function commandTimes() {
 function setupTimings(button, openCatalog) {
     const elapsed = s => s < 1 ? `${Math.round(s * 1000)} ms` : `${s.toFixed(3)} s`;
     const bytes = n => n < 1024 ? `${n} B` : n < 1048576 ? `${(n / 1024).toFixed(1)} KiB` : `${(n / 1048576).toFixed(1)} MiB`;
-    let rows, metric = 'time', overlay = true;
-    button.onclick = async () => {
-        const list = openCatalog('Command hotspots');
+    const settings = document.querySelector('.reading-settings');
+    settings.insertAdjacentHTML('beforeend', '<label><input type="checkbox" name="timings"> Show timings in source</label>');
+    const overlay = settings.querySelector('[name=timings]');
+    let rows, loading, metric = 'time';
+    async function load() {
+        loading ??= commandTimes().catch(() => null);
+        const times = await loading;
         if (!rows) {
-            const times = await commandTimes().catch(() => null);
             rows = Array.from(document.querySelectorAll('[data-range]'), span => {
                 const sample = times?.[span.dataset.range];
                 // Older timing artifacts have only elapsed seconds.
@@ -408,6 +425,31 @@ function setupTimings(button, openCatalog) {
             });
             if (!rows.some(row => row.time !== undefined)) metric = 'allocated';
         }
+    }
+    function showValues() {
+        document.body.classList.toggle('show-timings', overlay.checked);
+        if (!overlay.checked) return;
+        const format = metric === 'allocated' ? bytes : elapsed;
+        const max = rows.reduce((m, row) => Math.max(m, row[metric] || 0), 0) || 1;
+        for (const row of rows) {
+            const value = row[metric];
+            if (value === undefined) delete row.span.dataset.timing;
+            else {
+                row.span.dataset.timing = format(value);
+                row.span.style.setProperty('--heat', .55 * Math.sqrt(value / max));
+            }
+        }
+    }
+    overlay.onchange = async () => {
+        try { localStorage.setItem('hott.reading.timings', String(overlay.checked)); } catch {}
+        if (overlay.checked) await load();
+        showValues();
+    };
+    try { overlay.checked = localStorage.getItem('hott.reading.timings') === 'true'; } catch {}
+    if (overlay.checked) load().then(showValues);
+    button.onclick = async () => {
+        const list = openCatalog('Command hotspots');
+        await load();
         list.innerHTML = `<select aria-label="Rank commands by">
             <option value="time">Real time</option>
             <option value="user">User CPU time</option>
@@ -419,7 +461,7 @@ function setupTimings(button, openCatalog) {
         const ranking = list.querySelector('ol');
         for (const option of select.options) option.disabled = !rows.some(row => row[option.value] !== undefined);
         select.value = metric;
-        check.checked = overlay;
+        check.checked = overlay.checked;
         function render() {
             metric = select.value;
             const format = metric === 'allocated' ? bytes : elapsed;
@@ -429,15 +471,7 @@ function setupTimings(button, openCatalog) {
             list.querySelector('p').textContent = ranked.length
                 ? `${note}: ${format(sum)} across ${ranked.length} commands. Showing the top 20 nonzero values.`
                 : `No matching ${note} available.`;
-            const max = ranked[0]?.[metric] || 1;
-            for (const row of rows) {
-                const value = row[metric];
-                if (value === undefined) delete row.span.dataset.timing;
-                else {
-                    row.span.dataset.timing = format(value);
-                    row.span.style.setProperty('--heat', .55 * Math.sqrt(value / max));
-                }
-            }
+            showValues();
             ranking.replaceChildren();
             for (const row of ranked.slice(0, 20)) {
                 if (!row[metric]) break;
@@ -460,11 +494,10 @@ function setupTimings(button, openCatalog) {
         }
         select.onchange = render;
         check.onchange = () => {
-            overlay = check.checked;
-            document.body.classList.toggle('show-timings', overlay);
+            overlay.checked = check.checked;
+            overlay.onchange();
         };
         render();
-        check.onchange();
     };
 }
 
@@ -528,14 +561,29 @@ window.addEventListener('DOMContentLoaded', () => {
         for (const match of node.data.matchAll(/\n(?!$)/g)) lines.push([node, match.index + 1]);
         atStart = node.data.endsWith('\n');
     }
+    // A line links to its first command. The pinned selection below also
+    // exposes an exact permalink for later commands on the same line.
+    const first = new Map();
+    for (const input of sourceBlock.querySelectorAll('[data-range]')) {
+        const line = Number(input.dataset.line);
+        if (!first.has(line)) first.set(line, input.id);
+    }
     sourceBlock.style.setProperty('--line-width', `${String(lines.length).length}ch`);
     for (let i = lines.length - 1; i >= 0; i--) {
         const [node, offset] = lines[i];
-        const marker = document.createElement('span');
+        const id = first.get(i + 1);
+        const marker = document.createElement(id ? 'a' : 'span');
         marker.className = 'source-line';
         marker.dataset.number = i + 1;
-        marker.setAttribute('aria-hidden', 'true');
-        (offset ? node.splitText(offset) : node).before(marker);
+        if (id) {
+            marker.href = '#' + id;
+            marker.title = `Link to line ${i + 1}`;
+            marker.setAttribute('aria-label', marker.title);
+        } else marker.setAttribute('aria-hidden', 'true');
+        // Keep the permalink outside the command's label and identifier links.
+        const sentence = id && node.parentElement.closest('.alectryon-sentence');
+        if (sentence && !offset) sentence.prepend(marker);
+        else (offset ? node.splitText(offset) : node).before(marker);
     }
 
     // Alectryon groups consecutive names of the same type. Compare each
@@ -706,7 +754,7 @@ window.addEventListener('DOMContentLoaded', () => {
     controls.hidden = true;
     controls.innerHTML = `<button title="Previous statement" aria-label="Previous statement">▲</button>
         <button title="Next statement" aria-label="Next statement">▼</button>
-        <span></span><button title="Unpin statement" aria-label="Unpin statement">×</button>`;
+        <a title="Link to pinned statement"></a><button title="Unpin statement" aria-label="Unpin statement">×</button>`;
     root.append(controls);
     const [previous, next, unpin] = controls.querySelectorAll('button');
     previous.onclick = slideshow.previous;
@@ -720,7 +768,9 @@ window.addEventListener('DOMContentLoaded', () => {
         inspect(current);
         previous.disabled = slideshow.pos === 0;
         next.disabled = slideshow.pos === sentences.length - 1;
-        controls.querySelector('span').textContent = compact(step(current).textContent);
+        const link = controls.querySelector('a');
+        link.href = '#' + step(current).id;
+        link.textContent = compact(step(current).textContent);
     });
     const sections = [];
     let proof;
@@ -747,14 +797,6 @@ window.addEventListener('DOMContentLoaded', () => {
         }
         if (/^Proof(?:\s|\.)/.test(command)) proof = sentence;
         const goals = sentence.querySelector('.alectryon-goals');
-        if (proof || goals) {
-            const link = document.createElement('a');
-            link.className = 'proof-link';
-            link.href = '#' + input.id;
-            link.title = 'Link to step: ' + command.slice(0, 80);
-            link.setAttribute('aria-label', link.title);
-            input.parentElement.after(link);
-        }
         if (proof && sentence !== proof && goals) {
             pending.add(sentence);
             sentence.addEventListener('mouseenter', () => inspect(sentence), {once: true});

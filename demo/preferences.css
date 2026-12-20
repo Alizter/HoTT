@@ -3,7 +3,7 @@ html { font-size: var(--reading-size, 100%) }
 .reading-settings { font: .9rem/1.5 system-ui, sans-serif; white-space: normal; margin-bottom: .5rem }
 .reading-settings summary { cursor: pointer; width: fit-content }
 .reading-settings label { display: inline-flex; align-items: center; gap: .5rem; margin-right: 1em }
-.reading-settings :is(input, select) { font: inherit; width: 7rem; padding: 0 }
+.reading-settings :is(input[type=range], select) { font: inherit; width: 7rem; padding: 0 }
 .alectryon-root:not(.alectryon-windowed) .reading-settings .pane-width { display: none }
 
 .hott-dark { color-scheme: dark; background: #171d26; color: #e2e8f0 }

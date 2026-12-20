@@ -736,6 +736,17 @@ In any case, make an exception for comments:
     }
 }
 
+/* The gutter and selection replace Alectryon's end-of-command bubbles. */
+.alectryon-io label.alectryon-input { padding-right: 0; }
+.alectryon-io label.alectryon-input::after { display: none; }
+.alectryon-windowed .goal-hint, .alectryon-root:not(.alectryon-windowed) .windowed-hint { display: none; }
+
+/* In inline mode a transient goal would obscure subsequent source, even
+   immediately after clicking to close the same goal. */
+.alectryon-centered .alectryon-io .alectryon-sentence:not(.alectryon-target):hover > .alectryon-toggle:not(:checked) ~ .alectryon-output {
+    display: none;
+}
+
 /* Hover must not cover the pinned statement as the source scrolls. */
 .alectryon-windowed:has(.alectryon-target) .alectryon-sentence:not(.alectryon-target):hover .alectryon-output:not(:hover) {
     display: none;
@@ -823,7 +834,7 @@ html { font-size: var(--reading-size, 100%) }
 .reading-settings { font: .9rem/1.5 system-ui, sans-serif; white-space: normal; margin-bottom: .5rem }
 .reading-settings summary { cursor: pointer; width: fit-content }
 .reading-settings label { display: inline-flex; align-items: center; gap: .5rem; margin-right: 1em }
-.reading-settings :is(input, select) { font: inherit; width: 7rem; padding: 0 }
+.reading-settings :is(input[type=range], select) { font: inherit; width: 7rem; padding: 0 }
 .alectryon-root:not(.alectryon-windowed) .reading-settings .pane-width { display: none }
 
 .hott-dark { color-scheme: dark; background: #171d26; color: #e2e8f0 }
@@ -857,10 +868,10 @@ html { font-size: var(--reading-size, 100%) }
         font-family: monospace;
         color: CanvasText;
         opacity: .55;
-        pointer-events: none;
         user-select: none;
         white-space: nowrap;
     }
+    .source-line:is(:hover, :focus-visible) { opacity: 1; }
     .source-line::before { content: attr(data-number); font-size: .85em; }
     .alectryon-windowed .proof-cursor {
         display: inline-block;
@@ -893,19 +904,18 @@ html { font-size: var(--reading-size, 100%) }
         color: CanvasText;
         z-index: 3;
     }
-    .proof-controls span { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font: .9em monospace; }
+    .proof-controls a { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font: .9em monospace; color: inherit; text-decoration: none; }
+    .proof-controls a:hover { text-decoration: underline; }
     .proof-controls button { cursor: pointer; font: inherit; }
     .alectryon-windowed .alectryon-sentence.alectryon-target .alectryon-output { padding-bottom: 3.5rem; }
 }
 
-.proof-fold, .proof-link {
+.proof-fold {
     display: inline-block;
     cursor: pointer;
     user-select: none;
     text-align: center;
     width: 1.25em;
-}
-.proof-fold {
     font: inherit;
     color: inherit;
     background: transparent;
@@ -921,9 +931,6 @@ html { font-size: var(--reading-size, 100%) }
     white-space: normal;
 }
 .proof-fold[aria-expanded=false][data-excerpt]::after { content: ' ' attr(data-excerpt); }
-.proof-link::before { content: '¶'; }
-.proof-link { opacity: .55; }
-.alectryon-sentence:hover .proof-link, .proof-link:focus-visible { opacity: 1; }
 .proof-fold:hover, .proof-fold:focus-visible { background: rgb(60 130 210 / 20%); }
 
 .proof-diff {
