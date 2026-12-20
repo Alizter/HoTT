@@ -9,6 +9,29 @@ window.addEventListener('DOMContentLoaded', () => {
     const step = sentence => sentence.querySelector('.alectryon-input [data-range]');
     const compact = text => text.replace(/\s+/g, ' ').trim();
 
+    // Number physical source lines, not wrapped rows or generated proof text.
+    // Insert empty markers before folding so hidden lines keep their numbers.
+    const sourceBlock = root.querySelector('.alectryon-io');
+    const walker = document.createTreeWalker(sourceBlock, NodeFilter.SHOW_TEXT);
+    const lines = [];
+    let atStart = true;
+    while (walker.nextNode()) {
+        const node = walker.currentNode;
+        if (node.parentElement.closest('.alectryon-output')) continue;
+        if (atStart) lines.push([node, 0]);
+        for (const match of node.data.matchAll(/\n(?!$)/g)) lines.push([node, match.index + 1]);
+        atStart = node.data.endsWith('\n');
+    }
+    sourceBlock.style.setProperty('--line-width', `${String(lines.length).length}ch`);
+    for (let i = lines.length - 1; i >= 0; i--) {
+        const [node, offset] = lines[i];
+        const marker = document.createElement('span');
+        marker.className = 'source-line';
+        marker.dataset.number = i + 1;
+        marker.setAttribute('aria-hidden', 'true');
+        (offset ? node.splitText(offset) : node).before(marker);
+    }
+
     // Alectryon groups consecutive names of the same type. Compare each
     // independently, so that introducing y alongside x doesn't change x.
     function context(goal) {

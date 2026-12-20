@@ -2,6 +2,21 @@
 /* Generated control glyphs don't become part of copied Rocq source. */
 .proof-cursor, .proof-controls { display: none; }
 @media screen {
+    .alectryon-root .alectryon-io { padding-left: calc(var(--line-width) + .75em); }
+    .source-line {
+        position: absolute;
+        left: 0;
+        width: var(--line-width);
+        text-align: right;
+        font: inherit;
+        font-family: monospace;
+        color: CanvasText;
+        opacity: .55;
+        pointer-events: none;
+        user-select: none;
+        white-space: nowrap;
+    }
+    .source-line::before { content: attr(data-number); font-size: .85em; }
     .alectryon-windowed .proof-cursor {
         display: inline-block;
         position: absolute;
