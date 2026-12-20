@@ -19,6 +19,9 @@
     .alectryon-standalone .alectryon-windowed .alectryon-sentence:is(:hover, .alectryon-target) .alectryon-output {
         inset: 0 calc(100% - var(--reading-width, 44%)) 0 0;
     }
+    .alectryon-standalone .alectryon-windowed .alectryon-sentence.alectryon-target .alectryon-output {
+        bottom: var(--proof-controls-height);
+    }
 }
 
 /* The gutter and selection replace Alectryon's end-of-command bubbles. */
