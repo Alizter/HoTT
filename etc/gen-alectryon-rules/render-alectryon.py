@@ -305,14 +305,20 @@ class LinkedHtml(html.HtmlGenerator):
         # delimiters request MathML. Unsupported expressions stay verbatim.
         data = text.encode()
         pos = 0
-        for match in re.finditer(rb'\\\((.+?)\\\)|\\\[(.+?)\\\]', data, re.S):
-            try:
-                math = tex2mathml((match[1] or match[2]).decode(), as_block=bool(match[2]))
-            except (MathError, ValueError):
-                continue
+        inline = rb'\[(?:[^\[\]\n]|\[[^\[\]\n]*\])+\]'
+        for match in re.finditer(rb'\\\((.+?)\\\)|\\\[(.+?)\\\]|' + inline, data, re.S):
             util.raw(''.join(self.links.link_text(data[pos:match.start()], offset + pos)))
-            with tags.span(title=match[0].decode()):
-                util.raw(math)
+            if match[0].startswith(b'['):
+                with tags.code():
+                    util.raw(''.join(self.links.link_text(match[0], offset + match.start())))
+            else:
+                try:
+                    math = tex2mathml((match[1] or match[2]).decode(), as_block=bool(match[2]))
+                except (MathError, ValueError):
+                    util.text(match[0].decode())
+                else:
+                    with tags.span(title=match[0].decode()):
+                        util.raw(math)
             pos = match.end()
         util.raw(''.join(self.links.link_text(data[pos:], offset + pos)))
 
@@ -323,9 +329,16 @@ class LinkedHtml(html.HtmlGenerator):
         with tags.span(cls='alectryon-txt hott-doc'):
             tags.span('(**', cls='hott-marker')
             pos = 0
-            for heading in re.finditer(r'^[ \t]*(\*{1,4})[ \t]+([^\n]+)', body, re.M):
+            # Starred lines inside a Rocqdoc verbatim diagram are not headings.
+            blocks = r'^[ \t]*<<[ \t]*\r?\n.*?^[ \t]*>>|^[ \t]*(\*{1,4})[ \t]+([^\n]+)'
+            for heading in re.finditer(blocks, body, re.M | re.S):
                 before = body[pos:heading.start()]
                 self.prose(before, offset)
+                if not heading[1]:
+                    tags.code(heading[0], cls='hott-verbatim')
+                    offset += len((before + heading[0]).encode())
+                    pos = heading.end()
+                    continue
                 marker = body[heading.start():heading.start(2)]
                 tags.span(marker, cls='hott-marker')
                 self.heading += 1

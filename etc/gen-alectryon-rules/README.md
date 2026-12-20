@@ -79,7 +79,9 @@ Between commands, the renderer uses Alectryon's literate lexer to distinguish
 `(** … *)` documentation from ordinary comments. It styles prose and marks
 the first line of starred headings with `role="heading"`, an `aria-level`
 and a page-local `doc-heading-N` ID. The original comment delimiters and
-whitespace remain selectable. Outside proofs, standalone `[identifier]`
+whitespace remain selectable. Single-line `[code]` and `<<` … `>>` diagram
+blocks use a monospaced font; stars inside a diagram are not headings.
+Outside proofs, standalone `[identifier]`
 references are looked up before the comment, not in the final environment.
 Use `\(…\)` or `\[…\]` for inline or display TeX mathematics. Docutils
 converts supported expressions to MathML at build time; dollar signs stay

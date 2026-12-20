@@ -14,6 +14,7 @@ with TemporaryDirectory() as tmp:
     old = site / 'legacy'
     old.mkdir()
     # Wedge has a starred diagram between its last two level-2 headings.
+    # Its stars must not introduce spurious sections or shift later labels.
     page = site / 'HoTT.Contrib.Example.html'
     page.write_text(Path(sys.argv[1]).read_text())
     page.chmod(0o444)
@@ -24,5 +25,6 @@ with TemporaryDirectory() as tmp:
     publish(old, site)
     assert f'"{page.name}" + location.search + location.hash' in alias.read_text()
     doc = BeautifulSoup(page.read_text(), 'html.parser')
+    assert doc.select_one('.hott-verbatim') and len(doc.select('[role=heading]')) == 4
     assert doc.select_one('#lab80 + #doc-heading-1')
     assert doc.select_one('#lab83 + [role=heading]').get_text().strip() == 'Connectivity of wedge inclusion'
