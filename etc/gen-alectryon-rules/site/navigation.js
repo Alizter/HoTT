@@ -180,7 +180,6 @@ window.addEventListener('DOMContentLoaded', () => {
         }
         crumbs.scrollLeft = crumbs.scrollWidth;
     }
-    root.addEventListener('scroll', updateSection);
     window.addEventListener('scroll', updateSection);
     window.addEventListener('resize', updateSection);
     updateSection();

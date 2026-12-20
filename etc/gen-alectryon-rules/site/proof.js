@@ -236,7 +236,7 @@ window.addEventListener('DOMContentLoaded', () => {
         const selected = sentences[slideshow.pos];
         adapt();
         if (selected) selectStep(selected);
-        if (anchor) (wide.matches ? root : window).scrollBy(0, anchor.getBoundingClientRect().top - top);
+        if (anchor) window.scrollBy(0, anchor.getBoundingClientRect().top - top);
         save();
     });
 
@@ -259,8 +259,7 @@ window.addEventListener('DOMContentLoaded', () => {
         if (hidden) target.scrollIntoView();
     }
 
-    // Windowed mode scrolls the article and pinned output independently of
-    // the window. Store these in the history entry, not a page-wide cache.
+    // Keep the page and pinned goal positions in the history entry.
     const pinned = () => sentences[slideshow.pos]?.querySelector('.alectryon-output');
     const checked = () => root.querySelectorAll('.alectryon-sentence input:checked');
     const source = document.querySelector('meta[name="hott-source"]')?.content;
@@ -269,7 +268,7 @@ window.addEventListener('DOMContentLoaded', () => {
         clearTimeout(timer);
         rememberAnchor();
         const proof = {
-            source, pos: slideshow.pos, top: root.scrollTop, y: scrollY, output: pinned()?.scrollTop,
+            source, pos: slideshow.pos, y: scrollY, output: pinned()?.scrollTop,
             open: Array.from(checked(), input => input.id),
             folded: Array.from(folds.keys()).filter(body => body.hidden).map(body => body.id)
         };
@@ -290,7 +289,6 @@ window.addEventListener('DOMContentLoaded', () => {
         }
         if (state.pos < 0) slideshow.end();
         else selectStep(sentences[state.pos]);
-        root.scrollTop = state.top;
         window.scrollTo(scrollX, state.y);
         if (pinned()) pinned().scrollTop = state.output || 0;
         rememberAnchor();

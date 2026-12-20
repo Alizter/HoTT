@@ -8,7 +8,11 @@
    windowed style also works on smaller displays. */
 @media screen {
     .alectryon-standalone .alectryon-windowed {
-        inset: 0 0 0 var(--reading-width, 44%);
+        /* Scroll the document, not a separate right-hand viewport. Wheel
+           events over a short goal or preview can then scroll the source. */
+        position: static;
+        overflow: visible;
+        margin-left: var(--reading-width, 44%);
         border-width: 0 0 0 1px;
         border-color: #ccd4df;
     }
