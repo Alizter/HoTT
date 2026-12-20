@@ -108,6 +108,14 @@ for cls, name in [('hyp-type', 'abel_in_comm'), ('goal-conclusion', 'Abel')]:
     assert page.find(id=name) and sentence.select_one(f'.{cls} a[href="{href}"]'), href
 assert page.find(id='Abel').find_parent(class_='alectryon-input').get_text().startswith('Definition Abel')
 
+# Only primitive tactic nodes go to the versioned manual. In particular,
+# HoTT's own tactic notations keep their project destinations.
+primitive = next(e for e in graph['occurrences'] if e[2] == 'primitive')
+if primitive[4] in ('9.2', '9.3'):
+    manual = f'https://rocq-prover.org/doc/V{primitive[4]}.0/refman/'
+    assert page.select_one(f'a[href="{manual}proof-engine/tactics.html#rocq:tacn.apply"]')
+    assert not page.select_one('a[href$="#rocq:tacn.reflexivity"]')
+
 # A local Ltac, imported Tactic Notation and two kinds of scope use.
 ltac = page.find(id='ltac:Abel_ind_hprop')
 assert ltac.has_attr('data-decl') and 'Local Ltac' in ltac.find_parent(class_='alectryon-input').get_text()

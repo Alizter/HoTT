@@ -159,9 +159,16 @@ universes and notation-free printing when these change the printed type.
 Additional links use parsed Ltac calls, tactic notation productions,
 scope declarations and delimiters. Ltac2 value definitions, calls and
 `ltac2:(…)` quotations use Ltac2's name table and pattern binders, separate
-from Ltac. This does not cover every tactic expression, mutable value or
-redefinition. A syntax preview shows the original declaration rather than
-inventing a type.
+from Ltac. Inside Ltac functions and `let` bodies, names bound locally
+are not looked up as globals. This does not cover every tactic expression,
+match pattern, mutable value or redefinition. A syntax preview shows the
+original declaration rather than inventing a type.
+
+For Rocq 9.2 and 9.3, selected primitive tactic nodes (e.g. `apply`,
+`destruct` and `rewrite`) link to the corresponding reference manual.
+This uses the checked tactic AST, not a keyword list: shadowing project
+notations keep their own targets. Manual links are omitted for unknown
+versions.
 
 Ordinary and rewrite hint databases have separate namespaces. Links use
 explicit database arguments of hint commands and supported tactics (e.g.

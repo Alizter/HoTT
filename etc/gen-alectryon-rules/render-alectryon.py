@@ -91,6 +91,22 @@ def targets(module):
     return Targets(json.loads(path.read_bytes()))
 
 
+def manual(version, tactic):
+    # Sphinx rocq:tacn targets in the versioned reference manual. Do not
+    # send a development build to documentation for a different release.
+    if version not in ('9.2', '9.3'):
+        return None
+    if tactic in ('apply', 'eapply', 'assert', 'eassert', 'intros', 'eintros'):
+        page = 'proof-engine/tactics'
+    elif tactic in ('destruct', 'edestruct', 'induction', 'einduction'):
+        page = 'proofs/writing-proofs/reasoning-inductives'
+    elif tactic in ('rewrite', 'erewrite'):
+        page = 'proofs/writing-proofs/equality'
+    else:
+        return None
+    return f'https://rocq-prover.org/doc/V{version}.0/refman/{page}.html#rocq:tacn.{tactic}'
+
+
 def href(module, space, name):
     if not module.startswith(('HoTT.', 'HoTT_Contrib.')):
         return None
@@ -111,6 +127,8 @@ class Mark:
     def wrap(self, text, first):
         attr = '' if self.inferred is None else f' data-inferred="{self.inferred}"'
         if self.href:
+            if self.href.startswith('https://rocq-prover.org/'):
+                attr += ' title="Rocq reference manual"'
             text = f'<a href="{escape(self.href)}"{attr}>{text}</a>'
         elif attr:
             text = f'<span tabindex="0"{attr}>{text}</span>'
@@ -182,7 +200,7 @@ def source_marks(graph, source, commands):
             if not serial.isdecimal() or len(candidates) != 1:
                 continue
             key, = candidates
-        url = href(module, namespace(kind), key)
+        url = manual(path, name) if kind == 'primitive' else href(module, namespace(kind), key)
         if url:
             start = source.index(token, start, stop)
             links[start].add((start + len(token), url))

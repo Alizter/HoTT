@@ -120,8 +120,10 @@ let node source (node : Doc.Node.t) expr =
          | _ -> ())
       | _ -> ()) args
   in
-  let rec visit ~calls (t : Tacexpr.raw_tactic_expr) =
-    let visit = visit ~calls in
+  let bind ids = function Name id -> Id.Set.add id ids | Anonymous -> ids in
+  let rec visit ~calls ?(bound=Id.Set.empty) (t : Tacexpr.raw_tactic_expr) =
+    let under names = visit ~calls ~bound:(List.fold_left bind bound names) in
+    let visit = visit ~calls ~bound in
     let open Tacexpr in
     match t.v with
     | TacArg (TacGeneric (_, arg)) ->
@@ -129,7 +131,24 @@ let node source (node : Doc.Node.t) expr =
       if Genarg.has_type arg wit then
         let ids, body = Genarg.out_gen wit arg in
         ltac2 (Id.Set.of_list (List.map (fun id -> id.CAst.v) ids)) body
-    | TacArg (TacCall {v = q, _; _}) when calls ->
+    | TacAtom atom ->
+      (* Only primitive AST nodes have a manual target. A project-defined
+         notation using the same word must keep its own destination. *)
+      let primitive ev name =
+        let token = if ev then "e" ^ name else name in
+        Option.iter (fun (loc : Loc.t) ->
+          if loc.bp + String.length token <= loc.ep then
+            emit loc.bp token "primitive" (`String "Rocq") Coq_config.version token) t.loc
+      in
+      (match atom with
+       | TacApply (true, ev, _, _) -> primitive ev "apply"
+       | TacIntroPattern (ev, _) -> primitive ev "intros"
+       | TacAssert (ev, _, Some _, _, _) -> primitive ev "assert"
+       | TacInductionDestruct (rec_, ev, _) -> primitive ev (if rec_ then "induction" else "destruct")
+       | TacRewrite (ev, _, _, _) -> primitive ev "rewrite"
+       | _ -> ())
+    | TacArg (TacCall {v = q, _; _}) when calls &&
+        not (Libnames.qualid_is_ident q && Id.Set.mem (Libnames.qualid_basename q) bound) ->
       let key = Tacenv.locate_tactic q in
       let entry = KerName.Map.find key (Tacenv.ltac_entries ()) in
       if not entry.tac_for_ml && entry.tac_redef = [] then
@@ -155,8 +174,9 @@ let node source (node : Doc.Node.t) expr =
     | TacThens (a, bs) -> visit a; List.iter visit bs
     | TacFirst ts | TacSolve ts | TacDispatch ts -> List.iter visit ts
     | TacTry t | TacRepeat t | TacProgress t | TacSelect (_, t) -> visit t
-    | TacFun (_, body) when not calls -> visit body
-    | _ -> () (* Never resolve Ltac calls across binders. *)
+    | TacFun (names, body) -> under names body
+    | TacLetIn (_, defs, body) -> under (List.map (fun (n, _) -> n.CAst.v) defs) body
+    | _ -> () (* Do not cross unsupported match patterns. *)
   in
   (match expr with
    | VernacSynPure (VernacCreateHintDb (name, discriminated)) ->

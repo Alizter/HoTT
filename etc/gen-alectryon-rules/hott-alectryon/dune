@@ -6,6 +6,7 @@
   coq-lsp.fleche
   coq-lsp.lang
   rocq-runtime.clib
+  rocq-runtime.config
   rocq-runtime.engine
   rocq-runtime.interp
   rocq-runtime.kernel
