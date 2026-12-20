@@ -154,8 +154,10 @@ immediately preceding command's state; **After** shows the pinned command's
 state. Pick a focused goal in either view. **Diff** compares the first goal
 in each position and identifies hypotheses by name, not proof-term identity.
 An empty focus does not imply that the proof is complete. Select a hypothesis
-name to highlight references in the current goal; dotted underlines on fields
-indicate dependencies without a tagged occurrence. **Relevant only** keeps
+name or one of its occurrences to highlight its uses in the current goal.
+Clicking plain text in a hypothesis selects the entire row, including all
+names sharing a type. Global links still navigate to their definitions.
+Dotted underlines on fields indicate dependencies without a tagged occurrence. **Relevant only** keeps
 the conclusion's transitive dependencies, including local definitions.
 Under Appearance, choose a proof-state display to show implicit arguments,
 universes or terms without notation. This loads a separate table of alternate

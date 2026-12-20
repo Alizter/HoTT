@@ -103,6 +103,8 @@
         text-decoration: underline dotted;
         text-underline-offset: .2em;
     }
+    .proof-state :is(.goal-hyps > span, [data-local]) { cursor: pointer; }
+    .proof-state [data-local]:hover { background: rgb(40 170 200 / 20%); }
     .proof-state var button:hover { text-decoration-style: solid; }
     .proof-state var [aria-pressed=true], .proof-state .proof-use {
         background: rgb(40 170 200 / 40%);

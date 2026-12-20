@@ -303,16 +303,27 @@ window.addEventListener('DOMContentLoaded', () => {
         const needed = new Set(uses(conclusion));
         const rows = [...goal.querySelectorAll('.goal-hyps > span')];
         relevant.parentElement.hidden = !rows.length;
-        function select(button, name) {
-            const active = button.getAttribute('aria-pressed') !== 'true';
-            for (const other of goal.querySelectorAll('var button'))
-                other.setAttribute('aria-pressed', active && other === button);
+        // A local occurrence selects its binder. Plain text in a shared
+        // type selects the whole row, not an arbitrary one of its names.
+        let selected = new Set();
+        goal.onclick = event => {
+            if (event.target.closest('a') || event.ctrlKey || event.metaKey || event.shiftKey ||
+                event.altKey || (event.detail && !getSelection().isCollapsed)) return;
+            const local = event.target.closest('[data-local]')?.dataset.local;
+            const name = local || event.target.closest('var button')?.textContent;
+            const row = event.target.closest('.goal-hyps > span');
+            if (!name && !row) return;
+            const ids = name ? [name] : Array.from(row.querySelectorAll('var button'), b => b.textContent);
+            const same = ids.length === selected.size && ids.every(id => selected.has(id));
+            selected = new Set(same ? [] : ids);
+            for (const button of goal.querySelectorAll('var button'))
+                button.setAttribute('aria-pressed', selected.has(button.textContent));
             for (const ref of goal.querySelectorAll('[data-local]'))
-                ref.classList.toggle('proof-use', active && ref.dataset.local === name);
+                ref.classList.toggle('proof-use', selected.has(ref.dataset.local));
             // Hidden arguments and section dependencies may have no token.
             for (const field of goal.querySelectorAll('[data-uses]'))
-                field.classList.toggle('proof-implicit', active && uses(field).includes(name) && !field.querySelector('.proof-use'));
-        }
+                field.classList.toggle('proof-implicit', uses(field).some(id => selected.has(id)) && !field.querySelector('.proof-use'));
+        };
         let total = 0, shown = 0;
         for (const row of rows.reverse()) {
             const names = row.querySelector('var');
@@ -330,7 +341,6 @@ window.addEventListener('DOMContentLoaded', () => {
                 button.textContent = id;
                 button.title = `Highlight uses of ${id} (dotted underline for dependencies without a tagged occurrence)`;
                 button.setAttribute('aria-pressed', 'false');
-                button.onclick = () => select(button, id);
                 if (names.childNodes.length) names.append(', ');
                 names.append(button);
             }
