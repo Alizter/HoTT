@@ -147,9 +147,16 @@ window.addEventListener('DOMContentLoaded', () => {
     // Keep the original nodes (including Alectryon's handlers and indexes).
     // Nested folds retain their own state when an enclosing section reopens.
     const folds = new Map();
+    function endsLine(sentence) {
+        const tail = sentence.lastElementChild;
+        return tail?.classList.contains('alectryon-wsp') && tail.textContent.endsWith('\n');
+    }
     function fold(opener, last, label) {
         const body = document.createElement('span');
         body.id = `proof-fold-${folds.size}`;
+        // Only split the inline formatting context at actual line boundaries.
+        // Proof. and Qed. can share a line with each other or another command.
+        if (opener !== last && endsLine(opener) && endsLine(last)) body.className = 'source-chunk';
         const range = new Range();
         if (opener === last) range.setStartBefore(opener);
         else range.setStartAfter(opener);

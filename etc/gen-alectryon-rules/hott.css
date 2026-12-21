@@ -16,6 +16,12 @@
         border-width: 0 0 0 1px;
         border-color: #ccd4df;
     }
+    /* Separate line layout without clipping the gutter or guessing heights.
+       A checked inline goal hides a trailing newline even after resizing back
+       to windowed mode. Keep the original inline layout in that case. */
+    .alectryon-windowed .alectryon-io:not(:has(.alectryon-sentence > .alectryon-toggle:checked)) .source-chunk:not([hidden]) {
+        display: block;
+    }
     .proof-hover { display: none; }
     .alectryon-windowed .proof-hover:not(:empty) { display: contents; }
     .alectryon-windowed .proof-hover .alectryon-output {
