@@ -113,6 +113,7 @@ window.addEventListener('DOMContentLoaded', () => {
             const list = openCatalog(label + ' · Source references');
             const path = target.replace(/\.html$/, '.references.json');
             const data = await fetch(path).then(r => r.ok ? r.json() : null).catch(() => null);
+            if (!list.isConnected || !dialog.open) return;
             const groups = Object.entries(data?.[anchor] || {});
             list.replaceChildren();
             if (!groups.length) list.textContent = data ? 'No linked source commands.' : 'References unavailable.';
@@ -122,19 +123,25 @@ window.addEventListener('DOMContentLoaded', () => {
                 summary.textContent = `${module} (${steps.length})`;
                 group.open = groups.length < 6 || module === name;
                 group.append(summary);
-                for (const [offset, line] of steps) {
-                    const use = document.createElement('a');
-                    use.href = `${module}.html#step-${offset}`;
-                    use.textContent = `Line ${line}`;
-                    group.append(use);
-                    if (githubSource) {
-                        const github = document.createElement('a');
-                        github.href = sourceUrl(module) + '#L' + line;
-                        github.textContent = 'GitHub';
-                        group.append(' · ', github);
+                // Common declarations have thousands of references. Build
+                // line links only for modules the reader actually opens.
+                group.ontoggle = () => {
+                    if (!group.open) return;
+                    group.ontoggle = null;
+                    for (const [offset, line] of steps) {
+                        const use = document.createElement('a');
+                        use.href = `${module}.html#step-${offset}`;
+                        use.textContent = `Line ${line}`;
+                        group.append(use);
+                        if (githubSource) {
+                            const github = document.createElement('a');
+                            github.href = sourceUrl(module) + '#L' + line;
+                            github.textContent = 'GitHub';
+                            group.append(' · ', github);
+                        }
+                        group.append(document.createElement('br'));
                     }
-                    group.append(document.createElement('br'));
-                }
+                };
                 list.append(group);
             }
         };

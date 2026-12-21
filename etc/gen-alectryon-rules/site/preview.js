@@ -70,12 +70,27 @@ window.addEventListener('DOMContentLoaded', () => {
     let inference, loading;
     function field(id) {
         const pre = document.createElement('pre');
-        appendTerm(pre, inference, id);
-        if (pre.textContent.length <= 220) return pre;
+        // A single application can have dozens of inferred terms with
+        // thousands of links each. Read only enough text for the summary.
+        let prefix = '';
+        for (const key of inference.values[id]) {
+            prefix += typeof key === 'number' ? inference.refs[key][0] : key;
+            if (prefix.length > 220) break;
+        }
+        if (prefix.length <= 220) {
+            appendTerm(pre, inference, id);
+            return pre;
+        }
         const details = document.createElement('details');
         const summary = document.createElement('summary');
-        summary.textContent = pre.textContent.slice(0, 80) + '…';
-        details.append(summary, pre);
+        summary.textContent = prefix.slice(0, 80) + '…';
+        details.append(summary);
+        details.ontoggle = () => {
+            if (!details.open) return;
+            details.ontoggle = null;
+            appendTerm(pre, inference, id);
+            details.append(pre);
+        };
         return details;
     }
 
