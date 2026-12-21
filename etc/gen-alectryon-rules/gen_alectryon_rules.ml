@@ -208,6 +208,10 @@ let index_rules files direct =
   let graph = String.concat "\n" (List.map row files) in
   [ `Rule (["imports.txt"], [],
       `Atom (Printf.sprintf "(write-file %%{target} %S)" graph))
+  ; `Rule (["reader.js"], [site_file "reader.py"; `Local "imports.txt"],
+      `Stdout_to ("%{target}",
+        `Atom "(run python3 ../etc/gen-alectryon-rules/site/reader.py \
+          %{env:GITHUB_REPOSITORY=HoTT/Coq-HoTT} %{env:GITHUB_SHA=master})"))
   ; `Rule (["index.html"; "toc.html"; "symbols.html"; "symbols.js"; "modules.js"; "declarations.js"; "browser.js"]
       @ List.map (fun file -> v_to_module file ^ ".references.json") files,
       [site_file "index.py"; site_file "declarations.py"; site_file "references.py";
@@ -216,8 +220,7 @@ let index_rules files direct =
         let name = v_to_module file in
         [`File file; `Local (name ^ ".html");
          `Local (name ^ ".previews.json"); `Local (name ^ ".deps.json")]) files,
-      `Atom "(run python3 ../etc/gen-alectryon-rules/site/index.py \
-        %{env:GITHUB_REPOSITORY=HoTT/Coq-HoTT} %{env:GITHUB_SHA=master})") ]
+      `Atom "(run python3 ../etc/gen-alectryon-rules/site/index.py)") ]
 
 let pygments_rule : stanza =
   `Rule (["pygments.css"], [],
@@ -244,7 +247,7 @@ let () =
     index_rules files direct @
     [ styled_asset "css" (List.map site_file
         ["preview.css"; "timings.css"; "preferences.css"; "proof.css"; "navigation.css"])
-    ; styled_asset "js" (List.map site_file
+    ; styled_asset "js" (`Local "reader.js" :: List.map site_file
         ["preview.js"; "timings.js"; "preferences.js"; "proof.js"; "search.js"; "navigation.js"])
     ; site_asset "preferences.js"
     ; site_asset "preferences.css"

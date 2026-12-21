@@ -16,20 +16,38 @@ window.addEventListener('DOMContentLoaded', () => {
     const [toggle, signatures, dependencies, timings, search] = bar.querySelectorAll('button');
     setupTimings(timings, openCatalog);
     const crumbs = bar.querySelector('.crumbs');
+    let prefix = 'HoTT';
+    for (const part of name.split('.').slice(1)) {
+        prefix += '.' + part;
+        const linked = prefix === name || parentModules.has(prefix);
+        const link = document.createElement(linked ? 'a' : 'span');
+        if (linked) link.href = prefix + '.html';
+        link.textContent = part;
+        crumbs.append(' / ', link);
+    }
     const drawer = document.createElement('aside');
     drawer.id = 'hott-browser';
     drawer.hidden = true;
-    drawer.innerHTML = `<header><a href="index.html">HoTT library</a><a hidden>GitHub source</a>
+    drawer.innerHTML = `<header><a href="index.html">HoTT library</a><a>GitHub source</a>
         <button aria-label="Close module browser">×</button></header>
         <div hidden><input type="search" aria-label="Search modules and declarations" placeholder="Search modules and declarations">
         <div aria-live="polite"></div></div>
-        <nav aria-label="Modules"><a href="index.html#browse">Browse all modules</a></nav>`;
+        <nav aria-label="Modules"><a href="index.html#browse">Browse all modules</a> · <a href="symbols.html">Declarations</a></nav>`;
+    drawer.querySelector('a:not([href])').href = sourceUrl(name);
     document.body.append(drawer);
     const tree = drawer.querySelector('nav');
     const narrow = matchMedia('(max-width: 50rem)');
+    let requested = false;
     function show(open) {
         drawer.hidden = !open;
         toggle.setAttribute('aria-expanded', open);
+        if (open && !requested) {
+            requested = true;
+            const script = document.createElement('script');
+            script.src = 'browser.js' + readerVersion;
+            script.onerror = () => { requested = false; };
+            document.head.append(script);
+        }
         if (open) tree.querySelector('[aria-current]')?.scrollIntoView({block: 'nearest'});
         if (!narrow.matches) {
             try { sessionStorage.setItem('hott-browser-open', String(open)); } catch {}
@@ -99,7 +117,6 @@ window.addEventListener('DOMContentLoaded', () => {
         group('Imported by', Object.keys(edges).filter(module => edges[module].includes(name)));
     };
 
-    let githubSource;
     function sourceUrl(module) {
         const path = module.replace(/^HoTT\.Contrib\./, 'contrib/').replace(/^HoTT\./, 'theories/');
         return githubSource + path.replaceAll('.', '/') + '.v';
@@ -133,13 +150,10 @@ window.addEventListener('DOMContentLoaded', () => {
                         use.href = `${module}.html#step-${offset}`;
                         use.textContent = `Line ${line}`;
                         group.append(use);
-                        if (githubSource) {
-                            const github = document.createElement('a');
-                            github.href = sourceUrl(module) + '#L' + line;
-                            github.textContent = 'GitHub';
-                            group.append(' · ', github);
-                        }
-                        group.append(document.createElement('br'));
+                        const github = document.createElement('a');
+                        github.href = sourceUrl(module) + '#L' + line;
+                        github.textContent = 'GitHub';
+                        group.append(' · ', github, document.createElement('br'));
                     }
                 };
                 list.append(group);
@@ -176,6 +190,8 @@ window.addEventListener('DOMContentLoaded', () => {
     }
     const section = document.createElement('a');
     section.hidden = true;
+    crumbs.append(section);
+    crumbs.scrollLeft = crumbs.scrollWidth;
     let current;
     function updateSection() {
         const top = bar.getBoundingClientRect().bottom + 60;
@@ -193,41 +209,33 @@ window.addEventListener('DOMContentLoaded', () => {
     window.addEventListener('resize', updateSection);
     updateSection();
 
-    // Reuse the generated home page tree, including directories that are also
-    // modules. No symbol table or dependency graph is needed to expand it.
-    window.loadBrowser = (html, source) => {
+    // Only a visible drawer needs the home page tree. Until it arrives (or
+    // if the script is unavailable), leave the two static indexes accessible.
+    function openSearch() {
+        dialog.close();
+        show(true);
+    }
+    const addModules = setupSearch(drawer.querySelector('div'), openSearch);
+    window.loadBrowser = html => {
         tree.innerHTML = html;
-        const modules = new Map(Array.from(tree.querySelectorAll('a'), a =>
-            [a.getAttribute('href').slice(0, -5), a]));
-        const here = modules.get(name);
-        here?.setAttribute('aria-current', 'page');
-        for (let parent = here?.parentElement; parent && parent !== tree; parent = parent.parentElement) {
-            if (parent.matches('details')) parent.open = true;
+        const modules = [];
+        for (const link of tree.querySelectorAll('a')) {
+            const href = link.getAttribute('href');
+            modules.push(href.slice(0, -5));
+            if (href !== page) continue;
+            link.setAttribute('aria-current', 'page');
+            for (let parent = link.parentElement; parent !== tree; parent = parent.parentElement) {
+                if (parent.matches('details')) parent.open = true;
+            }
         }
-        let prefix = 'HoTT';
-        for (const part of name.split('.').slice(1)) {
-            prefix += '.' + part;
-            const link = modules.get(prefix)?.cloneNode() || document.createElement('span');
-            link.textContent = part;
-            crumbs.append(' / ', link);
-        }
-        crumbs.append(section);
-        crumbs.scrollLeft = crumbs.scrollWidth;
-        const github = drawer.querySelector('a[hidden]');
-        githubSource = source;
-        github.href = sourceUrl(name);
-        github.hidden = false;
-        setupSearch(drawer.querySelector('div'), [...modules.keys()], () => {
-            dialog.close();
-            show(true);
-        });
-        search.onclick = () => { show(true); drawer.querySelector('input').focus(); };
-        try {
-            if (!narrow.matches && sessionStorage.getItem('hott-browser-open') === 'true') show(true);
-        } catch {}
+        addModules(modules);
+        if (!drawer.hidden) tree.querySelector('[aria-current]')?.scrollIntoView({block: 'nearest'});
     };
-    const script = document.createElement('script');
-    script.src = 'browser.js';
-    script.onerror = () => { search.hidden = true; crumbs.append(' / ', name.slice(5), section); };
-    document.head.append(script);
+    search.onclick = () => {
+        openSearch();
+        drawer.querySelector('input').focus();
+    };
+    try {
+        if (!narrow.matches && sessionStorage.getItem('hott-browser-open') === 'true') show(true);
+    } catch {}
 });

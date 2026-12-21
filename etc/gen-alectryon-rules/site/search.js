@@ -1,13 +1,13 @@
 
 // Shared by the library home and the module browser. Load declarations only
 // when the reader uses search; modules come from the existing navigation.
-function setupSearch(lookup, modules, open) {
+function setupSearch(lookup, open) {
     const search = lookup.querySelector('input');
     const results = lookup.querySelector('[aria-live]');
     function entry(module, label, anchor) {
         return {module, label, anchor, key: label.toLowerCase()};
     }
-    const entries = modules.map(name => entry(name, name));
+    const entries = [];
     let status = 'Loading declarations…';
     let requested = false;
 
@@ -84,13 +84,20 @@ function setupSearch(lookup, modules, open) {
             search.select();
         }
     });
+    // A module page can accept input before its drawer tree arrives. Keep
+    // modules first for tied scores regardless of the order of the requests.
+    return modules => {
+        entries.unshift(...modules.map(name => entry(name, name)));
+        if (search.value) filter();
+    };
 }
 
 // Carry the deployment's cache key to dynamically loaded explorer assets.
 const explorerVersion = new URL(document.currentScript.src).search;
 if (document.getElementById('lookup')) {
     const modules = Array.from(document.querySelectorAll('#browse a'), a => a.getAttribute('href').slice(0, -5));
-    setupSearch(document.getElementById('lookup'), modules, () => {});
+    const addModules = setupSearch(document.getElementById('lookup'), () => {});
+    addModules(modules);
 
     // Search uses the existing module tree. Only the graph needs the import
     // edges, source digests and viewer code, including on a direct deep link.

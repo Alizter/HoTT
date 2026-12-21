@@ -124,7 +124,8 @@ preview. Source and index links work without JavaScript.
 **Dependencies** opens the full-window explorer (`index.html#graph`).
 Module arrows show direct imports from `rocq dep`. Enter from a declaration
 preview or search with Ctrl/Cmd+K to explore kernel dependencies instead.
-The declaration graph loads only on demand. It omits self-edges and names
+The declaration graph loads only on demand. Both forward and reverse edges
+stay as packed integers until traversed. It omits self-edges and names
 without source anchors. Type and Body include shared edges once, even when
 both are checked. These are not assumptions or source-level references:
 for example, `ap_homotopic` uses `inverse` only in its type, `concat_Ap`
@@ -145,8 +146,13 @@ and Body but searches beyond collapsed, filtered or paged branches.
 
 The module toolbar offers signature browsing, a persistent module tree,
 Ctrl/Cmd+K fuzzy search and GitHub links (CI repository and revision;
-upstream master by default locally). Find all references lists commands
+upstream master by default locally). Breadcrumbs and GitHub links use
+small metadata bundled with the reader. Module pages load `browser.js`
+only when the drawer opens, and `symbols.js` only for a nonempty search.
+You can type while the module tree loads. Find all references lists commands
 with source links, not goals or every use introduced by elaboration.
+The reader builds links in collapsed reference groups and long inferred
+terms when you expand them.
 Click a line number to link to its first command. For multiple commands on one line, the pinned statement in the goal pane links to the exact step. Step IDs use byte offsets
 and can change when the source changes. Folds and the selected proof state
 are restored on history navigation. In the pinned pane, **Before** shows the
