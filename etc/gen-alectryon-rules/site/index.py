@@ -44,6 +44,16 @@ def symbols(modules):
             yield module + '.html#' + anchor, entry['name']
 
 
+def search_index(entries):
+    # Most anchors are the declaration name. Keep explicit anchors for
+    # notations, tactics, etc., and send each module prefix only once.
+    groups = defaultdict(list)
+    for href, label in entries:
+        module, _, anchor = href.partition('.html#')
+        groups[module].append(label if anchor == label else [anchor, label])
+    return json.dumps(groups, separators=(',', ':'))
+
+
 def symbol_index(entries):
     groups = defaultdict(list)
     for href, label in sorted(entries, key=lambda entry: entry[1].casefold()):
@@ -82,7 +92,7 @@ def main(repository='HoTT/Coq-HoTT', revision='master'):
     Path('index.html').write_text(page, encoding='utf-8')
     Path('toc.html').write_text(page, encoding='utf-8')
     Path('symbols.html').write_text('\n'.join(symbol_index(entries)), encoding='utf-8')
-    Path('symbols.js').write_text('loadSymbols(' + json.dumps(entries) + ');')
+    Path('symbols.js').write_text('loadSymbolGroups(' + search_index(entries) + ');')
     Path('modules.js').write_text('const imports = ' + json.dumps(imports) + ';\n'
                                   'const digests = ' + json.dumps(digests) + ';')
 

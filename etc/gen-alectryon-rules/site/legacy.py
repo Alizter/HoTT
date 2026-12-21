@@ -42,7 +42,7 @@ def publish(legacy, site):
                 for name in ('alectryon.js', 'alectryon.css', 'pygments.css')}
     # The graph loader and its packed edge format must be updated together.
     explorer = sha256()
-    for name in ('search.js', 'graph.js', 'graph-layout.js', 'graph.css', 'modules.js', 'declarations.js'):
+    for name in ('search.js', 'symbols.js', 'graph.js', 'graph-layout.js', 'graph.css', 'modules.js', 'declarations.js'):
         explorer.update((site / name).read_bytes())
     for name in ('index.html', 'toc.html'):
         page = site / name

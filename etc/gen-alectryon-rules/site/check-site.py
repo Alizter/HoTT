@@ -11,11 +11,17 @@ imports_line, digests_line = modules.read_text().splitlines()
 imports = json.loads(imports_line.removeprefix('const imports = ').removesuffix(';'))
 digests = json.loads(digests_line.removeprefix('const digests = ').removesuffix(';'))
 assert digests.keys() == imports.keys()
-entries = json.loads(symbols.read_text().removeprefix('loadSymbols(').removesuffix(');'))
+groups = json.loads(symbols.read_text().removeprefix('loadSymbolGroups(').removesuffix(');'))
+assert groups.keys() <= imports.keys()
+entries = []
+for name, group in groups.items():
+    for item in group:
+        anchor, label = (item, item) if isinstance(item, str) else item
+        entries.append([name + '.html#' + anchor, label])
 page = BeautifulSoup(index.read_bytes(), 'html.parser', from_encoding='utf-8')
 # The home page can search its module tree without loading either graph.
 scripts = {s['src'] for s in page.select('script[src]')}
-assert not {'modules.js', 'graph-layout.js', 'graph.js', 'declarations.js'} & scripts
+assert not {'symbols.js', 'modules.js', 'graph-layout.js', 'graph.js', 'declarations.js'} & scripts
 links = page.select('#browse a[href]')
 assert {a['href'] for a in links} == {name + '.html' for name in imports}
 assert all(dep in imports for deps in imports.values() for dep in deps)
@@ -52,6 +58,9 @@ assert dependencies(paths + 'ap_homotopic') == {
     over + 'inverse': 1, paths + 'moveL_pV': 2, paths + 'concat_Ap': 2,
     over + 'ap': 3, over + 'paths': 3, over + 'concat': 3,
 }
-preview = json.loads(previews.read_bytes())['abel_in_comm']
+catalog = json.loads(previews.read_bytes())
+assert [entry for entry in entries if entry[0].startswith(module.name + '#')] == [
+    [module.name + '#' + anchor, data['name']] for anchor, data in catalog.items()]
+preview = catalog['abel_in_comm']
 assert preview['doc'] and 'abel_in' in preview['signature']
 assert BeautifulSoup(module.read_bytes(), 'html.parser', from_encoding='utf-8').find(id='Abel_ind')

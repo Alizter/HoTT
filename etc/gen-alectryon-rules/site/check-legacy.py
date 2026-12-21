@@ -24,7 +24,7 @@ with TemporaryDirectory() as tmp:
         f'<a id="lab{i}"></a><h{level} class="section">Title</h{level}>'
         for i, level in enumerate([1, 3, 2, 2], 80)))
     assets = ('alectryon.js', 'alectryon.css', 'pygments.css')
-    for name in (*assets, 'search.js', 'graph.js', 'graph-layout.js', 'graph.css', 'modules.js', 'declarations.js'):
+    for name in (*assets, 'search.js', 'symbols.js', 'graph.js', 'graph-layout.js', 'graph.css', 'modules.js', 'declarations.js'):
         (site / name).write_text(name)
     for name in ('index.html', 'toc.html'):
         (site / name).write_text('<script src="search.js"></script>')

@@ -4,8 +4,12 @@
 function setupSearch(lookup, modules, open) {
     const search = lookup.querySelector('input');
     const results = lookup.querySelector('[aria-live]');
-    const entries = modules.map(name => [name + '.html', name]);
-    let loaded = false;
+    function entry(module, label, anchor) {
+        return {module, label, anchor, key: label.toLowerCase()};
+    }
+    const entries = modules.map(name => entry(name, name));
+    let status = 'Loading declarations…';
+    let requested = false;
 
     // Exact, prefix and substring matches precede ordered subsequences.
     // Prefer shorter gaps so e.g. 'abelind' finds 'Abel_ind' near the top.
@@ -26,36 +30,47 @@ function setupSearch(lookup, modules, open) {
         const q = search.value.trim().toLowerCase();
         results.replaceChildren();
         if (!q) return;
-        const matches = [];
-        for (const [href, label] of entries) {
-            const rank = score(label.toLowerCase(), q);
-            if (Number.isFinite(rank)) matches.push({href, label, rank});
+        if (!requested) {
+            requested = true;
+            const script = document.createElement('script');
+            script.src = 'symbols.js' + explorerVersion;
+            script.onerror = () => {
+                status = 'Cannot load declarations. Try the declarations index.';
+                filter();
+            };
+            document.head.append(script);
         }
-        matches.sort((a, b) => a.rank - b.rank || a.label.length - b.label.length);
-        for (const {href, label} of matches.slice(0, 50)) {
+        const matches = [];
+        for (const item of entries) {
+            const rank = score(item.key, q);
+            if (Number.isFinite(rank)) matches.push({item, rank});
+        }
+        matches.sort((a, b) => a.rank - b.rank || a.item.label.length - b.item.label.length);
+        const graph = lookup.closest('#graph');
+        for (const {item: {module, label, anchor}} of matches.slice(0, 50)) {
+            const href = module + '.html' + (anchor === undefined ? '' : '#' + anchor);
             const a = document.createElement('a');
-            a.href = lookup.closest('#graph') ? '#graph=' + encodeURIComponent(href) : href;
+            a.href = graph ? '#graph=' + encodeURIComponent(href) : href;
             a.textContent = label;
             const info = document.createElement('small');
-            info.textContent = href.includes('#') ? href.split('.html')[0] : 'Module';
+            info.textContent = anchor === undefined ? 'Module' : module;
             a.append(info);
             results.append(a);
         }
-        if (!results.childElementCount) results.textContent = loaded ? 'No matches' : 'Loading declarations…';
+        if (!results.childElementCount) results.textContent = status;
     }
 
-    window.loadSymbols = symbols => {
-        entries.push(...symbols);
-        loaded = true;
+    window.loadSymbolGroups = symbols => {
+        for (const [module, group] of Object.entries(symbols)) {
+            for (const item of group) {
+                const [anchor, label] = Array.isArray(item) ? item : [item, item];
+                entries.push(entry(module, label, anchor));
+            }
+        }
+        status = 'No matches';
         filter();
     };
     lookup.hidden = false;
-    search.addEventListener('focus', () => {
-        const script = document.createElement('script');
-        script.src = 'symbols.js';
-        script.onerror = () => { results.textContent = 'Cannot load declarations. Try the declarations index.'; };
-        document.head.append(script);
-    }, {once: true});
     search.oninput = filter;
     search.onkeydown = e => {
         if (e.key === 'Enter') results.querySelector('a')?.click();
