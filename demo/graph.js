@@ -15,12 +15,6 @@ const zoom = byId('zoom');
 const homeModule = 'HoTT.Basics.PathGroupoids.html';
 let moduleNodes, declarationNodes, nodes, root, selected, scene;
 
-function reverseEdges(nodes) {
-    for (const [url, node] of nodes) {
-        for (const [dep, flags] of node.deps) nodes.get(dep).users.set(url, flags);
-    }
-}
-
 function loadModules() {
     // Match CORE_VFILES in Makefile.coq.local-late.
     const included = name => !core.checked || !/^HoTT\.(Categories|Contrib)(\.|$)/.test(name);
@@ -28,23 +22,32 @@ function loadModules() {
     picker.replaceChildren(new Option('Module imports…', ''));
     picker.firstChild.disabled = true;
     for (const name of Object.keys(imports).filter(included)) {
-        const deps = new Map(imports[name].filter(included).map(dep => [dep + '.html', 0]));
-        moduleNodes.set(name + '.html', {name, deps, users: new Map()});
+        const deps = imports[name].filter(included).map(dep => [dep + '.html', 0]);
+        moduleNodes.set(name + '.html', {name, deps, users: []});
         picker.add(new Option(name, name + '.html'));
     }
-    reverseEdges(moduleNodes);
+    for (const [url, node] of moduleNodes)
+        for (const [dep] of node.deps) moduleNodes.get(dep).users.push([url, 0]);
 }
 
-// The much larger declaration graph loads only on demand.
+// Keep both directions packed. Most of the 200k+ edges are never viewed;
+// only resolve their URLs when walking a path or opening a neighbourhood.
+let declarationURLs;
 function loadDeclarationEdges(rows) {
-    declarationNodes = new Map(rows.map(([url, name, kind, count, edges]) => [url, {
-        name, kind, count, users: new Map(),
+    declarationURLs = rows.map(row => row[0]);
+    const users = rows.map(() => []);
+    declarationNodes = new Map(rows.map(([url, name, kind, count, deps], i) => {
         // Low bits: type (1), body (2), or both (3). Imports use 0.
-        deps: new Map(edges.map(edge => [rows[edge >>> 2][0], edge & 3])),
-        qualified: url.split('.html')[0] + '.' + name
-    }]));
-    reverseEdges(declarationNodes);
+        for (const edge of deps) users[edge >>> 2].push((i << 2) | (edge & 3));
+        return [url, {name, kind, count, deps, users: users[i], qualified: url.split('.html')[0] + '.' + name}];
+    }));
     if (workspace.hidden) navigate();
+}
+
+function* neighbours(url, side) {
+    const edges = nodes.get(url)[side];
+    if (nodes === moduleNodes) yield* edges;
+    else for (const edge of edges) yield [declarationURLs[edge >>> 2], edge & 3];
 }
 
 function graphLink(url) {
@@ -116,9 +119,11 @@ function sideName(side) {
 }
 function filtered(url, side, query = '') {
     const q = query.toLowerCase().trim();
-    return [...nodes.get(url)[side]].filter(([other, flags]) => {
+    return [...neighbours(url, side)].filter(([other, flags]) => {
+        if (!included(flags)) return false;
+        if (!q) return true;
         const node = nodes.get(other);
-        return included(flags) && (!q || (node.qualified || node.name).toLowerCase().includes(q));
+        return (node.qualified || node.name).toLowerCase().includes(q);
     });
 }
 function children(url, side) {
@@ -161,7 +166,8 @@ function makeCard(url) {
     name.ondblclick = () => { location.hash = graphLink(url); };
     const counts = element('div');
     for (const side of ['users', 'deps']) {
-        const count = filtered(url, side).length;
+        const count = nodes === moduleNodes || (typeEdges.checked && bodyEdges.checked)
+            ? node[side].length : filtered(url, side).length;
         const open = pages.has(pageKey(url, side));
         const button = element('button', `${open && count ? '−' : '+'} ${count}`);
         button.title = `${sideName(side)}: ${count} · ${name.title}`;
@@ -279,7 +285,7 @@ function showNeighbours() {
     container.replaceChildren();
     const url = selected;
     for (const side of ['users', 'deps']) {
-        const total = nodes.get(url)[side].size;
+        const total = nodes.get(url)[side].length;
         const active = filtered(url, side);
         const title = sideName(side);
         const section = element('section');
@@ -314,7 +320,7 @@ function showNeighbours() {
         if (active.length > pageSize || search.value) section.append(search);
         section.append(label, controls);
         function update() {
-            const matches = filtered(url, side, search.value);
+            const matches = search.value ? filtered(url, side, search.value) : active;
             const n = matches.length;
             const start = page?.start || 0;
             const end = Math.min(start + (page?.size || 0), n);
@@ -391,7 +397,7 @@ function shortestPath(from, to) {
             for (let u = to; u; u = parent.get(u)) path.push(u);
             return path.reverse();
         }
-        for (const [dep, flags] of nodes.get(url).deps) {
+        for (const [dep, flags] of neighbours(url, 'deps')) {
             if (!included(flags) || parent.has(dep)) continue;
             parent.set(dep, url);
             queue.push(dep);
